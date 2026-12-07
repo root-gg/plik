@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"filippo.io/age"
 	"filippo.io/age/internal/format"
@@ -37,6 +38,10 @@ func sshFingerprint(pk ssh.PublicKey) string {
 	return format.EncodeToString(h[:4])
 }
 
+func authorizedKey(pk ssh.PublicKey) string {
+	return strings.TrimSuffix(string(ssh.MarshalAuthorizedKey(pk)), "\n")
+}
+
 const oaepLabel = "age-encryption.org/v1/ssh-rsa"
 
 type RSARecipient struct {
@@ -46,6 +51,10 @@ type RSARecipient struct {
 
 var _ age.Recipient = &RSARecipient{}
 
+// NewRSARecipient returns a new [RSARecipient] from an "ssh-rsa" public key.
+//
+// Deprecated: SSH keys are not post-quantum. Use [age.HybridRecipient].
+// See https://age-encryption.org/pq-warning for more details.
 func NewRSARecipient(pk ssh.PublicKey) (*RSARecipient, error) {
 	if pk.Type() != "ssh-rsa" {
 		return nil, errors.New("SSH public key is not an RSA key")
@@ -67,6 +76,12 @@ func NewRSARecipient(pk ssh.PublicKey) (*RSARecipient, error) {
 		return nil, errors.New("RSA key size is too small")
 	}
 	return r, nil
+}
+
+// String returns the SSH public key in the authorized_keys format, without a
+// comment. It can be parsed by [ParseRecipient].
+func (r *RSARecipient) String() string {
+	return authorizedKey(r.sshKey)
 }
 
 func (r *RSARecipient) Wrap(fileKey []byte) ([]*age.Stanza, error) {
@@ -146,6 +161,11 @@ type Ed25519Recipient struct {
 
 var _ age.Recipient = &Ed25519Recipient{}
 
+// NewEd25519Recipient returns a new [Ed25519Recipient] from an "ssh-ed25519"
+// public key.
+//
+// Deprecated: SSH keys are not post-quantum. Use [age.HybridRecipient].
+// See https://age-encryption.org/pq-warning for more details.
 func NewEd25519Recipient(pk ssh.PublicKey) (*Ed25519Recipient, error) {
 	if pk.Type() != "ssh-ed25519" {
 		return nil, errors.New("SSH public key is not an Ed25519 key")
@@ -170,6 +190,17 @@ func NewEd25519Recipient(pk ssh.PublicKey) (*Ed25519Recipient, error) {
 	}, nil
 }
 
+// String returns the SSH public key in the authorized_keys format, without a
+// comment. It can be parsed by [ParseRecipient].
+func (r *Ed25519Recipient) String() string {
+	return authorizedKey(r.sshKey)
+}
+
+// ParseRecipient returns a new [RSARecipient] or [Ed25519Recipient] from a
+// public key in the authorized_keys format.
+//
+// Deprecated: SSH keys are not post-quantum. Use [age.ParseHybridRecipient].
+// See https://age-encryption.org/pq-warning for more details.
 func ParseRecipient(s string) (age.Recipient, error) {
 	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(s))
 	if err != nil {
