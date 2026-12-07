@@ -1,0 +1,26 @@
+Origin: root-gg
+Label: Plik
+Suite: stable
+Codename: stable
+Architectures: amd64 arm64 armhf i386 
+Components: main
+Description: Plik APT repository
+Date: Mon, 07 Dec 2026 14:01:43 +0000
+MD5Sum:
+ 7d2b549eb72f8339b14d85e7addf0e99 1223 main/binary-amd64/Packages
+ 309e9b47610f7b874146ea059ba9f603 662 main/binary-amd64/Packages.gz
+ 7e6fe390aefc48a691fd448edd4918d1 1223 main/binary-armhf/Packages
+ 93ed8010b361be5940fbe72f4ce4ba30 665 main/binary-armhf/Packages.gz
+ 7f318f0722513aa52ae896b4a961f5bb 1222 main/binary-arm64/Packages
+ 75adf7e1fe59930a93cb9b0cad670d2b 661 main/binary-arm64/Packages.gz
+ 1504d6b4a27ddfbfd2963a2c549a80c3 1219 main/binary-i386/Packages
+ 825f973aada84d291fb30d638d321519 658 main/binary-i386/Packages.gz
+SHA256:
+ f7c83768bed62e17f56015c419add4a666f145c34f5e89bbd88bfa61faca9a56 1223 main/binary-amd64/Packages
+ c793e3f3131fcb99c6ebe9f40c059495bd785c8a0c0d41f2e15ba8afa9d9f414 662 main/binary-amd64/Packages.gz
+ e1f341684ccb6093a62058c027483d015b0c9446a8b6535f8dc29442939eebe7 1223 main/binary-armhf/Packages
+ bbfb00828d96873e307fc06ccec0b26b8b16dadfbb70350444ab33e5c4ee5e09 665 main/binary-armhf/Packages.gz
+ f2ac49d26b9f29d1bf51842aedb736ee8aeaa1bf9b68d520e4bc30f1d6ffe70f 1222 main/binary-arm64/Packages
+ 6f43bbd9fa728038b0505e5622085148e4f920e836360ab5dc47662be216b355 661 main/binary-arm64/Packages.gz
+ 0e42a90faa0c95038f903796cc81b47b7e5f5037d702a9e28ec8b11bb08b9795 1219 main/binary-i386/Packages
+ 30131a515094b13a42fe135ae37cc790a3ee89ac61a6404bf6a42a692485de43 658 main/binary-i386/Packages.gz
