@@ -3,8 +3,8 @@ package pgp
 import (
 	"os"
 
+	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/root-gg/utils"
-	"golang.org/x/crypto/openpgp"
 )
 
 // Config for the pgp crypto backend.
