@@ -77,21 +77,21 @@ Runs on the **host machine**. Orchestrates the entire release from the project r
 
 ```mermaid
 graph LR
-    A["plik-frontend-builder<br/>node:24-alpine"] -->|webapp/dist| C["plik-builder<br/>golang:1-bookworm"]
+    A["plik-frontend-builder<br/>node:26-alpine"] -->|webapp/dist| C["plik-builder<br/>golang:1-bookworm"]
     B["plik-client-builder<br/>golang:1-bookworm"] -->|clients/| C
     B -->|clients/| E["plik-clients-archive<br/>scratch"]
     C -->|plik-server-*.tar.gz| D["plik-release-archive<br/>scratch"]
-    C -->|release/| F["plik-image<br/>alpine:3.21"]
+    C -->|release/| F["plik-image<br/>alpine:3.25"]
 ```
 
 | Stage | Base | Platform | Purpose |
 |-------|------|----------|---------|
-| `plik-frontend-builder` | `node:24-alpine` | `$BUILDPLATFORM` | Builds Vue webapp (`make clean-frontend frontend`) |
+| `plik-frontend-builder` | `node:26-alpine` | `$BUILDPLATFORM` | Builds Vue webapp (`make clean-frontend frontend`) |
 | `plik-client-builder` | `golang:1-bookworm` | `$BUILDPLATFORM` | Builds all CLI clients via `releaser/build_clients.sh` (runs once, pure Go) |
 | `plik-builder` | `golang:1-bookworm` | `$BUILDPLATFORM` | Cross-compiles server via `releaser/build_server_release.sh`, using pre-built clients and webapp |
 | `plik-clients-archive` | `scratch` | — | Exports bare client binaries (used with `--output` by `release.sh`) |
 | `plik-release-archive` | `scratch` | — | Exports `.tar.gz` archives (used with `--output` for local builds) |
-| `plik-image` | `alpine:3.21` | per-platform | Runtime image — copies `release/` directory, runs `plikd` as non-root user (UID 1000) |
+| `plik-image` | `alpine:3.25` | per-platform | Runtime image — copies `release/` directory, runs `plikd` as non-root user (UID 1000) |
 
 > **Optimization**: Client binaries are pure Go cross-compilations (no CGO) and produce identical output regardless of host platform. Building them once in `plik-client-builder` and sharing across all platform stages avoids redundant compilation (previously 4× per client target).
 
