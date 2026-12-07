@@ -28,12 +28,16 @@ func (ctx *Context) GetOriginalUser() (user *common.User) {
 	return ctx.user
 }
 
-// SaveOriginalUser save the current user in the context
+// SaveOriginalUser saves the current user as the authenticated one, before the context switches to another user.
+//
+// Only the first call counts: an admin impersonating a user then editing /user/{otherID} keeps admin rights.
 func (ctx *Context) SaveOriginalUser() {
 	ctx.mu.Lock()
 	defer ctx.mu.Unlock()
 
-	ctx.originalUser = ctx.user
+	if ctx.originalUser == nil {
+		ctx.originalUser = ctx.user
+	}
 }
 
 // GetAuthenticatorSafe get authenticator from the context (nil-safe, no panic).
