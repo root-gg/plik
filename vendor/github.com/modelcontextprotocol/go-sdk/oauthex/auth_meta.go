@@ -5,8 +5,6 @@
 // This file implements Authorization Server Metadata.
 // See https://www.rfc-editor.org/rfc/rfc8414.html.
 
-//go:build mcp_go_client_oauth
-
 package oauthex
 
 import (
@@ -14,6 +12,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+
+	"github.com/modelcontextprotocol/go-sdk/internal/authutil"
 )
 
 // AuthServerMeta represents the metadata for an OAuth 2.0 authorization server,
@@ -26,7 +26,7 @@ import (
 // prevent XSS attacks. If you add a new URL field, you must also add it to that
 // function.
 //
-// [RFC 8414]: https://tools.ietf.org/html/rfc8414)
+// [RFC 8414]: https://tools.ietf.org/html/rfc8414
 type AuthServerMeta struct {
 	// Issuer is the REQUIRED URL identifying the authorization server.
 	Issuer string `json:"issuer"`
@@ -115,6 +115,13 @@ type AuthServerMeta struct {
 	// ClientIDMetadataDocumentSupported is a boolean indicating whether the authorization server
 	// supports client ID metadata documents.
 	ClientIDMetadataDocumentSupported bool `json:"client_id_metadata_document_supported,omitempty"`
+
+	// AuthorizationResponseIssParameterSupported indicates whether the authorization server
+	// provides the "iss" parameter in authorization responses per [RFC 9207].
+	// When true, clients must verify the "iss" parameter is present and matches the Issuer field.
+	//
+	// [RFC 9207]: https://www.rfc-editor.org/rfc/rfc9207
+	AuthorizationResponseIssParameterSupported bool `json:"authorization_response_iss_parameter_supported,omitempty"`
 }
 
 // GetAuthServerMeta issues a GET request to retrieve authorization server metadata
@@ -124,8 +131,9 @@ type AuthServerMeta struct {
 //   - The metadataURL must use HTTPS or be a local address.
 //   - The Issuer field is checked against metadataURL.Issuer.
 //
-// It also verifies that the authorization server supports PKCE and that the URLs
-// in the metadata don't use dangerous schemes.
+// It also verifies that the URLs in the metadata don't use dangerous schemes.
+// It does not check for PKCE support, which only the authorization code flow
+// needs: the SDK's authorization code clients check it themselves.
 //
 // It returns an error if the request fails with a non-4xx status code or the fetched
 // metadata doesn't pass security validations.
@@ -147,13 +155,8 @@ func GetAuthServerMeta(ctx context.Context, metadataURL, issuer string, c *http.
 		}
 		return nil, fmt.Errorf("%v", err) // Do not expose error types.
 	}
-	if asm.Issuer != issuer {
-		// Validate the Issuer field (see RFC 8414, section 3.3).
+	if !authutil.IssuersEqual(asm.Issuer, issuer) {
 		return nil, fmt.Errorf("metadata issuer %q does not match issuer URL %q", asm.Issuer, issuer)
-	}
-
-	if len(asm.CodeChallengeMethodsSupported) == 0 {
-		return nil, fmt.Errorf("authorization server at %s does not implement PKCE", issuer)
 	}
 
 	// Validate endpoint URLs to prevent XSS attacks (see #526).
