@@ -7,17 +7,18 @@
 </p>
 
 [![Go Reference](https://pkg.go.dev/badge/filippo.io/age.svg)](https://pkg.go.dev/filippo.io/age)
+[![Dependencies](https://badges.api.sourcespotter.com/deps?firstparty=filippo.io&package=filippo.io%2Fage)](https://sourcespotter.com/deps/?firstparty=filippo.io&package=filippo.io%2Fage)
 [![man page](<https://img.shields.io/badge/age(1)-man%20page-lightgrey>)](https://filippo.io/age/age.1)
 [![C2SP specification](https://img.shields.io/badge/%C2%A7%23-specification-blueviolet)](https://age-encryption.org/v1)
 
 age is a simple, modern and secure file encryption tool, format, and Go library.
 
-It features small explicit keys, post-quantum support, no config options, and UNIX-style composability.
+It features explicit keys, post-quantum security, no config options, and UNIX-style composability.
 
-```
+```console
 $ age-keygen -o key.txt
-Public key: age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
-$ tar cvz ~/data | age -r age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p > data.tar.gz.age
+Public key: age1pq167[... 1950 more characters ...]
+$ tar cvz ~/data | age -r age1pq167[...] > data.tar.gz.age
 $ age --decrypt -i key.txt data.tar.gz.age > data.tar.gz
 ```
 
@@ -149,11 +150,9 @@ $ age --decrypt -i key.txt data.tar.gz.age > data.tar.gz
 
 On Windows, Linux, macOS, and FreeBSD you can use the pre-built binaries.
 
-```
-https://dl.filippo.io/age/latest?for=linux/amd64
-https://dl.filippo.io/age/v1.3.0?for=darwin/arm64
-...
-```
+- [https://dl.filippo.io/age/latest?for=linux/amd64](https://dl.filippo.io/age/latest?for=linux/amd64)
+- [https://dl.filippo.io/age/v1.4.0?for=darwin/arm64](https://dl.filippo.io/age/v1.4.0?for=darwin/arm64)
+- ...
 
 If you download the pre-built binaries, you can check their [Sigsum proofs](./SIGSUM.md).
 
@@ -184,6 +183,7 @@ Options:
     -r, --recipient RECIPIENT   Encrypt to the specified RECIPIENT. Can be repeated.
     -R, --recipients-file PATH  Encrypt to recipients listed at PATH. Can be repeated.
     -i, --identity PATH         Use the identity file at PATH. Can be repeated.
+    --version                   Print the version.
 
 INPUT defaults to standard input, and OUTPUT defaults to standard output.
 If OUTPUT exists, it will be overwritten.
@@ -210,8 +210,7 @@ identity file symmetrically, instead or in addition to normal recipients.
 Files can be encrypted to multiple recipients by repeating `-r/--recipient`. Every recipient will be able to decrypt the file.
 
 ```
-$ age -o example.jpg.age -r age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p \
-    -r age1lggyhqrw2nlhcxprm67z43rta597azn8gknawjehu9d9dl0jq3yqqvfafg example.jpg
+$ age -o example.jpg.age -r age1pq167[...] -r age1pq1e3[...] example.jpg
 ```
 
 #### Recipient files
@@ -221,9 +220,9 @@ Multiple recipients can also be listed one per line in one or more files passed 
 ```
 $ cat recipients.txt
 # Alice
-age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
+age1pq167[... 1950 more characters ...]
 # Bob
-age1lggyhqrw2nlhcxprm67z43rta597azn8gknawjehu9d9dl0jq3yqqvfafg
+age1pq1e3[... 1950 more characters ...]
 $ age -R recipients.txt example.jpg > example.jpg.age
 ```
 
@@ -231,31 +230,37 @@ If the argument to `-R` (or `-i`) is `-`, the file is read from standard input.
 
 ### Post-quantum keys
 
-To generate hybrid post-quantum keys, which are secure against future quantum
-computer attacks, use the `-pq` flag with `age-keygen`. This may become the
-default in the future.
-
-Post-quantum identities start with `AGE-SECRET-KEY-PQ-1...` and recipients with
-`age1pq1...`. The recipients are unfortunately ~2000 characters long.
-
-```
-$ age-keygen -pq -o key.txt
-$ age-keygen -y key.txt > recipient.txt
-$ age -R recipient.txt example.jpg > example.jpg.age
-$ age -d -i key.txt example.jpg.age > example.jpg
-```
-
 Support for post-quantum keys is built into age v1.3.0 and later. Alternatively,
 the `age-plugin-pq` binary can be installed and placed in `$PATH` to add support
 to any version and implementation of age that supports plugins. Recipients will
 work out of the box, while identities will have to be converted to plugin
 identities with `age-plugin-pq -identity`.
 
+#### Legacy non-PQ keys
+
+age v1.4.0 warns about any use of legacy non-PQ keys. Future versions of age
+will block encrypting with legacy non-PQ keys.
+
+age's job is to keep your files confidential for a long time in the future. Due
+to [recent updates to quantum cryptanalysis timelines](https://words.filippo.io/crqc-timeline/),
+we don't believe age's original X25519-based keys are up to that job anymore.
+
+**Your files encrypted with legacy keys could become retroactively decryptable in
+the future, sooner than most of us anticipated.** You need to generate new
+post-quantum keys, and you need to re-encrypt files that were encrypted with
+legacy non-PQ keys.
+
+If a file encrypted with legacy non-PQ keys is public or anyway recorded by an
+attacker, you should assume its contents could become compromised in the future
+regardless of whether it is re-encrypted now.
+
+See https://age-encryption.org/pq-warning for more details.
+
 ### Passphrases
 
 Files can be encrypted with a passphrase by using `-p/--passphrase`. By default age will automatically generate a secure passphrase. Passphrase protected files are automatically detected at decrypt time.
 
-```
+```console
 $ age -p secrets.txt > secrets.txt.age
 Enter passphrase (leave empty to autogenerate a secure one):
 Using the autogenerated passphrase "release-response-step-brand-wrap-ankle-pair-unusual-sword-train".
@@ -267,12 +272,12 @@ Enter passphrase:
 
 If an identity file passed to `-i` is a passphrase encrypted age file, it will be automatically decrypted.
 
-```
+```console
 $ age-keygen | age -p > key.age
-Public key: age1yhm4gctwfmrpz87tdslm550wrx6m79y9f2hdzt0lndjnehwj0ukqrjpyx5
+Public key: age1pq1cd[... 1950 more characters ...]
 Enter passphrase (leave empty to autogenerate a secure one):
 Using the autogenerated passphrase "hip-roast-boring-snake-mention-east-wasp-honey-input-actress".
-$ age -r age1yhm4gctwfmrpz87tdslm550wrx6m79y9f2hdzt0lndjnehwj0ukqrjpyx5 secrets.txt > secrets.txt.age
+$ age -r age1pq1cd[...] secrets.txt > secrets.txt.age
 $ age -d -i key.age secrets.txt.age > secrets.txt
 Enter passphrase for identity file "key.age":
 ```
@@ -283,18 +288,18 @@ Passphrase-protected identity files are not necessary for most use cases, where 
 
 As a convenience feature, age also supports encrypting to `ssh-rsa` and `ssh-ed25519` SSH public keys, and decrypting with the respective private key file. (`ssh-agent` is not supported.)
 
-```
+```console
 $ age -R ~/.ssh/id_ed25519.pub example.jpg > example.jpg.age
 $ age -d -i ~/.ssh/id_ed25519 example.jpg.age > example.jpg
 ```
 
-Note that SSH key support employs more complex cryptography, and embeds a public key tag in the encrypted file, making it possible to track files that are encrypted to a specific public key.
+Note that SSH key support employs more complex cryptography, and embeds a public key tag in the encrypted file, making it possible to track files that are encrypted to a specific public key. SSH keys are also [not post-quantum](https://age-encryption.org/pq-warning).
 
 #### Encrypting to a GitHub user
 
 Combining SSH key support and `-R`, you can easily encrypt a file to the SSH keys listed on a GitHub profile.
 
-```
+```console
 $ curl https://github.com/benjojo.keys | age -R - example.jpg > example.jpg.age
 ```
 
@@ -304,7 +309,7 @@ Keep in mind that people might not protect SSH keys long-term, since they are re
 
 The `age-inspect` command can display metadata about an encrypted file without decrypting it, including the recipient types, whether it uses post-quantum encryption, and the payload size.
 
-```
+```console
 $ age-inspect secrets.age
 secrets.age is an age file, version "age-encryption.org/v1".
 
@@ -321,6 +326,5 @@ Size breakdown (assuming it decrypts successfully):
                         -------------------
     Total                       1701 bytes
 
+Tip: for machine-readable output, use --json.
 ```
-
-For scripting, use `--json` to get machine-readable output.

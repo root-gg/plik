@@ -1,5 +1,5 @@
 ##################################################################################
-FROM --platform=$BUILDPLATFORM node:24-alpine AS plik-frontend-builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS plik-frontend-builder
 
 # Install needed binaries
 RUN apk add --no-cache git make bash
@@ -70,7 +70,7 @@ FROM scratch AS plik-release-archive
 COPY --from=plik-builder --chown=1000:1000 /go/src/github.com/root-gg/plik/plik-server-*.tar.gz /
 
 ##################################################################################
-FROM alpine:3.23 AS plik-image
+FROM alpine:3.25 AS plik-image
 
 RUN apk add --no-cache ca-certificates
 

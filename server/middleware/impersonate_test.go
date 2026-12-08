@@ -68,4 +68,6 @@ func TestImpersonate(t *testing.T) {
 	userFromContext := ctx.GetUser()
 	require.NotNil(t, userFromContext, "missing user from context")
 	require.Equal(t, userToImpersonate.ID, userFromContext.ID, "invalid user from context")
+	require.False(t, userFromContext.IsAdmin, "impersonated user must not be flagged admin, PATCH /me would persist it")
+	require.True(t, ctx.IsAdmin(), "admin rights must be kept")
 }

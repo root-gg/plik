@@ -620,7 +620,7 @@ Allows an admin to "become" another user to browse their uploads, test their quo
 2. `authStore.impersonate(user)` stores the target user and calls `api.setImpersonateUser(userId)`
 3. `api.js` injects `X-Plik-Impersonate: <userId>` header on **every** subsequent API request
 4. Server middleware (`server/middleware/impersonate.go`) detects the header, verifies the caller is an admin, and switches the request context to the impersonated user
-5. `GET /me` now returns the impersonated user — `authStore.user` updates accordingly
+5. `GET /me` now returns the impersonated user with their own `admin` flag (the Admin link hides until **Stop**) — `authStore.user` updates accordingly
 6. A yellow banner in `AppHeader.vue` shows "⚠️ Impersonating **username**" with a **Stop** button
 
 **State management (`authStore.js`):**

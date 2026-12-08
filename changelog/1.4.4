@@ -1,0 +1,45 @@
+Plik 1.4.4
+
+Hi, today we're releasing Plik 1.4.4, a maintenance release with security fixes !
+
+It fixes an admin impersonation bug (GHSA-8gcw-gq7f-hp9c): if the impersonated user was
+saved during the impersonation, for instance because the admin changed the theme or the
+language in the web UI, that user was saved as an administrator. Only instances with
+authentication enabled are affected. After upgrading, list the admins in the web admin
+page (Users, Admin filter) and remove the admin flag from unexpected users.
+
+Binaries are also built with Go 1.27.4, which fixes a crash in net/http (CVE-2026-97054).
+Upgrading is recommended.
+
+Here is the changelog:
+
+New:
+ - Helm: extraObjects value to deploy extra Kubernetes manifests with the chart (@gbrd)
+ - MCP server: support the 2026-07-28 MCP protocol
+ - CLI: PGP encryption works with current GnuPG default keys (ed25519/cv25519)
+
+Fix:
+ - Admin impersonation: saving the impersonated user no longer makes them an admin (@p-w)
+ - S3: fix a data race in parallel multipart uploads (minio-go v7.4.1)
+
+Documentation:
+ - Fix the live demo URL in the README (@keliansb)
+
+Misc:
+ - Docker image based on Alpine 3.25, webapp built with Node 26
+ - CLI: replace the deprecated golang.org/x/crypto/openpgp (GO-2026-5932) with ProtonMail/go-crypto
+ - Remove the unused markdown-it webapp dependency
+
+Dependency upgrades:
+ - Bump Go to 1.27.4 (net/http CVE-2026-97054)
+ - Bump klauspost/compress to v1.20.2 (GO-2026-6865)
+ - Bump golang.org/x/crypto to v0.60.0, golang.org/x/net to v0.63.0, google.golang.org/grpc to v1.85.0
+ - Bump minio-go to v7.4.1, cloud.google.com/go/storage to v1.71.1, google.golang.org/api to v0.317.0
+ - Bump MCP go-sdk to v1.9.0, filippo.io/age to v1.4.0, golang-jwt to v5.4.0, prometheus client_golang to v1.25.0, golang.org/x/oauth2 to v0.38.0, go-sqlite3 to v1.14.53
+ - Webapp: Vue 3.5.47, Vite 8.4.1, mermaid 12.4.1, marked 18.4.0, DOMPurify 3.5.1, vue-i18n 11.4.26
+ - Bump GitHub Actions: github-script v9, action-gh-release v3
+
+Binaries will be built with Go 1.27.4
+
+Faithfully,
+The Plik team

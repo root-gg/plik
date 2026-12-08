@@ -5,8 +5,6 @@
 // This file implements Protected Resource Metadata.
 // See https://www.rfc-editor.org/rfc/rfc9728.html.
 
-//go:build mcp_go_client_oauth
-
 package oauthex
 
 import (
@@ -14,81 +12,109 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
-	"path"
 	"strings"
 	"unicode"
 
 	"github.com/modelcontextprotocol/go-sdk/internal/util"
 )
 
-const defaultProtectedResourceMetadataURI = "/.well-known/oauth-protected-resource"
+// ProtectedResourceMetadata is the metadata for an OAuth 2.0 protected resource,
+// as defined in section 2 of https://www.rfc-editor.org/rfc/rfc9728.html.
+//
+// The following features are not supported:
+// - additional keys (§2, last sentence)
+// - human-readable metadata (§2.1)
+// - signed metadata (§2.2)
+type ProtectedResourceMetadata struct {
+	// Resource (resource) is the protected resource's resource identifier.
+	// Required.
+	Resource string `json:"resource"`
 
-// GetProtectedResourceMetadataFromID issues a GET request to retrieve protected resource
-// metadata from a resource server by its ID.
-// The resource ID is an HTTPS URL, typically with a host:port and possibly a path.
-// For example:
-//
-//	https://example.com/server
-//
-// This function, following the spec (§3), inserts the default well-known path into the
-// URL. In our example, the result would be
-//
-//	https://example.com/.well-known/oauth-protected-resource/server
-//
-// It then retrieves the metadata at that location using the given client (or the
-// default client if nil) and validates its resource field against resourceID.
-//
-// Deprecated: Use [GetProtectedResourceMetadata] instead. This function will be removed in v1.5.0.
-func GetProtectedResourceMetadataFromID(ctx context.Context, resourceID string, c *http.Client) (_ *ProtectedResourceMetadata, err error) {
-	defer util.Wrapf(&err, "GetProtectedResourceMetadataFromID(%q)", resourceID)
+	// AuthorizationServers (authorization_servers) is an optional slice containing a list of
+	// OAuth authorization server issuer identifiers (as defined in RFC 8414) that can be
+	// used with this protected resource.
+	AuthorizationServers []string `json:"authorization_servers,omitempty"`
 
-	u, err := url.Parse(resourceID)
-	if err != nil {
-		return nil, err
-	}
-	// Insert well-known URI into URL.
-	u.Path = path.Join(defaultProtectedResourceMetadataURI, u.Path)
-	return GetProtectedResourceMetadata(ctx, u.String(), resourceID, c)
+	// JWKSURI (jwks_uri) is an optional URL of the protected resource's JSON Web Key (JWK) Set
+	// document. This contains public keys belonging to the protected resource, such as
+	// signing key(s) that the resource server uses to sign resource responses.
+	JWKSURI string `json:"jwks_uri,omitempty"`
+
+	// ScopesSupported (scopes_supported) is a recommended slice containing a list of scope
+	// values (as defined in RFC 6749) used in authorization requests to request access
+	// to this protected resource.
+	ScopesSupported []string `json:"scopes_supported,omitempty"`
+
+	// BearerMethodsSupported (bearer_methods_supported) is an optional slice containing
+	// a list of the supported methods of sending an OAuth 2.0 bearer token to the
+	// protected resource. Defined values are "header", "body", and "query".
+	BearerMethodsSupported []string `json:"bearer_methods_supported,omitempty"`
+
+	// ResourceSigningAlgValuesSupported (resource_signing_alg_values_supported) is an optional
+	// slice of JWS signing algorithms (alg values) supported by the protected
+	// resource for signing resource responses.
+	ResourceSigningAlgValuesSupported []string `json:"resource_signing_alg_values_supported,omitempty"`
+
+	// ResourceName (resource_name) is a human-readable name of the protected resource
+	// intended for display to the end user. It is RECOMMENDED that this field be included.
+	// This value may be internationalized.
+	ResourceName string `json:"resource_name,omitempty"`
+
+	// ResourceDocumentation (resource_documentation) is an optional URL of a page containing
+	// human-readable information for developers using the protected resource.
+	// This value may be internationalized.
+	ResourceDocumentation string `json:"resource_documentation,omitempty"`
+
+	// ResourcePolicyURI (resource_policy_uri) is an optional URL of a page containing
+	// human-readable policy information on how a client can use the data provided.
+	// This value may be internationalized.
+	ResourcePolicyURI string `json:"resource_policy_uri,omitempty"`
+
+	// ResourceTOSURI (resource_tos_uri) is an optional URL of a page containing the protected
+	// resource's human-readable terms of service. This value may be internationalized.
+	ResourceTOSURI string `json:"resource_tos_uri,omitempty"`
+
+	// TLSClientCertificateBoundAccessTokens (tls_client_certificate_bound_access_tokens) is an
+	// optional boolean indicating support for mutual-TLS client certificate-bound
+	// access tokens (RFC 8705). Defaults to false if omitted.
+	TLSClientCertificateBoundAccessTokens bool `json:"tls_client_certificate_bound_access_tokens,omitempty"`
+
+	// AuthorizationDetailsTypesSupported (authorization_details_types_supported) is an optional
+	// slice of 'type' values supported by the resource server for the
+	// 'authorization_details' parameter (RFC 9396).
+	AuthorizationDetailsTypesSupported []string `json:"authorization_details_types_supported,omitempty"`
+
+	// DPOPSigningAlgValuesSupported (dpop_signing_alg_values_supported) is an optional
+	// slice of JWS signing algorithms supported by the resource server for validating
+	// DPoP proof JWTs (RFC 9449).
+	DPOPSigningAlgValuesSupported []string `json:"dpop_signing_alg_values_supported,omitempty"`
+
+	// DPOPBoundAccessTokensRequired (dpop_bound_access_tokens_required) is an optional boolean
+	// specifying whether the protected resource always requires the use of DPoP-bound
+	// access tokens (RFC 9449). Defaults to false if omitted.
+	DPOPBoundAccessTokensRequired bool `json:"dpop_bound_access_tokens_required,omitempty"`
+
+	// SignedMetadata (signed_metadata) is an optional JWT containing metadata parameters
+	// about the protected resource as claims. If present, these values take precedence
+	// over values conveyed in plain JSON.
+	// TODO:implement.
+	// Note that §2.2 says it's okay to ignore this.
+	// SignedMetadata string `json:"signed_metadata,omitempty"`
 }
 
-// GetProtectedResourceMetadataFromHeader retrieves protected resource metadata
-// using information in the given header, using the given client (or the default
-// client if nil).
-// It issues a GET request to a URL discovered by parsing the WWW-Authenticate headers in the given request.
-// Per RFC 9728 section 3.3, it validates that the resource field of the resulting metadata
-// matches the serverURL (the URL that the client used to make the original request to the resource server).
-// If there is no metadata URL in the header, it returns nil, nil.
-//
-// Deprecated: Use [GetProtectedResourceMetadata] instead. This function will be removed in v1.5.0.
-func GetProtectedResourceMetadataFromHeader(ctx context.Context, serverURL string, header http.Header, c *http.Client) (_ *ProtectedResourceMetadata, err error) {
-	headers := header[http.CanonicalHeaderKey("WWW-Authenticate")]
-	if len(headers) == 0 {
-		return nil, nil
-	}
-	cs, err := ParseWWWAuthenticate(headers)
-	if err != nil {
-		return nil, err
-	}
-	metadataURL := resourceMetadataURL(cs)
-	if metadataURL == "" {
-		return nil, nil
-	}
-	return GetProtectedResourceMetadata(ctx, metadataURL, serverURL, c)
+// Challenge represents a single authentication challenge from a WWW-Authenticate header.
+// As per RFC 9110, Section 11.6.1, a challenge consists of a scheme and optional parameters.
+type Challenge struct {
+	// Scheme is the authentication scheme (e.g., "Bearer", "Basic").
+	// It is case-insensitive. A parsed value will always be lower-case.
+	Scheme string
+	// Params is a map of authentication parameters.
+	// Keys are case-insensitive. Parsed keys are always lower-case.
+	// A challenge that carries a token68 instead of parameters has no Params.
+	Params map[string]string
 }
 
-// resourceMetadataURL returns a resource metadata URL from the given "WWW-Authenticate" header challenges,
-// or the empty string if there is none.
-func resourceMetadataURL(cs []Challenge) string {
-	for _, c := range cs {
-		if u := c.Params["resource_metadata"]; u != "" {
-			return u
-		}
-	}
-	return ""
-}
-
-// GetProtectedResourceMetadataFromID issues a GET request to retrieve protected resource
+// GetProtectedResourceMetadata issues a GET request to retrieve protected resource
 // metadata from a resource server.
 // The metadataURL is typically a URL with a host:port and possibly a path.
 // The resourceURL is the resource URI the metadataURL is for.
@@ -153,33 +179,38 @@ func ParseWWWAuthenticate(headers []string) ([]Challenge, error) {
 func splitChallenges(header string) ([]string, error) {
 	var challenges []string
 	inQuotes := false
+	escaped := false
 	start := 0
+	// Every comma in a run of commas and blanks sees the same text after the
+	// run, so the lookahead is computed once per run. Rescanning per comma
+	// makes a long header take quadratic time.
+	runEnd := 0
+	runIsParam := false
 	for i, r := range header {
-		if r == '"' {
-			if i > 0 && header[i-1] != '\\' {
-				inQuotes = !inQuotes
-			} else if i == 0 {
+		if escaped {
+			// The previous backslash began a quoted-pair, so this character is
+			// literal, even if it is a quote or another backslash.
+			escaped = false
+		} else if r == '\\' && inQuotes {
+			escaped = true
+		} else if r == '"' {
+			if i == 0 {
 				// A challenge begins with an auth-scheme, which is a token, which cannot contain
 				// a quote.
 				return nil, errors.New(`challenge begins with '"'`)
 			}
+			inQuotes = !inQuotes
 		} else if r == ',' && !inQuotes {
 			// This is a potential challenge separator.
 			// A new challenge does not start with `key=value`.
 			// We check if the part after the comma looks like a parameter.
-			lookahead := strings.TrimSpace(header[i+1:])
-			eqPos := strings.Index(lookahead, "=")
-
-			isParam := false
-			if eqPos > 0 {
-				// Check if the part before '=' is a single token (no spaces).
-				token := lookahead[:eqPos]
-				if strings.IndexFunc(token, unicode.IsSpace) == -1 {
-					isParam = true
-				}
+			if i >= runEnd {
+				lookahead := trimEmptyListElements(header[i+1:])
+				runEnd = len(header) - len(lookahead)
+				runIsParam = startsWithAuthParam(lookahead)
 			}
 
-			if !isParam {
+			if !runIsParam {
 				// The part after the comma does not look like a parameter,
 				// so this comma separates challenges.
 				challenges = append(challenges, header[start:i])
@@ -190,6 +221,26 @@ func splitChallenges(header string) ([]string, error) {
 	// Add the last (or only) challenge to the list.
 	challenges = append(challenges, header[start:])
 	return challenges, nil
+}
+
+// startsWithAuthParam reports whether s begins with a token followed by '='.
+// Whitespace between the token and '=' is allowed (BWS, RFC 9110 section 11.2).
+// It reads no further than that token, so its cost does not depend on the
+// length of the rest of the header.
+func startsWithAuthParam(s string) bool {
+	for i, r := range s {
+		switch {
+		case r == '=':
+			return i > 0
+		case r == ',':
+			return false
+		case r == ' ' || r == '\t':
+			return strings.HasPrefix(strings.TrimLeft(s[i:], " \t"), "=")
+		case unicode.IsSpace(r):
+			return false
+		}
+	}
+	return false
 }
 
 // parseSingleChallenge parses a string containing exactly one challenge.
@@ -205,8 +256,14 @@ func parseSingleChallenge(s string) (Challenge, error) {
 	if !found {
 		return c, nil
 	}
+	if isToken68(strings.TrimSpace(paramsStr)) {
+		// The challenge carries a token68 (for example, Negotiate with a
+		// SPNEGO token) rather than auth-params. It has no parameters.
+		return c, nil
+	}
 
 	params := make(map[string]string)
+	paramsStr = trimEmptyListElements(paramsStr)
 
 	// Parse the key-value parameters.
 	for paramsStr != "" {
@@ -257,9 +314,11 @@ func parseSingleChallenge(s string) (Challenge, error) {
 				value = strings.TrimSpace(paramsStr[:commaPos])
 				paramsStr = strings.TrimSpace(paramsStr[commaPos:]) // Keep comma for next check
 			}
-		}
-		if value == "" {
-			return Challenge{}, fmt.Errorf("no value for auth param %q", key)
+			// A token is one or more characters. A quoted string may be empty
+			// (RFC 9110, section 5.6.4), so only an unquoted value is checked here.
+			if value == "" {
+				return Challenge{}, fmt.Errorf("no value for auth param %q", key)
+			}
 		}
 
 		// Per RFC 9110, parameter keys are case-insensitive.
@@ -267,7 +326,7 @@ func parseSingleChallenge(s string) (Challenge, error) {
 
 		// If there is a comma, consume it and continue to the next parameter.
 		if strings.HasPrefix(paramsStr, ",") {
-			paramsStr = strings.TrimSpace(paramsStr[1:])
+			paramsStr = trimEmptyListElements(paramsStr[1:])
 		} else if paramsStr != "" {
 			// If there's content but it's not a new parameter, the format is wrong.
 			return Challenge{}, fmt.Errorf("malformed auth parameter: expected comma after value, but got %q", paramsStr)
@@ -276,4 +335,32 @@ func parseSingleChallenge(s string) (Challenge, error) {
 
 	// Per RFC 9110, the scheme is case-insensitive.
 	return Challenge{Scheme: strings.ToLower(scheme), Params: params}, nil
+}
+
+// trimEmptyListElements removes leading whitespace and any empty list
+// elements, such as the extra comma in "a=1,, b=2". RFC 9110, section 5.6.1.2,
+// requires recipients to accept them.
+func trimEmptyListElements(s string) string {
+	return strings.TrimLeftFunc(s, func(r rune) bool {
+		return r == ',' || unicode.IsSpace(r)
+	})
+}
+
+// isToken68 reports whether s is a token68 (RFC 9110, section 11.2):
+//
+//	token68 = 1*( ALPHA / DIGIT / "-" / "." / "_" / "~" / "+" / "/" ) *"="
+func isToken68(s string) bool {
+	body := strings.TrimRight(s, "=")
+	if body == "" {
+		return false
+	}
+	for _, r := range body {
+		switch {
+		case 'a' <= r && r <= 'z', 'A' <= r && r <= 'Z', '0' <= r && r <= '9':
+		case strings.ContainsRune("-._~+/", r):
+		default:
+			return false
+		}
+	}
+	return true
 }

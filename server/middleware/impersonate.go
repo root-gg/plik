@@ -30,11 +30,12 @@ func Impersonate(ctx *context.Context, next http.Handler) http.Handler {
 				return
 			}
 
+			// Keep the admin rights through the original user instead of
+			// flagging the impersonated user object, which may be persisted
+			ctx.SaveOriginalUser()
+
 			// Change user in the request context
 			ctx.SetUser(newUser)
-
-			// Keep the admin rights
-			newUser.IsAdmin = true
 		}
 
 		next.ServeHTTP(resp, req)

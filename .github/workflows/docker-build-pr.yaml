@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Check permissions
         id: check_perms
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             const { data: permission } = await github.rest.repos.getCollaboratorPermissionLevel({
@@ -30,7 +30,7 @@ jobs:
             }
 
       - name: Add reaction
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             await github.rest.reactions.createForIssueComment({
@@ -42,7 +42,7 @@ jobs:
 
       - name: Get PR info
         id: pr
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             const { data: pr } = await github.rest.pulls.get({
@@ -73,7 +73,7 @@ jobs:
     steps:
       - name: Post success comment
         if: needs.build.result == 'success'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             github.rest.issues.createComment({
@@ -85,7 +85,7 @@ jobs:
 
       - name: Post failure comment
         if: needs.build.result == 'failure'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             github.rest.issues.createComment({
