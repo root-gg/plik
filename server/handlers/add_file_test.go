@@ -625,7 +625,7 @@ func testAddFileMaxUserSize(t *testing.T, ok bool) {
 
 	ctx.SetUser(user)
 
-	upload := common.NewUpload(ctx.GetConfig().UploadIDinB32, ctx.GetConfig().UploadIDLength)
+	upload := common.NewUpload(ctx.GetConfig().UploadIDBase32, ctx.GetConfig().UploadIDLength)
 	upload.User = user.ID
 	f := upload.NewFile()
 	f.Size = 1000

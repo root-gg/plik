@@ -23,6 +23,12 @@ import (
 
 const envPrefix = "PLIKD_"
 
+// Bounds for UploadIDLength, which is the only secret on anonymous uploads.
+const (
+	MinUploadIDLength = 6   // Lower possible bound: 3 (below 3 breaks file backend)
+	MaxUploadIDLength = 128 // Upper possible bound: 192 (MySQL key length limit)
+)
+
 // Configuration object
 type Configuration struct {
 	Debug         bool      `json:"-"`
@@ -72,8 +78,8 @@ type Configuration struct {
 	SourceIPHeader  string   `json:"-"`
 	UploadWhitelist []string `json:"-"`
 
-	UploadIDLength int  `json:"uploadIDLength"`
-	UploadIDinB32  bool `json:"uploadIDinB32"`
+	UploadIDLength int  `json:"-"`
+	UploadIDBase32 bool `json:"-"`
 
 	// Feature Flags
 	FeatureAuthentication string `json:"feature_authentication"`
@@ -161,7 +167,7 @@ func NewConfiguration() (config *Configuration) {
 	config.MaxTTL = 2592000     // 30 days
 
 	config.UploadIDLength = 16
-	config.UploadIDinB32 = false
+	config.UploadIDBase32 = false
 
 	// Deprecated feature flags default values to ensure backward compatibility <1.3.6
 	// New FeatureFlags default values are defined in feature_flags.go initialization functions
@@ -245,6 +251,11 @@ func (config *Configuration) Initialize() (err error) {
 		} else {
 			return fmt.Errorf("failed to parse upload whitelist : %s", cidr)
 		}
+	}
+
+	// The upload ID is the only secret protecting anonymous uploads
+	if config.UploadIDLength < MinUploadIDLength || config.UploadIDLength > MaxUploadIDLength {
+		return fmt.Errorf("UploadIDLength must be between %d and %d", MinUploadIDLength, MaxUploadIDLength)
 	}
 
 	err = config.initializeFeatureFlags()

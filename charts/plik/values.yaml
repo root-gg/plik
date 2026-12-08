@@ -199,6 +199,10 @@ plikd:
   SourceIpHeader: ""
   # -- IP whitelist for uploads (empty = allow all)
   UploadWhitelist: []
+  # -- Length of upload IDs (min `6`, max `128`). The ID is the only secret on anonymous uploads
+  UploadIDLength: 16
+  # -- Use lowercase Crockford Base32 for upload IDs instead of Base62
+  UploadIDBase32: false
 
   # -- Enable zip compression for archive downloads.
   # When true (default), archives use zip.Deflate (smaller files but higher CPU usage).

@@ -34,6 +34,8 @@ data:
     ChangelogDirectory  = {{ .Values.plikd.ChangelogDirectory | quote }}
     SourceIpHeader      = {{ .Values.plikd.SourceIpHeader | quote }}
     UploadWhitelist     = {{ .Values.plikd.UploadWhitelist | toJson }}
+    UploadIDLength      = {{ .Values.plikd.UploadIDLength }}
+    UploadIDBase32      = {{ .Values.plikd.UploadIDBase32 }}
 
     EnableArchiveCompression = {{ .Values.plikd.EnableArchiveCompression }}
 
