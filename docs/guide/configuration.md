@@ -28,7 +28,7 @@ PLIKD_DATA_BACKEND_CONFIG='{"Directory":"/var/files"}' ./plikd
 ## Server Settings
 
 | Parameter | Default | Description |
-|-----------|---------|-------------|
+|-----------|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `ListenPort` | `8080` | HTTP server port |
 | `ListenAddress` | `0.0.0.0` | HTTP server bind address |
 | `MetricsPort` | `0` | Prometheus metrics port (0 = disabled) |
@@ -48,9 +48,9 @@ PLIKD_DATA_BACKEND_CONFIG='{"Directory":"/var/files"}' ./plikd
 | `ChangelogDirectory` | `../changelog` | Release changelog directory |
 | `SourceIpHeader` | `""` | Header for real IP behind proxy (e.g., `X-Forwarded-For`) |
 | `UploadWhitelist` | `[]` | Restrict uploads to IP ranges (CIDR) |
-| `UploadIDLength` | `16` | Upload ID length (min `6`, max `128`). The ID is the only secret on anonymous uploads |
-| `UploadIDBase32` | `false` | Use lowercase Crockford Base32 instead of Base62 for upload IDs. Easier to copy manually, but less entropy. At 16 chars, about 80 bits (32^16) instead of about 95 bits (62^16) |
 | `EnableArchiveCompression` | `true` | Enable zip compression for archive downloads. Set to `false` to use `zip.Store` (no compression) to prevent CPU exhaustion on public instances. See [Security — Archive Compression](/guide/security#archive-compression) |
+| `UploadIDLength` | `16` | Length of ID that will be used to uniquely identify uploads. The ID is the only secret on anonymous uploads, so adjust accordingly. min `6`, max `128`. |
+| `UploadIDinB32` | `false` | Whether to use lowercase Crockford Base32 (80 bits (32^16) entropy for 16-char ID Length) for ease of manual copying Upload IDs. If false, uses Base62 instead (95 bits (62^16) entropy for 16-char IDlength) |
 
 ## Limits
 
