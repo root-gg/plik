@@ -178,6 +178,29 @@ func TestGenerateRandomID(t *testing.T) {
 	}
 }
 
+func TestGenerateB32ID(t *testing.T) {
+	// Correct length
+	for _, length := range []int{0, 1, 8, 16, 32, 64, 128} {
+		id := GenerateB32ID(length)
+		require.Equal(t, length, len(id), "unexpected length for GenerateB32ID(%d)", length)
+	}
+
+	// All characters are within Base32Charset
+	id := GenerateB32ID(1000)
+	for i, c := range id {
+		require.Contains(t, Base32Charset, string(c), "char %d (%q) not in Base32Charset", i, c)
+	}
+
+	// Uniqueness (no collisions in 1000 IDs of length 16)
+	seen := make(map[string]struct{}, 1000)
+	for range 1000 {
+		s := GenerateB32ID(16)
+		_, exists := seen[s]
+		require.False(t, exists, "duplicate ID: %s", s)
+		seen[s] = struct{}{}
+	}
+}
+
 func BenchmarkGenerateRandomID(b *testing.B) {
 	for b.Loop() {
 		GenerateRandomID(32)
