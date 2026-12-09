@@ -21,6 +21,7 @@ import (
 	"github.com/root-gg/plik/server/context"
 	"github.com/root-gg/plik/server/data"
 	"github.com/root-gg/plik/server/data/file"
+	"github.com/root-gg/plik/server/data/floo"
 	"github.com/root-gg/plik/server/data/gcs"
 	"github.com/root-gg/plik/server/data/s3"
 	"github.com/root-gg/plik/server/data/stream"
@@ -545,6 +546,11 @@ func NewDataBackend(impl string, params map[string]any) (backend data.Backend, e
 		backend = swift.NewBackend(swift.NewConfig(params))
 	case "gcs":
 		backend, err = gcs.NewBackend(gcs.NewConfig(params))
+		if err != nil {
+			return nil, err
+		}
+	case "floo":
+		backend, err = floo.NewBackend(floo.NewConfig(params))
 		if err != nil {
 			return nil, err
 		}

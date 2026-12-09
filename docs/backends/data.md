@@ -101,3 +101,18 @@ DataBackend = "gcs"
 ```
 
 Requires Application Default Credentials or a service account key.
+
+## Floo
+
+[Floo](https://getfloo.com) file storage is S3-compatible: the bucket is provisioned by Floo when a storage service is declared in `floo.app.toml`, and is exposed through `https://storage.googleapis.com` with HMAC access keys (`STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY`) and region `auto`. See the [Floo storage guide](https://getfloo.com/docs/guides/cloud-storage).
+
+```toml
+DataBackend = "floo"
+[DataBackendConfig]
+    Bucket = "my-floo-bucket"
+    AccessKeyID = "your-access-key"
+    SecretAccessKey = "your-secret-key"
+    Prefix = ""
+```
+
+When Plik itself runs on Floo, the `STORAGE_BUCKET`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, and `STORAGE_S3_REGION` environment variables injected by the storage service are used as defaults, so only `DataBackend = "floo"` needs to be set. The bucket must already exist: Floo buckets are provisioned by Floo and cannot be created through the S3 API.
