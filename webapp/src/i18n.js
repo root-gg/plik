@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import ar from './locales/ar.json'
 import de from './locales/de.json'
 import en from './locales/en.json'
 import es from './locales/es.json'
@@ -12,12 +13,23 @@ import ru from './locales/ru.json'
 import sv from './locales/sv.json'
 import zh from './locales/zh.json'
 
+// Arabic has six plural categories; ar.json lists the forms in CLDR order:
+// zero | one | two | few | many | other.
+const AR_PLURAL_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other']
+const arPluralRules = new Intl.PluralRules('ar')
+
+function arabicPluralRule(choice, choicesLength) {
+    const index = AR_PLURAL_ORDER.indexOf(arPluralRules.select(Math.abs(choice)))
+    return Math.min(index, choicesLength - 1)
+}
+
 const i18n = createI18n({
     legacy: false,          // use Composition API
     globalInjection: true,  // ensure $t is available in all templates
     locale: 'en',           // default; overridden by loadSettings() before mount
     fallbackLocale: 'en',
-    messages: { de, en, es, fr, hi, it, nl, pl, pt, ru, sv, zh },
+    pluralRules: { ar: arabicPluralRule },
+    messages: { ar, de, en, es, fr, hi, it, nl, pl, pt, ru, sv, zh },
 })
 
 /**
