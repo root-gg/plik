@@ -407,6 +407,7 @@
     },
     "languagePicker": {
         "switchLanguage": "Cambia lingua",
+        "ar": "العربية",
         "de": "Deutsch",
         "en": "English",
         "es": "Español",

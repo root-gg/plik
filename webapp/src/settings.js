@@ -7,6 +7,7 @@ import { reactive, ref } from 'vue'
 // All built-in themes with display metadata
 const BUILTIN_THEMES = [
     { name: 'auto', label: 'Auto' },
+    { name: 'ar', label: 'العربية', flag: 'flags/ar.svg' },
     { name: 'dark', label: 'Dark' },
     { name: 'light', label: 'Light' },
     { name: 'catppuccin-mocha', label: 'Catppuccin Mocha' },
