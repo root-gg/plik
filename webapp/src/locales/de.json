@@ -160,6 +160,9 @@
         "createEmptyUploadTooltip": "Dateien nach der Erstellung hinzufügen"
     },
     "downloadView": {
+        "protectedUpload": "Passwortgeschützter Upload",
+        "unlock": "Entsperren",
+        "customLogin": "Ich habe auch einen Benutzernamen erhalten",
         "loadingUpload": "Upload wird geladen...",
         "comment": "Kommentar",
         "e2eeIndicator": "Ende-zu-Ende verschlüsselt mit {link}",

@@ -9,6 +9,7 @@ import { getToken, setToken } from '../tokenStore.js'
 import { config } from '../config.js'
 import { consumePendingFiles } from '../pendingUploadStore.js'
 import { renderMarkdown, initMermaidInElement } from '../markdown.js'
+import RecipientForm from '../components/RecipientForm.vue'
 import DownloadSidebar from '../components/DownloadSidebar.vue'
 import MarkdownTabs from '../components/MarkdownTabs.vue'
 import FileRow from '../components/FileRow.vue'
@@ -292,11 +293,48 @@ const streamTimeoutLabel = computed(() => {
   return $t('common.timeSecond', { n: s }, s)
 })
 
+const locked = ref(false)
+let resume
+function finishUnlock(id) {
+  if (id !== props.id) return
+  locked.value = false
+  resume?.()
+  resume = null
+}
+
+// The hash is user-editable. Only resume a download for this upload on this app.
+function downloadTarget(id) {
+  const target = route.query.download
+  if (typeof target !== 'string' || !/^\/[^/\\]/.test(target)) return
+  const url = new URL(target, location.origin)
+  const prefix = location.pathname.replace(/\/?$/, '/')
+  if (url.origin !== location.origin || !url.pathname.startsWith(prefix)) return
+  const [kind, transfer] = url.pathname.slice(prefix.length).split('/')
+  if (transfer === id && ['file', 'archive', 'stream'].includes(kind)) {
+    return url.pathname + url.search
+  }
+}
+
 async function fetchUpload() {
   loading.value = true
   error.value = null
+  const id = props.id
   try {
-    upload.value = await getUpload(props.id, uploadToken.value)
+    try {
+      upload.value = await getUpload(id, uploadToken.value)
+    } catch (err) {
+      if (!err.passwordRequired || id !== props.id) throw err
+      // Keep the caller's deep-link and decryption handling pending until unlock.
+      locked.value = true
+      await new Promise(resolve => { resume = resolve })
+      if (id !== props.id) return
+      upload.value = await getUpload(id, uploadToken.value)
+      const target = downloadTarget(id)
+      if (target) {
+        await router.replace({ query: { id } })
+        location.assign(target)
+      }
+    }
   } catch (err) {
     error.value = err.status
       ? `${err.message} (HTTP ${err.status})`
@@ -703,6 +741,9 @@ onMounted(async () => {
 watch(() => props.id, async (newId, oldId) => {
   if (newId === oldId) return
 
+  locked.value = false
+  resume?.()
+  resume = null
   // Reset all state
   upload.value = null
   error.value = null
@@ -724,6 +765,8 @@ watch(() => props.id, async (newId, oldId) => {
 
 // Auto-show view panel if the upload contains exactly one file and it's a text file
 watch(activeFiles, (files) => {
+  // A direct link will already fetch the file after the password prompt.
+  if (downloadTarget(props.id)) return
   // Only auto-view when the entire upload has exactly one file
   const totalUploadFiles = upload.value?.files?.filter(f => f.status !== 'removed' && f.status !== 'deleted')
   if (totalUploadFiles?.length !== 1) return
@@ -739,7 +782,8 @@ watch(activeFiles, (files) => {
 </script>
 
 <template>
-  <div class="flex justify-center flex-1 min-h-0 overflow-x-hidden">
+  <RecipientForm v-if="locked" :key="id" :id="id" @unlocked="finishUnlock" />
+  <div v-else class="flex justify-center flex-1 min-h-0 overflow-x-hidden">
     <div class="flex flex-col md:flex-row flex-1 max-w-screen-2xl px-4 sm:px-6 min-h-0 overflow-hidden">
       <!-- Sidebar -->
       <DownloadSidebar

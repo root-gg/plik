@@ -238,6 +238,10 @@ All views use the same reusable error components for consistent look and feel:
 | `ErrorState` | Full-page error when content can't be loaded (e.g. upload not found) | Centered glass-card with danger icon, message, and retry button — replaces content area |
 | `ErrorBanner` | Inline error for API failures while content remains visible | Horizontal glass-card with danger icon, message, and dismiss ✕ button — sits atop content |
 
+### Password-protected downloads
+
+When the server marks a 401 with `X-Plik-Password: required`, `DownloadView` pauses the metadata request for `RecipientForm`. After a successful unlock it retries using the HttpOnly cookie. Direct links resume only within the configured app path and the same upload. Other 401 responses keep their usual handling.
+
 ### Separated error states in DownloadView
 
 DownloadView uses **two separate error refs** to avoid upload errors from hiding the upload content:

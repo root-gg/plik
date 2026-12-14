@@ -92,6 +92,10 @@ The upload token is not required for public uploads. For password-protected uplo
 
 HTTP Range requests (`Range` header) are supported on file downloads, allowing partial content retrieval (206 responses).
 
+### Unlock an upload in the web app (POST /upload/{uploadID}/unlock)
+
+On a same-origin web app request, a `401` response with `X-Plik-Password: required` indicates that the recipient can submit a JSON body containing `login` and `password` with `X-ClientApp: web_client`. Success returns `204` and sets a read-only cookie for this upload. API clients should continue to send HTTP Basic credentials.
+
 ### GET /config — Selected Response Fields
 
 | Field | Type | Description |

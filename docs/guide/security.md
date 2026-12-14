@@ -63,7 +63,11 @@ When `AssumeHTTPS` is enabled, session cookies have the `Secure` flag and can **
 
 ## Upload Password Protection
 
-When `FeaturePassword` is enabled, uploads can be protected with a login/password pair. Credentials are transmitted via HTTP Basic Authentication.
+When `FeaturePassword` is enabled, uploads can be protected with a login/password pair. The CLI and API use HTTP Basic authentication.
+
+When the web app and files share a host, recipients can enter the password on the download page. The form assumes the CLI default login (`plik`). If the sender supplied a login, select **I also received a login** and enter it along with the password. Direct download links resume after the form succeeds.
+
+The browser receives an HttpOnly cookie for read access to that upload. It expires after 24 hours or when the upload expires, whichever comes first. Use HTTPS and set `AssumeHTTPS` behind a TLS-terminating proxy so the cookie is marked Secure. Servers without the web interface or with a separate download domain continue to use HTTP Basic authentication.
 
 Passwords are hashed using **bcrypt(sha256(credentials))** before storage; the plaintext is never persisted. The SHA-256 pre-hash ensures credentials of any length are securely handled within bcrypt's input constraints.
 
