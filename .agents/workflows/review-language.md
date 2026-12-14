@@ -117,6 +117,7 @@ Check language-specific punctuation conventions:
 | Hindi (hi) | Space before `:` (matches Hindi typography convention); Devanagari purna viram `।` can replace period but not required in short UI strings |
 | Spanish (es) | Opening `¡` and `¿` for exclamations/questions (optional in short UI strings) |
 | Chinese (zh) | No spaces before punctuation; uses full-width punctuation marks（：、？、！） |
+| Japanese (ja) | No spaces before punctuation; uses full-width punctuation marks（：、？！（））; a space between Japanese text and Latin words or placeholders is optional |
 | Others | Standard punctuation |
 
 ### 5. Plural forms
