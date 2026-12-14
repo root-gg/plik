@@ -160,6 +160,9 @@
         "createEmptyUploadTooltip": "Permite añadir archivos después de la creación"
     },
     "downloadView": {
+        "protectedUpload": "Subida protegida con contraseña",
+        "unlock": "Desbloquear",
+        "customLogin": "También he recibido un nombre de usuario",
         "loadingUpload": "Cargando subida...",
         "comment": "Comentario",
         "e2eeIndicator": "Cifrado de extremo a extremo con {link}",

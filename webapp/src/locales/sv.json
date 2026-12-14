@@ -160,6 +160,9 @@
         "createEmptyUploadTooltip": "Tillåt att lägga till filer i en uppladdning efter att den skapats"
     },
     "downloadView": {
+        "protectedUpload": "Lösenordsskyddad uppladdning",
+        "unlock": "Lås upp",
+        "customLogin": "Jag fick också ett användarnamn",
         "loadingUpload": "Laddar uppladdning…",
         "comment": "Kommentar",
         "e2eeIndicator": "End-to-end-krypterad med {link}",

@@ -352,3 +352,16 @@ func TestEnsureDefaultAdminAutoGeneratesPassword(t *testing.T) {
 	require.NotNil(t, user, "default admin user should have been created")
 	require.NotEmpty(t, user.Password, "password hash should have been set")
 }
+
+func TestRecipientKeyWithoutUserAuthentication(t *testing.T) {
+	ps := newPlikServer()
+	ps.config.FeatureAuthentication = common.FeatureDisabled
+	ps.config.FeaturePassword = common.FeatureEnabled
+	require.NoError(t, ps.initializeAuthenticator())
+	require.NotNil(t, ps.authenticator)
+	key := ps.authenticator.SignatureKey
+	require.NotEmpty(t, key)
+	ps.authenticator = nil
+	require.NoError(t, ps.initializeAuthenticator())
+	require.Equal(t, key, ps.authenticator.SignatureKey)
+}

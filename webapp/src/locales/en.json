@@ -160,6 +160,9 @@
         "createEmptyUploadTooltip": "Allow adding files to an upload after its creation"
     },
     "downloadView": {
+        "protectedUpload": "Password-protected upload",
+        "unlock": "Unlock",
+        "customLogin": "I also received a login",
         "loadingUpload": "Loading upload...",
         "comment": "Comment",
         "e2eeIndicator": "End-to-End Encrypted with {link}",

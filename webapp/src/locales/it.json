@@ -160,6 +160,9 @@
         "createEmptyUploadTooltip": "Consenti di aggiungere file dopo la creazione"
     },
     "downloadView": {
+        "protectedUpload": "Caricamento protetto da password",
+        "unlock": "Sblocca",
+        "customLogin": "Ho ricevuto anche un nome utente",
         "loadingUpload": "Caricamento in corso...",
         "comment": "Commento",
         "e2eeIndicator": "Crittografato end-to-end con {link}",

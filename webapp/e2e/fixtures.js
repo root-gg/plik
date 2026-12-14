@@ -232,3 +232,15 @@ export async function uploadTestFile(page, filename = 'test.txt', content = 'hel
 
     return page.url()
 }
+
+export async function protectedUpload(request, login) {
+    const response = await request.post('./upload', { data: { login, password: 'example' } })
+    expect(response.ok()).toBeTruthy()
+    const { id, uploadToken } = await response.json()
+    const file = await request.post(`./file/${id}`, {
+        headers: { 'X-UploadToken': uploadToken },
+        multipart: { file: { name: 'sample.bin', mimeType: 'application/octet-stream', buffer: Buffer.from('sample') } },
+    })
+    expect(file.ok()).toBeTruthy()
+    return { id, file: await file.json() }
+}
