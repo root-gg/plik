@@ -170,6 +170,9 @@
         "createEmptyUploadTooltip": "अपलोड बनने के बाद उसमें फ़ाइलें जोड़ने की अनुमति दें"
     },
     "downloadView": {
+        "protectedUpload": "पासवर्ड से सुरक्षित अपलोड",
+        "unlock": "अनलॉक करें",
+        "customLogin": "मुझे उपयोगकर्ता नाम भी मिला है",
         "loadingUpload": "अपलोड लोड हो रहा है…",
         "comment": "टिप्पणी",
         "e2eeIndicator": "{link} के साथ एंड-टू-एंड एन्क्रिप्टेड",

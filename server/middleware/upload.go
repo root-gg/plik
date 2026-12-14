@@ -85,6 +85,9 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 		}
 
 		forbidden := func(message string) {
+			if browserChallenge(ctx, resp, req, upload) {
+				return
+			}
 			resp.Header().Set("WWW-Authenticate", "Basic realm=\"plik\"")
 
 			message = fmt.Sprintf("please provide valid credentials to access this upload : %s", message)
@@ -95,7 +98,7 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 		}
 
 		// Handle basic auth if upload is password protected
-		if upload.ProtectedByPassword && !upload.IsAdmin {
+		if upload.ProtectedByPassword && !upload.IsAdmin && !isUnlocked(ctx, req, upload) {
 			if req.Header.Get("Authorization") == "" {
 				forbidden("missing Authorization header")
 				return

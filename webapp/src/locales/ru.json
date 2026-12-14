@@ -170,6 +170,9 @@
         "createEmptyUploadTooltip": "Позволяет добавлять файлы после создания"
     },
     "downloadView": {
+        "protectedUpload": "Загрузка защищена паролем",
+        "unlock": "Открыть",
+        "customLogin": "У меня также есть логин",
         "loadingUpload": "Загрузка данных...",
         "comment": "Комментарий",
         "e2eeIndicator": "Сквозное шифрование с {link}",

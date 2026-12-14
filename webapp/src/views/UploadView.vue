@@ -49,7 +49,7 @@ const settings = reactive({
   stream: isFeatureDefaultOn('stream'),
   removable: isFeatureDefaultOn('removable'),
   passwordEnabled: isFeatureDefaultOn('password'),
-  login: '',
+  login: 'plik',
   password: '',
   commentEnabled: isFeatureDefaultOn('comments'),
   extendTTL: isFeatureDefaultOn('extend_ttl'),

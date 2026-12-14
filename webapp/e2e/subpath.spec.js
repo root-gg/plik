@@ -12,7 +12,7 @@
  * browser-native fetch paths. This mirrors how api.js works in production.
  */
 
-import { test, expect } from '@playwright/test'
+import { test, expect, protectedUpload } from './fixtures.js'
 
 const ADMIN_LOGIN = 'admin'
 const ADMIN_PASSWORD = 'plikplik'
@@ -209,4 +209,13 @@ test.describe('Subpath — upload and download', () => {
             `API calls outside /sub/:\n${nonSubpath.join('\n')}`
         ).toHaveLength(0)
     })
+})
+
+test('unlock resumes a direct download under a subpath', async ({ page, request }) => {
+    const { id, file } = await protectedUpload(request, 'plik')
+    await page.goto(`./file/${id}/${file.id}/sample.bin?dl=1`)
+    await page.getByLabel('Password', { exact: true }).fill('example')
+    const download = page.waitForEvent('download', { timeout: 5000 })
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    expect((await download).suggestedFilename()).toBe('sample.bin')
 })

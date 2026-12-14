@@ -39,7 +39,7 @@ function togglePassword() {
     emit('update:settings', {
       ...props.settings,
       passwordEnabled: true,
-      login: 'user',
+      login: 'plik',
       password: generatePassword(),
     })
   } else {

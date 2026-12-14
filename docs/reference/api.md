@@ -107,6 +107,10 @@ An archive download counts as one download of each of its files. These are not c
 - [link preview bots](../guide/security#link-preview-bot-protection)
 - `HEAD` and `Range` requests, so resuming a download or playing a video or an audio file in the browser adds nothing
 
+### Unlock an upload in the web app (POST /upload/{uploadID}/unlock)
+
+On a same-origin web app request, a `401` response with `X-Plik-Password: required` indicates that the upload can be unlocked with a JSON body containing `login` and `password` with `X-ClientApp: web_client`. Success returns `204` and sets a read-only cookie for this upload. API clients should continue to send HTTP Basic credentials.
+
 ### GET /config — Selected Response Fields
 
 | Field | Type | Description |

@@ -170,6 +170,9 @@
         "createEmptyUploadTooltip": "允许在创建后向上传中添加文件"
     },
     "downloadView": {
+        "protectedUpload": "受密码保护的上传",
+        "unlock": "解锁",
+        "customLogin": "我还收到了用户名",
         "loadingUpload": "正在加载上传...",
         "comment": "备注",
         "e2eeIndicator": "使用 {link} 端到端加密",

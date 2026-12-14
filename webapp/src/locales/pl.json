@@ -170,6 +170,9 @@
         "createEmptyUploadTooltip": "Pozwól na dodawanie plików po utworzeniu"
     },
     "downloadView": {
+        "protectedUpload": "Przesyłka chroniona hasłem",
+        "unlock": "Odblokuj",
+        "customLogin": "Mam też nazwę użytkownika",
         "loadingUpload": "Ładowanie wysyłki...",
         "comment": "Komentarz",
         "e2eeIndicator": "Szyfrowanie end-to-end z {link}",

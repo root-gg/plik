@@ -170,6 +170,9 @@
         "createEmptyUploadTooltip": "Bestanden toevoegen na het aanmaken"
     },
     "downloadView": {
+        "protectedUpload": "Upload met wachtwoord",
+        "unlock": "Openen",
+        "customLogin": "Ik kreeg ook een gebruikersnaam",
         "loadingUpload": "Upload laden...",
         "comment": "Opmerking",
         "e2eeIndicator": "End-to-end versleuteld met {link}",

@@ -67,7 +67,11 @@ async function apiCall(url, method = 'GET', data = null, headers = {}) {
         } catch {
             // Body unreadable, use default message
         }
-        throw { status: resp.status, message }
+        const error = { status: resp.status, message }
+        if (resp.status === 401 && resp.headers?.get?.('X-Plik-Password') === 'required') {
+            error.passwordRequired = true
+        }
+        throw error
     }
 
     // Try to parse as JSON first, fall back to text
@@ -234,6 +238,10 @@ export function revokeToken(tokenStr) {
 
 export function createUpload(params) {
     return apiCall(`${base}/upload`, 'POST', params)
+}
+
+export function unlockUpload(id, login, password) {
+    return apiCall(`${base}/upload/${encodeURIComponent(id)}/unlock`, 'POST', { login, password })
 }
 
 export function getUpload(id, uploadToken) {
