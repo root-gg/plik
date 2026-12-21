@@ -130,6 +130,33 @@ func TestAddStreamFileWithID(t *testing.T) {
 	require.Equal(t, int64(len(content)), fileResult.Size, "invalid file size")
 }
 
+func TestAddEmptyFile(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	upload := &common.Upload{IsAdmin: true}
+	file := upload.NewFile()
+	file.Name = "file"
+	file.Size = 42 // declared by the client
+	createTestUpload(t, ctx, upload)
+
+	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer([]byte{}))
+	require.NoError(t, err, "unable get multipart form data")
+
+	ctx.SetUpload(upload)
+	ctx.SetFile(file)
+
+	req := getUploadRequest(t, upload, file, reader, contentType)
+	rr := ctx.NewRecorder(req)
+	AddFile(ctx, rr, req)
+	context.TestOK(t, rr)
+
+	result, err := ctx.GetMetadataBackend().GetFile(file.ID)
+	require.NoError(t, err, "unable to get file")
+	require.Equal(t, common.FileUploaded, result.Status, "invalid file status")
+	require.Zero(t, result.Size, "invalid file size")
+	require.Equal(t, "text/plain", result.Type, "invalid file type")
+}
+
 func TestAddFileWithoutID(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

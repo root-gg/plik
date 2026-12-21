@@ -290,6 +290,11 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter io.Writ
 		}
 	}
 
+	if totalBytes == 0 {
+		// Empty file, nothing has been read to detect the content-type from
+		mimeType, isText = common.DetectMIME(nil)
+	}
+
 	errClose := preprocessWriter.Close()
 	if errClose != nil {
 		log.Warningf("unable to close preprocessWriter : %s", errClose)
