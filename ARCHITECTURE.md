@@ -271,6 +271,7 @@ When processing a request, limits are resolved via the custom `Context`:
 |--------|------|---------|-------------|
 | POST | `/user` | `CreateUser` | Create user |
 | GET | `/stats` | `GetServerStatistics` | Server stats |
+| GET | `/stats/daily` | `GetDailyStatistics` | Files uploaded, data uploaded and downloads per day |
 | GET | `/users` | `GetUsers` | List users (paginated, filterable by `provider` and `admin` status) |
 | GET | `/users/search` | `SearchUsers` | Search users by login/name/email (LIKE query, `q`, `limit`, `provider`, `admin`) |
 | GET | `/uploads` | `GetUploads` | List all uploads (paginated, filterable by `user`, `token`, `sort`, badge settings: `oneShot`, `removable`, `stream`, `extendTTL`, `password`, `e2ee`) |
@@ -421,6 +422,7 @@ GORM-based with auto-migrations via gormigrate.
 | `tokens` | `Token` | Upload tokens, FK to users |
 | `settings` | `Setting` | Server settings (e.g., auth signing key) |
 | `cli_auth_sessions` | `CLIAuthSession` | Ephemeral CLI device auth sessions (auto-cleaned) |
+| `daily_stats` | `DailyStats` | Files uploaded, data uploaded and downloads of each UTC day |
 | `migrations` | (gormigrate) | Schema migration history |
 
 ---

@@ -112,6 +112,12 @@
         "login": "Usuario",
         "password": "Contraseña"
     },
+    "dailyStats": {
+        "files": "Archivos subidos",
+        "totalSize": "Datos subidos",
+        "downloads": "Descargas",
+        "lastDays": "Últimos {days} días"
+    },
     "downloadCount": {
         "downloads": "Descargas",
         "lastDownload": "Última descarga:"
@@ -365,6 +371,7 @@
         "files": "Archivos",
         "totalSize": "Tamaño total",
         "anonymousSize": "Tamaño anónimo",
+        "mostDownloaded": "Subidas más descargadas",
         "searchUsersPlaceholder": "Buscar usuarios por usuario, nombre o correo electrónico…",
         "sort": "Ordenar:",
         "date": "Fecha",

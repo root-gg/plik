@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/boombuler/barcode"
 	"github.com/boombuler/barcode/qr"
@@ -203,7 +204,7 @@ func writeUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 	common.WriteJSONResponse(resp, common.NewPagingResponse(uploads, cursor).WithTotal(total))
 }
 
-// countDownload add one download to the file, except for :
+// countDownload add one download to the file and to the daily statistics, except for :
 //   - the upload admins ( owner or server admin )
 //   - link preview bots
 //   - HEAD requests
@@ -216,5 +217,16 @@ func countDownload(ctx *context.Context, req *http.Request, file *common.File) {
 	err := ctx.GetMetadataBackend().IncrementFileDownloads(file)
 	if err != nil {
 		ctx.GetLogger().Warningf("unable to count download : %s", err)
+	}
+
+	addDailyStats(ctx, common.DailyStats{Downloads: 1})
+}
+
+// addDailyStats add stats to the statistics of the current day, an error never fails the request
+func addDailyStats(ctx *context.Context, stats common.DailyStats) {
+	stats.Day = time.Now().UTC().Format(time.DateOnly)
+	err := ctx.GetMetadataBackend().AddDailyStatistics(&stats)
+	if err != nil {
+		ctx.GetLogger().Warningf("unable to update daily statistics : %s", err)
 	}
 }

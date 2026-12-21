@@ -14,13 +14,16 @@ func createMetadata(t *testing.T, b *Backend) {
 	createUser(t, b, user)
 
 	upload := &common.Upload{}
-	upload.NewFile()
+	upload.NewFile().Downloads = 3
 	upload.User = user.ID
 	upload.Token = user.Tokens[0].Token
 	createUpload(t, b, upload)
 
 	setting := &common.Setting{Key: "foo", Value: "bar"}
 	err := b.CreateSetting(setting)
+	require.NoError(t, err)
+
+	err = b.AddDailyStatistics(&common.DailyStats{Day: "2026-01-01", Downloads: 3})
 	require.NoError(t, err)
 }
 
@@ -39,6 +42,17 @@ func TestBackend_Export(t *testing.T) {
 
 	err = b.Import(path, &ImportOptions{})
 	require.NoError(t, err, "import error %s", err)
+
+	// Counters can't be computed again, they must survive the import
+	stats, err := b.GetDailyStatistics()
+	require.NoError(t, err)
+	require.Equal(t, []*common.DailyStats{{Day: "2026-01-01", Downloads: 3}}, stats, "invalid daily statistics")
+
+	err = b.ForEachFile(func(file *common.File) error {
+		require.Equal(t, int64(3), file.Downloads, "invalid file downloads")
+		return nil
+	})
+	require.NoError(t, err)
 }
 
 func TestBackend_ExportRemovedFiles(t *testing.T) {

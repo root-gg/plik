@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -451,4 +452,9 @@ func TestCountDownload(t *testing.T) {
 			require.Equal(t, tt.counted, result.Downloads == 1, "invalid downloads %d", result.Downloads)
 		})
 	}
+
+	expected := &common.DailyStats{Day: time.Now().UTC().Format(time.DateOnly), Downloads: 1}
+	stats, err := ctx.GetMetadataBackend().GetDailyStatistics()
+	require.NoError(t, err, "unable to get daily statistics")
+	require.Equal(t, []*common.DailyStats{expected}, stats, "invalid daily statistics")
 }

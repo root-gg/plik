@@ -123,3 +123,21 @@ func GetServerStatistics(ctx *context.Context, resp http.ResponseWriter, req *ht
 
 	common.WriteJSONResponse(resp, stats)
 }
+
+// GetDailyStatistics return the daily statistics of the server
+func GetDailyStatistics(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
+
+	// Double check authorization
+	if !ctx.IsAdmin() {
+		ctx.Forbidden("you need administrator privileges")
+		return
+	}
+
+	stats, err := ctx.GetMetadataBackend().GetDailyStatistics()
+	if err != nil {
+		ctx.InternalServerError("unable to get daily statistics", err)
+		return
+	}
+
+	common.WriteJSONResponse(resp, stats)
+}

@@ -1,6 +1,11 @@
 package metadata
 
-import "github.com/root-gg/plik/server/common"
+import (
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/root-gg/plik/server/common"
+)
 
 // GetUploadStatistics return statistics about uploads
 // for userID and tokenStr params : nil doesn't activate the filter, empty string enables the filter with an empty value to generate statistics about anonymous upload
@@ -86,4 +91,22 @@ func (b *Backend) GetServerStatistics() (stats *common.ServerStats, err error) {
 	}
 
 	return stats, nil
+}
+
+// AddDailyStatistics add stats to the statistics already saved for the same day
+func (b *Backend) AddDailyStatistics(stats *common.DailyStats) error {
+	return b.db.Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "day"}},
+		DoUpdates: clause.Assignments(map[string]any{
+			"files":      gorm.Expr("daily_stats.files + ?", stats.Files),
+			"total_size": gorm.Expr("daily_stats.total_size + ?", stats.TotalSize),
+			"downloads":  gorm.Expr("daily_stats.downloads + ?", stats.Downloads),
+		}),
+	}).Create(stats).Error
+}
+
+// GetDailyStatistics return the statistics of every day with some activity, oldest first
+func (b *Backend) GetDailyStatistics() (stats []*common.DailyStats, err error) {
+	err = b.db.Order("day").Find(&stats).Error
+	return stats, err
 }

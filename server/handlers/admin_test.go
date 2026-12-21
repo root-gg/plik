@@ -580,3 +580,32 @@ func TestGetServerStatisticsMetadataBackendError(t *testing.T) {
 
 	context.TestInternalServerError(t, rr, "database is closed")
 }
+
+func TestGetDailyStatistics(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	createAdminUser(t, ctx)
+
+	err := ctx.GetMetadataBackend().AddDailyStatistics(&common.DailyStats{Day: "2026-01-01", Files: 1, TotalSize: 2, Downloads: 3})
+	require.NoError(t, err, "unable to add daily statistics")
+
+	req, err := http.NewRequest("GET", "/stats/daily", nil)
+	require.NoError(t, err, "unable to create new request")
+
+	rr := ctx.NewRecorder(req)
+	GetDailyStatistics(ctx, rr, req)
+
+	context.TestOK(t, rr)
+	require.JSONEq(t, `[{"day":"2026-01-01","files":1,"totalSize":2,"downloads":3}]`, rr.Body.String())
+}
+
+func TestGetDailyStatisticsNoAdmin(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	req, err := http.NewRequest("GET", "/stats/daily", nil)
+	require.NoError(t, err, "unable to create new request")
+
+	rr := ctx.NewRecorder(req)
+	GetDailyStatistics(ctx, rr, req)
+
+	context.TestForbidden(t, rr, "you need administrator privileges")
+}

@@ -25,6 +25,7 @@ import {
     isAudioFile,
     isViewableFile,
     charsetFromContentType,
+    lastDailyStats,
     MAX_VIEWABLE_SIZE,
     getUploadUrl,
 } from '../utils.js'
@@ -722,5 +723,19 @@ describe('charsetFromContentType', () => {
 
     it('returns utf-8 for undefined', () => {
         expect(charsetFromContentType(undefined)).toBe('utf-8')
+    })
+})
+
+describe('lastDailyStats', () => {
+    it('returns one entry per UTC day, oldest first, filling the days without activity', () => {
+        const dailyStats = [
+            { day: '2026-01-15', files: 9, totalSize: 9, downloads: 9 },
+            { day: '2026-02-28', files: 1, totalSize: 2, downloads: 3 },
+        ]
+        expect(lastDailyStats(dailyStats, 3, new Date('2026-03-01T23:59:00Z'))).toEqual([
+            { day: '2026-02-27', files: 0, totalSize: 0, downloads: 0 },
+            { day: '2026-02-28', files: 1, totalSize: 2, downloads: 3 },
+            { day: '2026-03-01', files: 0, totalSize: 0, downloads: 0 },
+        ])
     })
 })

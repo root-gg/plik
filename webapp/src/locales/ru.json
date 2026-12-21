@@ -112,6 +112,12 @@
         "login": "Логин",
         "password": "Пароль"
     },
+    "dailyStats": {
+        "files": "Загружено файлов",
+        "totalSize": "Загружено данных",
+        "downloads": "Скачивания",
+        "lastDays": "Последние {days} дней"
+    },
     "downloadCount": {
         "downloads": "Скачивания",
         "lastDownload": "Последнее скачивание:"
@@ -365,6 +371,7 @@
         "files": "Файлы",
         "totalSize": "Общий объём",
         "anonymousSize": "Анонимный объём",
+        "mostDownloaded": "Самые скачиваемые загрузки",
         "searchUsersPlaceholder": "Поиск пользователей по логину, имени или почте…",
         "sort": "Сортировка:",
         "date": "Дата",

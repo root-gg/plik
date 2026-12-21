@@ -132,6 +132,9 @@ func generateTestData(t *testing.T, b *Backend) {
 
 	err = b.CreateUpload(upload4)
 	require.NoError(t, err, "unable to save upload metadata")
+
+	err = b.AddDailyStatistics(&common.DailyStats{Day: "2000-01-01", Files: 1, TotalSize: 42, Downloads: 1})
+	require.NoError(t, err, "unable to save daily statistics")
 }
 
 func loadSQLDump(t *testing.T, path string) {

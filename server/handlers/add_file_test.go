@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/require"
@@ -93,6 +94,11 @@ func TestAddFileWithID(t *testing.T) {
 	require.Equal(t, "text/plain; charset=utf-8", fileResult.Type, "invalid file type")
 	require.True(t, fileResult.IsText, "plain text should be detected as text")
 	require.Equal(t, int64(len(content)), fileResult.Size, "invalid file size")
+
+	expected := &common.DailyStats{Day: time.Now().UTC().Format(time.DateOnly), Files: 1, TotalSize: int64(len(content))}
+	stats, err := ctx.GetMetadataBackend().GetDailyStatistics()
+	require.NoError(t, err, "unable to get daily statistics")
+	require.Equal(t, []*common.DailyStats{expected}, stats, "invalid daily statistics")
 }
 
 func TestAddStreamFileWithID(t *testing.T) {

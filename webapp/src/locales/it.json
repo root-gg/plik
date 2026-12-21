@@ -112,6 +112,12 @@
         "login": "Utente",
         "password": "Password"
     },
+    "dailyStats": {
+        "files": "File caricati",
+        "totalSize": "Dati caricati",
+        "downloads": "Download",
+        "lastDays": "Ultimi {days} giorni"
+    },
     "downloadCount": {
         "downloads": "Download",
         "lastDownload": "Ultimo download:"
@@ -365,6 +371,7 @@
         "files": "File",
         "totalSize": "Dimensione totale",
         "anonymousSize": "Dimensione anonimi",
+        "mostDownloaded": "Caricamenti più scaricati",
         "searchUsersPlaceholder": "Cerca utenti per nome utente, nome o email…",
         "sort": "Ordina:",
         "date": "Data",
