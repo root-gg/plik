@@ -29,6 +29,8 @@ func TestUploadSanitize(t *testing.T) {
 	upload.UploadToken = "token"
 	upload.Token = "token"
 	upload.User = "user"
+	upload.Files[0].Downloads = 1
+	upload.Files[0].LastDownloadedAt = &time.Time{}
 
 	config := NewConfiguration()
 	config.DownloadDomain = "download.domain"
@@ -40,6 +42,8 @@ func TestUploadSanitize(t *testing.T) {
 	require.Zero(t, upload.UploadToken, "invalid sanitized upload")
 	require.Zero(t, upload.Token, "invalid sanitized upload")
 	require.Zero(t, upload.UploadToken, "invalid sanitized upload")
+	require.Zero(t, upload.Files[0].Downloads, "invalid sanitized upload")
+	require.Nil(t, upload.Files[0].LastDownloadedAt, "invalid sanitized upload")
 	require.Equal(t, config.DownloadDomain, upload.DownloadDomain, "invalid download domain")
 }
 
@@ -48,10 +52,14 @@ func TestUploadSanitizeAdmin(t *testing.T) {
 	upload.NewFile()
 	upload.UploadToken = "token"
 	upload.IsAdmin = true
+	upload.Files[0].Downloads = 1
+	upload.Files[0].LastDownloadedAt = &time.Time{}
 
 	upload.Sanitize(NewConfiguration())
 
 	require.Equal(t, "token", upload.UploadToken, "invalid sanitized upload")
+	require.Equal(t, int64(1), upload.Files[0].Downloads, "invalid sanitized upload")
+	require.NotNil(t, upload.Files[0].LastDownloadedAt, "invalid sanitized upload")
 }
 
 func TestUpload_GetFile(t *testing.T) {

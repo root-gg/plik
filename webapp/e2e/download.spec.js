@@ -66,6 +66,21 @@ test.describe('Download view', () => {
         // The rendered markdown should contain the bold text
         await expect(page.locator('.prose strong')).toHaveText('test comment')
     })
+
+    test('download count is shown to the owner only and ignores their own preview', async ({ authenticatedPage: page, browser }) => {
+        const url = await uploadTestFile(page, 'counted.txt', 'counted content')
+        await expect(page.getByTitle('Downloads', { exact: true })).toHaveText('0')
+
+        // Opening the page of a single text file downloads it to show its preview
+        const recipient = await (await browser.newContext()).newPage()
+        await recipient.goto(url)
+        await expect(recipient.getByText('counted content')).toBeVisible()
+        await expect(recipient.getByTitle(/^(Downloads$|Last download:)/)).toHaveCount(0)
+
+        await page.reload()
+        await expect(page.getByText('counted content')).toBeVisible()
+        await expect(page.getByTitle(/^Last download:/)).toHaveText('1')
+    })
 })
 
 test.describe('Text viewer', () => {

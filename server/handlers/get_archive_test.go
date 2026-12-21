@@ -71,6 +71,10 @@ func TestGetArchive(t *testing.T) {
 	content, err := io.ReadAll(fileReader)
 	require.NoError(t, err, "unable to read archived file")
 	require.Equal(t, data, string(content), "invalid archived file content")
+
+	f, err := ctx.GetMetadataBackend().GetFile(file.ID)
+	require.NoError(t, err, "unable to get file metadata")
+	require.Equal(t, int64(1), f.Downloads, "invalid file downloads")
 }
 
 func TestGetArchiveStreaming(t *testing.T) {

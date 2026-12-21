@@ -259,6 +259,21 @@ func (b *Backend) getMigrations() []*gormigrate.Migration {
 				b.log.Criticalf("Something went wrong. Please check database status manually")
 				return nil
 			},
+		}, {
+			ID: "0012-file-downloads",
+			Migrate: func(tx *gorm.DB) error {
+				type File struct {
+					Downloads        int64      `json:"downloads,omitempty" gorm:"not null;default:0"`
+					LastDownloadedAt *time.Time `json:"lastDownloadedAt,omitempty"`
+				}
+
+				b.log.Warning("Applying database migration 0012-file-downloads")
+				return b.setupTxForMigration(tx).AutoMigrate(&File{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				b.log.Criticalf("Something went wrong. Please check database status manually")
+				return nil
+			},
 		},
 	}
 

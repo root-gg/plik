@@ -54,6 +54,10 @@ type File struct {
 
 	BackendDetails string `json:"-"`
 
+	// Only visible to the upload admins, see Upload.Sanitize
+	Downloads        int64      `json:"downloads,omitempty" gorm:"not null;default:0"`
+	LastDownloadedAt *time.Time `json:"lastDownloadedAt,omitempty"`
+
 	CreatedAt time.Time `json:"createdAt"`
 }
 

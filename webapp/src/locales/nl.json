@@ -112,6 +112,10 @@
         "login": "Gebruikersnaam",
         "password": "Wachtwoord"
     },
+    "downloadCount": {
+        "downloads": "Downloads",
+        "lastDownload": "Laatste download:"
+    },
     "fileRow": {
         "uploaded": "Geüpload",
         "uploadFailed": "Upload mislukt",
@@ -259,6 +263,7 @@
         "sort": "Sorteer:",
         "date": "Datum",
         "size": "Grootte",
+        "downloads": "Downloads",
         "order": "Volgorde:",
         "desc": "Aflopend",
         "asc": "Oplopend",

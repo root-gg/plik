@@ -13,7 +13,7 @@ const emit = defineEmits(['update:sort-by', 'update:sort-order', 'toggle-filter'
   <div class="glass-card p-3 mb-4 space-y-2 text-sm">
     <div class="flex flex-wrap items-center gap-4">
       <!-- Sort by -->
-      <div class="flex items-center gap-2 text-surface-400">
+      <div class="flex flex-wrap items-center gap-2 text-surface-400">
         <span>{{ $t('uploadControls.sort') }}</span>
         <button @click="emit('update:sort-by', 'date')"
                 :class="sortBy === 'date' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
@@ -22,6 +22,10 @@ const emit = defineEmits(['update:sort-by', 'update:sort-order', 'toggle-filter'
         <button @click="emit('update:sort-by', 'size')"
                 :class="sortBy === 'size' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
                 class="transition-colors">{{ $t('uploadControls.size') }}</button>
+        <span class="text-surface-600">|</span>
+        <button @click="emit('update:sort-by', 'downloads')"
+                :class="sortBy === 'downloads' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
+                class="transition-colors">{{ $t('uploadControls.downloads') }}</button>
       </div>
       <!-- Order -->
       <div class="flex items-center gap-2 text-surface-400">

@@ -109,7 +109,7 @@ make vuln                   # govulncheck (report only)
 | `server/common/upload.go` | Upload model |
 | `server/common/token.go` | Token model + prefixed opaque token generation (`plik_` + Base62 + CRC32 checksum) |
 | `server/metadata/upload.go` | Upload queries, `UploadFilters` struct for filtering by user/token/badge settings |
-| `server/handlers/misc.go` | Shared helpers: `parseBoolFilter`, `parseBadgeFilters` (badge filter struct from request) |
+| `server/handlers/misc.go` | Shared helpers: `parseBoolFilter`, `parseBadgeFilters` (badge filter struct from request), `writeUploads` (upload listings), `countDownload` |
 | `webapp/src/components/UploadControls.vue` | Shared sort/order/badge-filter control bar used by AdminView and HomeView |
 | `server/common/feature_flags.go` | Feature flag types (`disabled`/`enabled`/`default`/`forced`) |
 | `server/server/server.go` | `ensureDefaultAdmin()` — idempotent bootstrap of `DefaultAdminLogin`/`DefaultAdminPassword` on startup |

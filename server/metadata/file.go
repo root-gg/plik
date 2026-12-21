@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"fmt"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -50,6 +51,14 @@ func (b *Backend) UpdateFile(file *common.File, status string) error {
 	}
 
 	return nil
+}
+
+// IncrementFileDownloads add one download to a file
+func (b *Backend) IncrementFileDownloads(file *common.File) error {
+	return b.db.Model(&common.File{ID: file.ID}).Updates(map[string]any{
+		"downloads":          gorm.Expr("downloads + 1"),
+		"last_downloaded_at": time.Now(),
+	}).Error
 }
 
 // UpdateFileStatus update a file status in DB. oldStatus ensure the file status has not changed since loaded

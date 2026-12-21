@@ -112,6 +112,10 @@
         "login": "Utente",
         "password": "Password"
     },
+    "downloadCount": {
+        "downloads": "Download",
+        "lastDownload": "Ultimo download:"
+    },
     "fileRow": {
         "uploaded": "Caricato",
         "uploadFailed": "Caricamento fallito",
@@ -259,6 +263,7 @@
         "sort": "Ordina:",
         "date": "Data",
         "size": "Dimensione",
+        "downloads": "Download",
         "order": "Ordine:",
         "desc": "Disc.",
         "asc": "Cresc.",

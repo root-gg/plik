@@ -21,6 +21,7 @@ func CORSPreflight(ctx *context.Context, next http.Handler) http.Handler {
 		if origin != "" && req.Header.Get("Origin") != "" {
 			resp.Header().Set("Access-Control-Allow-Origin", origin)
 			resp.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+			resp.Header().Set("Access-Control-Allow-Headers", "X-UploadToken")
 			resp.Header().Set("Access-Control-Max-Age", "86400")
 		}
 

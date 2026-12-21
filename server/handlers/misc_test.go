@@ -395,6 +395,7 @@ func TestCORSPreflight(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, rr.Code)
 	require.Equal(t, "https://plik.root.gg", rr.Header().Get("Access-Control-Allow-Origin"))
 	require.Contains(t, rr.Header().Get("Access-Control-Allow-Methods"), "GET")
+	require.Equal(t, "X-UploadToken", rr.Header().Get("Access-Control-Allow-Headers"))
 }
 
 func TestHealth(t *testing.T) {
@@ -408,4 +409,46 @@ func TestHealth(t *testing.T) {
 	rr := ctx.NewRecorder(req)
 	Health(ctx, rr, req)
 	context.TestOK(t, rr)
+}
+
+func TestCountDownload(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	tests := []struct {
+		name    string
+		isAdmin bool
+		method  string
+		header  [2]string
+		counted bool
+	}{
+		{name: "download", method: "GET", counted: true},
+		{name: "range request", method: "GET", header: [2]string{"Range", "bytes=0-"}},
+		{name: "upload admin", isAdmin: true, method: "GET"},
+		{name: "link preview bot", method: "GET", header: [2]string{"User-Agent", "Slackbot 1.0"}},
+		{name: "HEAD", method: "HEAD"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			upload := &common.Upload{IsAdmin: tt.isAdmin}
+			file := upload.NewFile()
+			file.Name = "file"
+			file.Status = common.FileUploaded
+			createTestUpload(t, ctx, upload)
+			require.NoError(t, createTestFile(ctx, file, bytes.NewBufferString("data")), "unable to create test file")
+			ctx.SetUpload(upload)
+			ctx.SetFile(file)
+
+			req, err := http.NewRequest(tt.method, "/file", nil)
+			require.NoError(t, err, "unable to create new request")
+			if tt.header[0] != "" {
+				req.Header.Set(tt.header[0], tt.header[1])
+			}
+			GetFile(ctx, ctx.NewRecorder(req), req)
+
+			result, err := ctx.GetMetadataBackend().GetFile(file.ID)
+			require.NoError(t, err, "unable to get file")
+			require.Equal(t, tt.counted, result.Downloads == 1, "invalid downloads %d", result.Downloads)
+		})
+	}
 }

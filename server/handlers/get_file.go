@@ -121,6 +121,8 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 			return
 		}
 		defer func() { _ = fileReader.Close() }()
+
+		countDownload(ctx, req, file)
 		http.ServeContent(resp, req, file.Name, time.Time{}, fileReader)
 	} else {
 		// Set content length otherwise handled by http.ServeContent
@@ -143,6 +145,8 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 				return
 			}
 			defer func() { _ = fileReader.Close() }()
+
+			countDownload(ctx, req, file)
 
 			// File is piped directly to http response body without buffering
 			_, err = io.Copy(resp, fileReader)

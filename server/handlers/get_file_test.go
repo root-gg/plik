@@ -101,6 +101,7 @@ func TestGetOneShotFile(t *testing.T) {
 	f, err := ctx.GetMetadataBackend().GetFile(file.ID)
 	require.NoError(t, err, "unable to get file metadata")
 	require.Equal(t, common.FileDeleted, f.Status, "invalid file status")
+	require.Equal(t, int64(1), f.Downloads, "invalid file downloads")
 }
 
 func TestGetStreamingFile(t *testing.T) {

@@ -112,6 +112,10 @@
         "login": "Login",
         "password": "Hasło"
     },
+    "downloadCount": {
+        "downloads": "Pobrania",
+        "lastDownload": "Ostatnie pobranie:"
+    },
     "fileRow": {
         "uploaded": "Wysłano",
         "uploadFailed": "Wysyłka nie powiodła się",
@@ -259,6 +263,7 @@
         "sort": "Sortuj:",
         "date": "Data",
         "size": "Rozmiar",
+        "downloads": "Pobrania",
         "order": "Kolejność:",
         "desc": "Malejąco",
         "asc": "Rosnąco",

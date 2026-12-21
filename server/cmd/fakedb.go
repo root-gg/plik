@@ -185,6 +185,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 				file.Size = int64(rand.Intn(100 * 1024 * 1024))
 				file.Status = common.FileUploaded
 				file.Type = ft.contentType
+				fakeDownloads(file)
 			}
 
 			err := backend.CreateUpload(upload)
@@ -220,6 +221,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 			file.Size = int64(rand.Intn(50 * 1024 * 1024))
 			file.Status = common.FileUploaded
 			file.Type = ft.contentType
+			fakeDownloads(file)
 		}
 		err := backend.CreateUpload(upload)
 		if err != nil {
@@ -250,6 +252,15 @@ func fakedb(cmd *cobra.Command, args []string) {
 	fmt.Println()
 	fmt.Println("Login with:  admin / plikplik")
 	fmt.Println()
+}
+
+// fakeDownloads set a random number of downloads, most of the files being rarely downloaded
+func fakeDownloads(file *common.File) {
+	file.Downloads = int64(rand.ExpFloat64() * 10)
+	if file.Downloads > 0 {
+		lastDownloadedAt := time.Now().Add(-time.Duration(rand.Intn(30*24)) * time.Hour)
+		file.LastDownloadedAt = &lastDownloadedAt
+	}
 }
 
 func capitalize(s string) string {

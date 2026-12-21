@@ -112,6 +112,11 @@ func (upload *Upload) Sanitize(config *Configuration) {
 	upload.DownloadURL = config.DownloadURL       // new: includes Path
 	for _, file := range upload.Files {
 		file.Sanitize()
+
+		if !upload.IsAdmin {
+			file.Downloads = 0
+			file.LastDownloadedAt = nil
+		}
 	}
 }
 

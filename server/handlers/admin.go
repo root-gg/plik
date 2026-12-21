@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/pilagod/gorm-cursor-paginator/v2/paginator"
-
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
 )
@@ -100,43 +98,11 @@ func GetUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		return
 	}
 
-	pagingQuery := ctx.GetPagingQuery()
-	sort := req.URL.Query().Get("sort")
-
 	filters := parseBadgeFilters(req)
 	filters.User = req.URL.Query().Get("user")
 	filters.Token = req.URL.Query().Get("token")
 
-	var uploads []*common.Upload
-	var cursor *paginator.Cursor
-	var err error
-
-	if sort == "size" {
-		uploads, cursor, err = ctx.GetMetadataBackend().GetUploadsSortedBySize(filters, true, pagingQuery)
-		if err != nil {
-			ctx.InternalServerError("unable to get uploads : %s", err)
-			return
-		}
-	} else {
-		uploads, cursor, err = ctx.GetMetadataBackend().GetUploads(filters, true, pagingQuery)
-		if err != nil {
-			ctx.InternalServerError("unable to get uploads : %s", err)
-			return
-		}
-	}
-
-	// Count total uploads matching the filters
-	// Note: not in the same transaction as the paginated query above, so the total
-	// may be slightly inconsistent with the results if uploads are cleaned up
-	// concurrently. This is acceptable for an admin UI counter.
-	total, err := ctx.GetMetadataBackend().CountUploads(filters)
-	if err != nil {
-		ctx.InternalServerError("unable to count uploads : %s", err)
-		return
-	}
-
-	pagingResponse := common.NewPagingResponse(uploads, cursor).WithTotal(total)
-	common.WriteJSONResponse(resp, pagingResponse)
+	writeUploads(ctx, resp, req, filters)
 }
 
 // GetServerStatistics return the server statistics

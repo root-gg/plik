@@ -2,9 +2,9 @@
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL } from '../api.js'
+import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, fetchFile } from '../api.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
-import { fetchAndDecrypt } from '../crypto.js'
+import { decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
 import { config } from '../config.js'
 import { consumePendingFiles } from '../pendingUploadStore.js'
@@ -132,12 +132,7 @@ async function viewFile(file) {
 
   viewingLoading.value = true
   try {
-    const url = getFileURL(props.id, file.id, file.fileName, upload.value?.stream)
-    const resp = await fetch(url, { credentials: 'same-origin' })
-    if (!resp.ok) {
-      const text = await resp.text().catch(() => '')
-      throw new Error(text || `Failed to load file (HTTP ${resp.status})`)
-    }
+    const resp = await fetchFile(upload.value, file)
     // Decode using the charset from the Content-Type header (e.g. "text/plain; charset=utf-16be").
     // resp.text() always assumes UTF-8, which garbles non-UTF-8 files.
     const encoding = charsetFromContentType(resp.headers.get('Content-Type'))
@@ -596,8 +591,8 @@ async function decryptAndDownload(file) {
 
   isDecrypting.value = true
   try {
-    const url = getFileURL(props.id, file.id, file.fileName, upload.value?.stream)
-    const blob = await fetchAndDecrypt(url, e2eePassphrase.value)
+    const resp = await fetchFile(upload.value, file)
+    const blob = await decryptStream(resp.body, e2eePassphrase.value)
     // Trigger browser download
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -966,6 +961,7 @@ watch(activeFiles, (files) => {
                      :upload-id="id"
                      mode="download"
                      :can-remove="canRemoveFiles"
+                     :show-downloads="isAdmin"
                      :is-stream="upload.stream"
                      :is-one-shot="upload.oneShot"
                      :is-e2ee="isE2EE"
