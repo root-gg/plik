@@ -245,6 +245,20 @@ func (b *Backend) getMigrations() []*gormigrate.Migration {
 				b.log.Criticalf("Something went wrong. Please check database status manually")
 				return nil
 			},
+		}, {
+			ID: "0011-file-upload-id-index",
+			Migrate: func(tx *gorm.DB) error {
+				type File struct {
+					UploadID string `json:"-" gorm:"size:256;index:idx_file_upload_id;constraint:OnUpdate:RESTRICT,OnDelete:RESTRICT;"`
+				}
+
+				b.log.Warning("Applying database migration 0011-file-upload-id-index")
+				return b.setupTxForMigration(tx).AutoMigrate(&File{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				b.log.Criticalf("Something went wrong. Please check database status manually")
+				return nil
+			},
 		},
 	}
 
