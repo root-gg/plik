@@ -6,7 +6,9 @@ import fr from './locales/fr.json'
 import hi from './locales/hi.json'
 import it from './locales/it.json'
 import ja from './locales/ja.json'
+import nb from './locales/nb.json'
 import nl from './locales/nl.json'
+import nn from './locales/nn.json'
 import pl from './locales/pl.json'
 import pt from './locales/pt.json'
 import ru from './locales/ru.json'
@@ -18,7 +20,7 @@ const i18n = createI18n({
     globalInjection: true,  // ensure $t is available in all templates
     locale: 'en',           // default; overridden by loadSettings() before mount
     fallbackLocale: 'en',
-    messages: { de, en, es, fr, hi, it, ja, nl, pl, pt, ru, sv, zh },
+    messages: { de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, zh },
 })
 
 /**
