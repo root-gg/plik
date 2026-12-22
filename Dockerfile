@@ -72,7 +72,7 @@ COPY --from=plik-builder --chown=1000:1000 /go/src/github.com/root-gg/plik/plik-
 ##################################################################################
 FROM alpine:3.25 AS plik-image
 
-RUN apk add --no-cache ca-certificates
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates
 
 # Create plik user
 ENV USER=plik
