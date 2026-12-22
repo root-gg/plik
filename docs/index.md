@@ -32,7 +32,7 @@ features:
     link: /guide/security
   - icon: 🔑
     title: Flexible Authentication
-    details: Local accounts, Google, OVH, and OpenID Connect (OIDC) providers.
+    details: Local accounts, Google, GitHub, OVH, and OpenID Connect (OIDC) providers.
     link: /features/authentication
   - icon: ⚡
     title: Stream Mode

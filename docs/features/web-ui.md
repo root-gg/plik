@@ -188,7 +188,7 @@ Client-side end-to-end encryption using [age](https://age-encryption.org/). File
 
 ## Internationalization
 
-The web UI supports 10 built-in languages with automatic browser detection, a language picker, and persistent user preferences.
+The web UI is translated into many languages, with automatic browser detection, a language picker, and persistent user preferences.
 
 → [Internationalization](./internationalization)
 
