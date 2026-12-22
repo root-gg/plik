@@ -9,7 +9,7 @@ import (
 
 func encodeNumeric(content string, ecl ErrorCorrectionLevel) (*utils.BitList, *versionInfo, error) {
 	if !isNumeric(content) {
-		return nil, nil, fmt.Errorf("\"%s\" can not be encoded as %s", content, Numeric)
+		return nil, nil, fmt.Errorf("%q can not be encoded as %s", content, Numeric)
 	}
 
 	contentBitCount := (len(content) / 3) * 10
@@ -21,7 +21,7 @@ func encodeNumeric(content string, ecl ErrorCorrectionLevel) (*utils.BitList, *v
 	}
 	vi := findSmallestVersionInfo(ecl, numericMode, contentBitCount)
 	if vi == nil {
-		return nil, nil, errors.New("To much data to encode")
+		return nil, nil, errors.New("too much data to encode")
 	}
 	res := new(utils.BitList)
 	res.AddBits(int(numericMode), 4)
@@ -46,10 +46,8 @@ func encodeNumeric(content string, ecl ErrorCorrectionLevel) (*utils.BitList, *v
 			bitCnt = 10
 		case 1:
 			bitCnt = 4
-			break
 		case 2:
 			bitCnt = 7
-			break
 		}
 
 		res.AddBits(value, bitCnt)
