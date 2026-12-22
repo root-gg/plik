@@ -485,7 +485,11 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 
 		router.PathPrefix("/clients/").Handler(http.StripPrefix("/clients/", common.NoDirListing(http.FileServer(http.Dir(ps.config.ClientsDirectory)))))
 		router.PathPrefix("/changelog/").Handler(http.StripPrefix("/changelog/", common.NoDirListing(http.FileServer(http.Dir(ps.config.ChangelogDirectory)))))
-		router.PathPrefix("/").Handler(common.NoDirListing(http.FileServer(http.Dir(ps.config.WebappDirectory))))
+
+		// The name of the files in assets changes with their content, but not the name of the others ( index.html, themes,... )
+		webapp := common.NoDirListing(http.FileServer(http.Dir(ps.config.WebappDirectory)))
+		router.PathPrefix("/assets/").Handler(webapp)
+		router.PathPrefix("/").Handler(common.NoCache(webapp))
 	}
 
 	handler = common.StripPrefix(ps.config.Path, router)
