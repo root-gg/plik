@@ -49,7 +49,7 @@ Focus on `high` and `critical` severity — `moderate` and below can be noted bu
 
 If vulnerabilities are found, present them to the user and discuss whether to fix, bump, or acknowledge before proceeding.
 
-**Go version bump**: Always check the latest available Go patch version by looking up the [Go downloads page](https://go.dev/dl/) or probing `curl -sI https://go.dev/dl/go<version>.linux-amd64.tar.gz | head -1`. If a newer patch version exists than what `go.mod` currently specifies, propose bumping the `go.mod` Go directive. Include the `go.mod` change in the release commit and use the newer version in the changelog. This ensures the CI Docker image (`golang:1-bookworm`) builds with the latest patched Go version.
+**Go version bump**: Always check the latest available Go patch version by looking up the [Go downloads page](https://go.dev/dl/) or running `curl -s 'https://go.dev/dl/?mode=json' | jq -r '.[].version'`. If a newer patch version exists than what `go.mod` currently specifies, propose bumping the `go.mod` Go directive. Include the `go.mod` change in the release commit and use the newer version in the changelog. This ensures the CI Docker image (`golang:1-bookworm`) builds with the latest patched Go version.
 
 **⏸️ Present the vulnerability scan results. Wait for user confirmation before proceeding.**
 

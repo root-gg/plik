@@ -201,6 +201,8 @@ Restrict uploads and user creation to specific IP ranges:
 UploadWhitelist = ["10.0.0.0/8", "192.168.1.0/24"]
 ```
 
+Behind a reverse proxy, set `SourceIpHeader`, otherwise Plik checks the address of the proxy. See [Reverse Proxy](../operations/reverse-proxy#source-ip).
+
 ### Authentication
 
 Set `FeatureAuthentication = "forced"` to require authentication for all uploads.

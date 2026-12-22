@@ -60,6 +60,7 @@ Core types used throughout the server:
 | `stats.go` | `ServerStats` — current upload/file/user counts. `DailyStats` — files uploaded, data uploaded and downloads of one day (`daily_stats` table, one row per UTC day with some activity) |
 | `metrics.go` | `PlikMetrics` — Prometheus metric registry |
 | `version.go` | Build info (version, git commit, build date) |
+| `no_cache.go` | `NoCache()` — makes browsers check that the webapp files are up to date before using their copy (`/assets/` excepted) |
 | `utils.go` | `GenerateRandomID()`, `StripPrefix()`, `IsPlikWebapp()`, etc. |
 
 ---

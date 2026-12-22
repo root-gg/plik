@@ -1,0 +1,47 @@
+Plik 1.4.5
+
+Hi, today we're releasing Plik 1.4.5, with download counters, an admin dashboard and
+security fixes !
+
+End-to-end encrypted uploads: files added later from the download page were stored
+unencrypted (GHSA-g326-5q8j-fcjv). They are now encrypted, but files already added this way
+stay unencrypted on the server until they expire or are removed.
+
+Reverse proxies: when SourceIpHeader holds several addresses, Plik now uses the last one,
+added by the proxy in front of it. Before, clients could bypass UploadWhitelist by sending
+this header themselves, if the proxy added a second one instead of replacing it
+(GHSA-hfhq-7frc-jjgr). With several proxies in a row, make the last one send the client
+address in its own header and set SourceIpHeader to it.
+
+Upgrading is recommended.
+
+Here is the changelog:
+
+New:
+ - Download counters: the owner of an upload and the admins see how many times each file was downloaded, and when it last was (#822)
+ - Admin dashboard: files uploaded, data uploaded and downloads of the last 30 days, and the 5 most downloaded uploads (#441)
+ - Webapp translated into Japanese (@jp-yendo), Norwegian, bokmål and nynorsk (@gautelund), and Turkish (@gemakochi)
+
+Fix:
+ - E2EE: encrypt the files added to an existing upload (#791)
+ - Reverse proxy: accept several addresses in SourceIpHeader instead of answering "invalid IP address" (#763)
+ - Swift: do not create a container that already exists (@fusionfoto)
+ - Browsers now check for new styles after an update, they may show the old ones one last time after this one (#811)
+ - Ignore a saved theme that is no longer offered by the server
+ - Empty files no longer count for the size declared by the client in statistics and quotas
+
+Misc:
+ - Faster listing of the files of an upload on SQLite and PostgreSQL (new index)
+
+Dependency upgrades:
+ - Bump Go to 1.27.5 and golang.org/x/net to v0.65.0 (CVE-2026-97044, CVE-2026-97047, CVE-2026-97048, CVE-2026-97049, CVE-2026-97050, CVE-2026-97053)
+ - Bump golang.org/x/crypto to v0.62.0, google.golang.org/grpc to v1.86.0, cloud.google.com/go/storage to v1.72.0, google.golang.org/api to v0.319.0
+ - Bump MCP go-sdk to v1.9.1, mimetype to v1.4.17, boombuler/barcode to v1.2.0
+ - Webapp: Vue 3.5.48, Vite 8.4.5, vue-router 5.7.6, vue-i18n 11.5.3, DOMPurify 3.5.2, marked 18.4.4, highlight.js 11.13.0, age-encryption 0.4.0
+ - Docker image: upgrade the Alpine packages, with BusyBox 1.38.0-r13 (#829)
+ - Documentation: Vite 6.4.6, KaTeX 0.18.10
+
+Binaries will be built with Go 1.27.5
+
+Faithfully,
+The Plik team
