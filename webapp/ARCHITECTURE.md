@@ -556,6 +556,7 @@ App.vue
 │   ├── UploadControls     — sort/order/badge filters with active-filters slot
 │   └── UploadCard         — shared upload card (files with status badges and download counts, tokens, actions)
 ├── AdminView.vue          — admin panel (stats/users/uploads)
+│   ├── DailyStats         — total and bar chart of each metric over the last 30 days (plain HTML, no chart library)
 │   ├── ErrorBanner        — inline dismissible error banner
 │   ├── EditUserModal      — shared edit-user modal (quotas always shown)
 │   ├── UploadControls     — sort/order/badge filters with active-filters slot
@@ -601,7 +602,7 @@ Admin-only page. Redirects non-admins to `/` on mount.
 
 **Sidebar**: server version/build info (release + mint badges), nav buttons (Stats, Uploads, Users), Create User button.
 
-**Stats tab**: server config (maxFileSize, maxUserSize, defaultTTL, maxTTL) + server statistics (users, uploads, files, totalSize, anonymous counts).
+**Stats tab**: server config (maxFileSize, maxUserSize, defaultTTL, maxTTL) + server statistics (users, uploads, files, totalSize, anonymous counts) + daily statistics (`DailyStats`) + the 5 most downloaded uploads.
 
 **Users tab**: paginated user list via `GET /users`. Each row shows login, provider, name, email, quotas, admin badge. Actions: Impersonate (👤), Edit (opens modal with full quota controls), Delete (with confirmation). Delete disabled for self. Impersonate disabled for self.
 
@@ -654,6 +655,7 @@ Allows an admin to "become" another user to browse their uploads, test their quo
 | `/me/token/{token}`   | DELETE | Revoke token                   | Session    |
 | `/user/{id}`          | POST   | Update user                    | Session    |
 | `/stats`              | GET    | Server statistics              | Admin only |
+| `/stats/daily`        | GET    | Daily statistics               | Admin only |
 | `/users`              | GET    | List all users (paginated)     | Admin only |
 | `/user`               | POST   | Create user                    | Admin only |
 | `/user/{id}`          | DELETE | Delete user                    | Admin only |

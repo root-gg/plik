@@ -136,6 +136,10 @@ export function getServerStats() {
     return apiCall(`${base}/stats`)
 }
 
+export function getDailyStats() {
+    return apiCall(`${base}/stats/daily`)
+}
+
 export function getAdminUsers({ provider, admin, sort, order, after, limit } = {}) {
     const params = new URLSearchParams()
     if (provider) params.set('provider', provider)

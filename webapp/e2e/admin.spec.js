@@ -1,4 +1,4 @@
-import { test, expect, ADMIN_LOGIN } from './fixtures.js'
+import { test, expect, uploadTestFile, ADMIN_LOGIN } from './fixtures.js'
 
 test.describe('Admin view', () => {
     test('stats tab shows server info', async ({ authenticatedPage: page }) => {
@@ -199,6 +199,21 @@ test.describe('Admin server statistics', () => {
             expect(text).toBeTruthy()
             expect(text).not.toBe('NaN')
         }
+    })
+
+    test('shows the daily statistics and the most downloaded uploads', async ({ authenticatedPage: page, request }) => {
+        const url = await uploadTestFile(page, 'popular.txt')
+        const fileURL = await page.getByRole('link', { name: 'popular.txt' }).getAttribute('href')
+        expect((await request.get(fileURL)).ok()).toBeTruthy()
+
+        await page.goto('/#/admin/stats')
+        const dailyStats = page.locator('.glass-card').filter({ hasText: 'Last 30 days' })
+        for (const label of ['Files Uploaded', 'Data Uploaded', 'Downloads']) {
+            await expect(dailyStats.getByText(label, { exact: true })).toBeVisible()
+        }
+
+        const mostDownloaded = page.locator('.glass-card').filter({ hasText: 'Most Downloaded Uploads' })
+        await expect(mostDownloaded.getByRole('link', { name: new URL(url).hash.match(/id=(\w+)/)[1] })).toBeVisible()
     })
 })
 

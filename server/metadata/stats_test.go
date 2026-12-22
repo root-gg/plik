@@ -206,3 +206,23 @@ func TestBackend_GetServerStatistics(t *testing.T) {
 	require.Equal(t, 200, stats.Files, "invalid file count")
 	require.Equal(t, int64(400), stats.TotalSize, "invalid file size")
 }
+
+func TestBackend_DailyStatistics(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	for _, stats := range []*common.DailyStats{
+		{Day: "2026-01-02", Files: 1, TotalSize: 10},
+		{Day: "2026-01-01", Downloads: 1},
+		{Day: "2026-01-02", Files: 1, TotalSize: 5, Downloads: 3},
+	} {
+		require.NoError(t, b.AddDailyStatistics(stats), "add daily statistics error")
+	}
+
+	stats, err := b.GetDailyStatistics()
+	require.NoError(t, err, "get daily statistics error")
+	require.Equal(t, []*common.DailyStats{
+		{Day: "2026-01-01", Downloads: 1},
+		{Day: "2026-01-02", Files: 2, TotalSize: 15, Downloads: 3},
+	}, stats, "invalid daily statistics")
+}

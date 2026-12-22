@@ -18,6 +18,7 @@ const (
 	metadataTypeUser
 	metadataTypeToken
 	metadataTypeSetting
+	metadataTypeDailyStats
 )
 
 type object struct {
@@ -49,6 +50,7 @@ func newExporter(path string) (e *exporter, err error) {
 	gob.Register(&common.User{})
 	gob.Register(&common.Token{})
 	gob.Register(&common.Setting{})
+	gob.Register(&common.DailyStats{})
 	e.encoder = gob.NewEncoder(e.compressor)
 
 	return e, nil
@@ -76,6 +78,11 @@ func (e *exporter) addToken(token *common.Token) (err error) {
 
 func (e *exporter) addSetting(setting *common.Setting) (err error) {
 	obj := &object{Type: metadataTypeSetting, Object: setting}
+	return e.encoder.Encode(obj)
+}
+
+func (e *exporter) addDailyStats(stats *common.DailyStats) (err error) {
+	obj := &object{Type: metadataTypeDailyStats, Object: stats}
 	return e.encoder.Encode(obj)
 }
 
@@ -155,6 +162,18 @@ func (b *Backend) Export(path string) (err error) {
 		return err
 	}
 	b.log.Infof("exported %d settings", count)
+
+	dailyStats, err := b.GetDailyStatistics()
+	if err != nil {
+		return err
+	}
+	for _, stats := range dailyStats {
+		err = e.addDailyStats(stats)
+		if err != nil {
+			return err
+		}
+	}
+	b.log.Infof("exported %d daily statistics", len(dailyStats))
 
 	return nil
 }

@@ -592,11 +592,11 @@ onMounted(() => {
               <h3 class="text-sm text-surface-400 uppercase tracking-wider mb-4">{{ $t('homeView.userStatistics') }}</h3>
               <div v-if="userStats" class="grid grid-cols-3 gap-6 text-center">
                 <div>
-                  <p class="text-2xl font-bold text-surface-200">{{ userStats.uploads }}</p>
+                  <p class="text-2xl font-bold text-surface-200">{{ userStats.uploads.toLocaleString() }}</p>
                   <p class="text-xs text-surface-500">{{ $t('homeView.uploads') }}</p>
                 </div>
                 <div>
-                  <p class="text-2xl font-bold text-surface-200">{{ userStats.files }}</p>
+                  <p class="text-2xl font-bold text-surface-200">{{ userStats.files.toLocaleString() }}</p>
                   <p class="text-xs text-surface-500">{{ $t('homeView.files') }}</p>
                 </div>
                 <div>

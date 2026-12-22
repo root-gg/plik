@@ -24,7 +24,7 @@ var fakedbCmd = &cobra.Command{
 	Use:   "fakedb",
 	Short: "Generate a fake SQLite database populated with test data",
 	Long: `Generate a fake Plik SQLite database with randomised users, tokens,
-uploads, and files. Useful for UI testing and performance benchmarks.
+uploads, files, and daily statistics. Useful for UI testing and performance benchmarks.
 
 An admin user (login: admin, password: plikplik) is always created.`,
 	Run: fakedb,
@@ -226,6 +226,21 @@ func fakedb(cmd *cobra.Command, args []string) {
 		err := backend.CreateUpload(upload)
 		if err != nil {
 			fmt.Printf("Failed to create anonymous upload: %s\n", err)
+			os.Exit(1)
+		}
+	}
+
+	// Create 30 days of daily statistics
+	for i := range 30 {
+		files := rand.Intn(100)
+		err := backend.AddDailyStatistics(&common.DailyStats{
+			Day:       time.Now().UTC().AddDate(0, 0, -i).Format(time.DateOnly),
+			Files:     files,
+			TotalSize: int64(files) * int64(rand.Intn(100*1024*1024)),
+			Downloads: int64(rand.Intn(500)),
+		})
+		if err != nil {
+			fmt.Printf("Failed to create daily statistics: %s\n", err)
 			os.Exit(1)
 		}
 	}

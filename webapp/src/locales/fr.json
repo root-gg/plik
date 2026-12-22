@@ -112,6 +112,12 @@
         "login": "Identifiant",
         "password": "Mot de passe"
     },
+    "dailyStats": {
+        "files": "Fichiers envoyés",
+        "totalSize": "Données envoyées",
+        "downloads": "Téléchargements",
+        "lastDays": "{days} derniers jours"
+    },
     "downloadCount": {
         "downloads": "Téléchargements",
         "lastDownload": "Dernier téléchargement :"
@@ -365,6 +371,7 @@
         "files": "Fichiers",
         "totalSize": "Taille totale",
         "anonymousSize": "Taille anonyme",
+        "mostDownloaded": "Envois les plus téléchargés",
         "searchUsersPlaceholder": "Rechercher par identifiant, nom ou e-mail…",
         "sort": "Trier :",
         "date": "Date",

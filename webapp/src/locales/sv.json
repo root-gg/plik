@@ -112,6 +112,12 @@
         "login": "Användarnamn",
         "password": "Lösenord"
     },
+    "dailyStats": {
+        "files": "Uppladdade filer",
+        "totalSize": "Uppladdad data",
+        "downloads": "Nedladdningar",
+        "lastDays": "Senaste {days} dagarna"
+    },
     "downloadCount": {
         "downloads": "Nedladdningar",
         "lastDownload": "Senaste nedladdning:"
@@ -365,6 +371,7 @@
         "files": "Filer",
         "totalSize": "Total storlek",
         "anonymousSize": "Anonym storlek",
+        "mostDownloaded": "Mest nedladdade uppladdningar",
         "searchUsersPlaceholder": "Sök användare efter användarnamn, namn eller e-post…",
         "sort": "Sortera:",
         "date": "Datum",

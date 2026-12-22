@@ -112,6 +112,12 @@
         "login": "लॉगिन",
         "password": "पासवर्ड"
     },
+    "dailyStats": {
+        "files": "अपलोड की गई फ़ाइलें",
+        "totalSize": "अपलोड किया गया डेटा",
+        "downloads": "डाउनलोड",
+        "lastDays": "पिछले {days} दिन"
+    },
     "downloadCount": {
         "downloads": "डाउनलोड",
         "lastDownload": "अंतिम डाउनलोड :"
@@ -365,6 +371,7 @@
         "files": "फ़ाइलें",
         "totalSize": "कुल आकार",
         "anonymousSize": "अनाम आकार",
+        "mostDownloaded": "सबसे ज़्यादा डाउनलोड किए गए अपलोड",
         "searchUsersPlaceholder": "लॉगिन, नाम, या ईमेल से उपयोगकर्ता खोजें…",
         "sort": "क्रम :",
         "date": "तारीख",

@@ -57,7 +57,7 @@ Core types used throughout the server:
 | `settings.go` | `Setting` struct — server-level key/value (e.g., auth signing key) |
 | `authentication.go` | `SessionAuthenticator` — JWT session cookie management |
 | `paging.go` | `PagingQuery` — pagination parameters |
-| `stats.go` | `ServerStats` — upload/file/user counts |
+| `stats.go` | `ServerStats` — current upload/file/user counts. `DailyStats` — files uploaded, data uploaded and downloads of one day (`daily_stats` table, one row per UTC day with some activity) |
 | `metrics.go` | `PlikMetrics` — Prometheus metric registry |
 | `version.go` | Build info (version, git commit, build date) |
 | `utils.go` | `GenerateRandomID()`, `StripPrefix()`, `IsPlikWebapp()`, etc. |
@@ -141,17 +141,17 @@ Uses GORM with gormigrate for schema management across SQLite3, PostgreSQL, and 
 | `token.go` | Token CRUD + listing |
 | `cli_auth_session.go` | CLI auth session CRUD (create, get by code, update, delete expired) |
 | `setting.go` | Server settings key/value store |
-| `stats.go` | Aggregate statistics queries |
+| `stats.go` | Aggregate statistics queries, and daily statistics |
 | `exporter.go` | gob + Snappy export of all metadata |
 | `importer.go` | gob + Snappy import |
 
 ### Import / Export
 
-The `plikd export` and `plikd import` commands dump and restore all metadata (users, tokens, uploads, files, settings) to/from a single binary file.
+The `plikd export` and `plikd import` commands dump and restore all metadata (users, tokens, uploads, files, settings, daily statistics) to/from a single binary file.
 
 - **Format**: Go [gob](https://pkg.go.dev/encoding/gob) encoding compressed with [Snappy](https://github.com/golang/snappy). Architecture-independent (portable across `amd64`/`arm64`), streaming (constant memory), Go-specific (not human-readable).
-- **Export order**: users → tokens → uploads (including soft-deleted) → files → settings. CLI auth sessions are intentionally excluded (ephemeral).
-- **Import**: decodes sequentially, calls `Create*` on the metadata backend. Supports `--ignore-errors` to skip problematic records.
+- **Export order**: users → tokens → uploads (including soft-deleted) → files → settings → daily statistics. CLI auth sessions are intentionally excluded (ephemeral).
+- **Import**: decodes sequentially, calls `Create*` on the metadata backend (daily statistics are added to the existing ones). Supports `--ignore-errors` to skip problematic records.
 - **Use cases**: backend migration (e.g. SQLite → PostgreSQL), backups, disaster recovery.
 
 > **Note**: Only metadata is exported — file data in the data backend must be migrated separately.
@@ -227,7 +227,7 @@ Each handler file contains one or more `http.Handler` functions.
 | `get_archive.go` | `GetArchive` | Download all files as zip. Compression method controlled by `EnableArchiveCompression` (default: `zip.Deflate`). Disable to prevent CPU exhaustion DoS on public instances. |
 | `remove_file.go` | `RemoveFile` | Mark file as removed. Also mapped to `DELETE /stream/...` to allow cancelling a blocked stream upload (closes the in-memory pipe). |
 | `remove_upload.go` | `RemoveUpload` | Soft-delete upload |
-| `misc.go` | `GetConfiguration`, `GetVersion`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings) and `countDownload()` (decides what counts as a download) |
+| `misc.go` | `GetConfiguration`, `GetVersion`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings), `countDownload()` (decides what counts as a download) and `addDailyStats()` |
 | `local.go` | `LocalLogin`, `Logout` | Local auth |
 | `google.go` | `GoogleLogin`, `GoogleCallback` | Google OAuth with PKCE S256 (RFC 7636) |
 | `ovh.go` | `OvhLogin`, `OvhCallback` | OVH OAuth |
@@ -237,7 +237,7 @@ Each handler file contains one or more `http.Handler` functions.
 | `me.go` | `UserInfo`, `PatchMe`, `DeleteAccount`, `GetUserStatistics`, `GetUserUploads`, `RemoveUserUploads` | Current user; token filter param accepts both prefixed and legacy UUID formats (no DB lookup, works for revoked tokens) |
 | `token.go` | `GetUserTokens`, `CreateToken`, `RevokeToken` | Token management |
 | `user.go` | `GetUsers`, `CreateUser`, `UpdateUser` | User management |
-| `admin.go` | `GetServerStatistics`, `GetUploads` | Admin endpoints |
+| `admin.go` | `GetServerStatistics`, `GetDailyStatistics`, `GetUploads` | Admin endpoints |
 
 ---
 

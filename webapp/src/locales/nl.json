@@ -112,6 +112,12 @@
         "login": "Gebruikersnaam",
         "password": "Wachtwoord"
     },
+    "dailyStats": {
+        "files": "Geüploade bestanden",
+        "totalSize": "Geüploade data",
+        "downloads": "Downloads",
+        "lastDays": "Laatste {days} dagen"
+    },
     "downloadCount": {
         "downloads": "Downloads",
         "lastDownload": "Laatste download:"
@@ -365,6 +371,7 @@
         "files": "Bestanden",
         "totalSize": "Totale grootte",
         "anonymousSize": "Anonieme grootte",
+        "mostDownloaded": "Meest gedownloade uploads",
         "searchUsersPlaceholder": "Zoek gebruikers op gebruikersnaam, naam of e-mail…",
         "sort": "Sorteer:",
         "date": "Datum",

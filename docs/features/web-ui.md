@@ -17,6 +17,16 @@ Your own downloads are not counted, except when Plik can't recognize you: on an 
 
 See [Download Counters](../reference/api#download-counters) for what counts as a download.
 
+## Server Statistics
+
+The Stats page of the admin section shows:
+
+- the server configuration, and the users, uploads and files currently on the server
+- the files uploaded, data uploaded and downloads of the last 30 days (UTC), with a chart by day
+- the 5 most downloaded uploads
+
+Counting starts at the installation, or at the upgrade to the first version with this feature. The counters are part of the metadata [import / export](../operations/import-export).
+
 ## Customization
 
 Place or volume-mount files into the webapp root (`server/webapp/dist/`, or `/home/plik/server/webapp/dist/` in Docker). Changes take effect on next page load — no rebuild required.
