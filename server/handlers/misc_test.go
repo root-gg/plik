@@ -417,21 +417,21 @@ func TestCountDownload(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		isAdmin bool
 		method  string
+		query   string
 		header  [2]string
 		counted bool
 	}{
 		{name: "download", method: "GET", counted: true},
 		{name: "range request", method: "GET", header: [2]string{"Range", "bytes=0-"}},
-		{name: "upload admin", isAdmin: true, method: "GET"},
+		{name: "preview", method: "GET", query: "?preview=1"},
 		{name: "link preview bot", method: "GET", header: [2]string{"User-Agent", "Slackbot 1.0"}},
 		{name: "HEAD", method: "HEAD"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			upload := &common.Upload{IsAdmin: tt.isAdmin}
+			upload := &common.Upload{}
 			file := upload.NewFile()
 			file.Name = "file"
 			file.Status = common.FileUploaded
@@ -440,7 +440,7 @@ func TestCountDownload(t *testing.T) {
 			ctx.SetUpload(upload)
 			ctx.SetFile(file)
 
-			req, err := http.NewRequest(tt.method, "/file", nil)
+			req, err := http.NewRequest(tt.method, "/file"+tt.query, nil)
 			require.NoError(t, err, "unable to create new request")
 			if tt.header[0] != "" {
 				req.Header.Set(tt.header[0], tt.header[1])

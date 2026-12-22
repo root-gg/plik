@@ -205,12 +205,13 @@ func writeUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 }
 
 // countDownload add one download to the file and to the daily statistics, except for :
-//   - the upload admins ( owner or server admin )
+//   - previews on the download page
 //   - link preview bots
 //   - HEAD requests
 //   - Range requests : resumed downloads, and media players that send several for a single viewing
 func countDownload(ctx *context.Context, req *http.Request, file *common.File) {
-	if ctx.GetUpload().IsAdmin || common.IsLinkPreviewBot(req) || req.Method != "GET" || req.Header.Get("Range") != "" {
+	isPreview := req.URL.Query().Get("preview") != ""
+	if isPreview || common.IsLinkPreviewBot(req) || req.Method != "GET" || req.Header.Get("Range") != "" {
 		return
 	}
 
