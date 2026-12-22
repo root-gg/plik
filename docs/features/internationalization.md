@@ -26,6 +26,7 @@ Plik supports multiple languages in the web interface, with automatic detection 
 | `pt` | Português |
 | `ru` | Русский |
 | `sv` | Svenska |
+| `tr` | Türkçe |
 | `zh` | 中文 |
 
 ## Configuration
@@ -179,6 +180,7 @@ When the user switches language, Plik sets `document.documentElement.lang` to th
         pl: `Aby zgłosić nadużycie, skontaktuj się z ${link}`,
         zh: `如需举报滥用行为，请联系 ${link}`,
         ru: `Для сообщения о нарушениях свяжитесь с ${link}`,
+        tr: `Kötüye kullanım bildirimi için: ${link}`,
     }
 
     function updateFooter() {

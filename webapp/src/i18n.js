@@ -13,6 +13,7 @@ import pl from './locales/pl.json'
 import pt from './locales/pt.json'
 import ru from './locales/ru.json'
 import sv from './locales/sv.json'
+import tr from './locales/tr.json'
 import zh from './locales/zh.json'
 
 const i18n = createI18n({
@@ -20,7 +21,7 @@ const i18n = createI18n({
     globalInjection: true,  // ensure $t is available in all templates
     locale: 'en',           // default; overridden by loadSettings() before mount
     fallbackLocale: 'en',
-    messages: { de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, zh },
+    messages: { de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, tr, zh },
 })
 
 /**

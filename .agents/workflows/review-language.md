@@ -133,6 +133,7 @@ Verify pipe-separated plurals match the language's plural rules:
 | ru | 3 | `one \| few \| many` |
 | ar | 6 | `zero \| one \| two \| few \| many \| other` |
 | ja, zh, ko | 1 | No plural form needed |
+| tr | 1 | No plural form needed (nouns stay singular after a number: `{count} dosya`) |
 
 ```bash
 # Count pipe-separated forms per locale

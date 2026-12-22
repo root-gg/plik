@@ -99,7 +99,7 @@ onMounted(async () => {
         <!-- OS header -->
         <div class="px-5 py-3 border-b border-surface-700/50 flex items-center gap-2">
           <span class="text-lg">{{ osIcons[os] || '💻' }}</span>
-          <h2 class="text-sm font-semibold text-surface-200 uppercase tracking-wider">
+          <h2 lang="en" class="text-sm font-semibold text-surface-200 uppercase tracking-wider">
             {{ osLabel(os) }}
           </h2>
         </div>
