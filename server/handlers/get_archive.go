@@ -106,6 +106,7 @@ func GetArchive(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		err := ctx.GetMetadataBackend().ForEachUploadFiles(upload.ID, f)
 		if err != nil {
 			ctx.InternalServerError("unable to update file status", err)
+			return
 		}
 
 		if len(files) == 0 {

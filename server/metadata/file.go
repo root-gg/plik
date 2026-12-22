@@ -37,7 +37,11 @@ func (b *Backend) GetFiles(uploadID string) (files []*common.File, err error) {
 
 // UpdateFile update a file in DB. Status ensure the file status has not changed since loaded
 func (b *Backend) UpdateFile(file *common.File, status string) error {
-	result := b.db.Model(&common.File{}).Where(&common.File{ID: file.ID, Status: status}).Updates(file)
+	// Without Select, Updates ignores zero values and an empty file would keep the size declared by the client
+	result := b.db.Model(&common.File{}).
+		Where(&common.File{ID: file.ID, Status: status}).
+		Select("Name", "Status", "Md5", "Type", "Size", "IsText", "BackendDetails").
+		Updates(file)
 	if result.Error != nil {
 		return result.Error
 	}
