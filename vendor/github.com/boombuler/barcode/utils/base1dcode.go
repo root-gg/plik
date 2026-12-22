@@ -20,12 +20,17 @@ type base1DCodeIntCS struct {
 	checksum int
 }
 
+var (
+	_ image.PalettedImage = (*base1DCode)(nil)
+	_ image.PalettedImage = (*base1DCodeIntCS)(nil)
+)
+
 func (c *base1DCode) Content() string {
 	return c.content
 }
 
 func (c *base1DCode) Metadata() barcode.Metadata {
-	return barcode.Metadata{c.kind, 1}
+	return barcode.Metadata{CodeKind: c.kind, Dimensions: 1}
 }
 
 func (c *base1DCode) ColorModel() color.Model {
@@ -45,6 +50,12 @@ func (c *base1DCode) At(x, y int) color.Color {
 		return c.color.Foreground
 	}
 	return c.color.Background
+}
+
+// ColorIndexAt implements [image.PalettedImage].
+func (c *base1DCode) ColorIndexAt(x, y int) uint8 {
+	p, _ := c.color.Model.(color.Palette)
+	return uint8(p.Index(c.At(x, y)))
 }
 
 func (c *base1DCodeIntCS) CheckSum() int {

@@ -16,12 +16,14 @@ type qrcode struct {
 	color     barcode.ColorScheme
 }
 
+var _ image.PalettedImage = (*qrcode)(nil)
+
 func (qr *qrcode) Content() string {
 	return qr.content
 }
 
 func (qr *qrcode) Metadata() barcode.Metadata {
-	return barcode.Metadata{barcode.TypeQR, 2}
+	return barcode.Metadata{CodeKind: barcode.TypeQR, Dimensions: 2}
 }
 
 func (qr *qrcode) ColorModel() color.Model {
@@ -41,6 +43,12 @@ func (qr *qrcode) At(x, y int) color.Color {
 		return qr.color.Foreground
 	}
 	return qr.color.Background
+}
+
+// ColorIndexAt implements [image.PalettedImage].
+func (qr *qrcode) ColorIndexAt(x, y int) uint8 {
+	p, _ := qr.color.Model.(color.Palette)
+	return uint8(p.Index(qr.At(x, y)))
 }
 
 func (qr *qrcode) Get(x, y int) bool {

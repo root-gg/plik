@@ -1,0 +1,16 @@
+# Configuration of formatting and linting using https://golangci-lint.run/.
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
