@@ -299,12 +299,19 @@ test.describe('Theme Picker — stale DB theme', () => {
             })
         })
 
-        // Now restrict available themes to only 'dark' — 'nord' is NOT in the list
+        // Now restrict available themes to only 'light' — 'nord' is NOT in the list
         await withThemes(['light'])
+        // Worst order: settings.json answers after /me, and the stale theme's CSS loads last
+        for (const [url, delay] of [['**/settings.json', 500], ['**/themes/nord.css', 1000]]) {
+            await page.route(url, async (route) => {
+                await new Promise((resolve) => setTimeout(resolve, delay))
+                await route.fallback()
+            })
+        }
         await page.goto('/')
         await page.waitForLoadState('networkidle')
 
-        // The stale DB theme ('nord') should be ignored — 'dark' should be applied
+        // The stale DB theme ('nord') should be ignored — 'light' should be applied
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     })
 })

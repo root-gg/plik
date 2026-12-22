@@ -13,8 +13,9 @@ const app = createApp(App)
 // The router must be installed AFTER config loads because navigation guards
 // rely on config values (e.g. feature_authentication for forced-auth redirect).
 // Settings must load before mount to avoid flicker (name, background, custom CSS/JS).
+// The session is checked after the settings: they list the themes and languages a user can have.
 // i18n must be installed before router so $t() is available in all components.
-Promise.all([loadConfig(), loadSettings(), checkSession()]).then(() => {
+Promise.all([loadConfig(), loadSettings().then(checkSession)]).then(() => {
     app.use(i18n)
     app.use(router)
     app.mount('#app')
