@@ -216,7 +216,7 @@ Messaging apps like Slack, Telegram, WhatsApp, Signal, Discord, and others gener
 - **One-shot uploads**: the bot's preview request counts as the single allowed download, deleting the file before the intended recipient can access it
 - **Streaming uploads**: the bot consumes the stream data, leaving nothing for the real downloader
 
-Plik automatically blocks known messaging app link preview bots from downloading one-shot and streaming files, returning a **406 Not Acceptable** response. Normal (multi-download) uploads are not affected — bots can still generate previews for those.
+Plik automatically blocks known messaging app link preview bots from downloading one-shot and streaming files, returning a **406 Not Acceptable** response. Normal (multi-download) uploads are not affected — bots can still generate previews for those, which are not counted as downloads.
 
 ::: tip No configuration needed
 This protection is always active and requires no configuration. It uses a hardcoded list of known bot user-agent strings that is maintained with Plik releases.

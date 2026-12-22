@@ -142,6 +142,8 @@ func GetArchive(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 				return
 			}
 
+			countDownload(ctx, req, file)
+
 			// File is piped directly to zip archive thus to the http response body without buffering
 			_, err = io.Copy(fileWriter, fileReader)
 			if err != nil {

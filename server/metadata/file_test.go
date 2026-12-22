@@ -3,6 +3,7 @@ package metadata
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -106,6 +107,32 @@ func TestBackend_UpdateFile(t *testing.T) {
 
 	err = b.UpdateFile(file, common.FileMissing)
 	require.Error(t, err, "update file error expected")
+}
+
+func TestBackend_IncrementFileDownloads(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	upload := &common.Upload{}
+	file := upload.NewFile()
+	other := upload.NewFile()
+	createUpload(t, b, upload)
+
+	// A streamed file is downloaded before the end of its upload
+	require.NoError(t, b.IncrementFileDownloads(file), "increment file downloads error")
+	file.Status = common.FileUploaded
+	require.NoError(t, b.UpdateFile(file, common.FileMissing), "update file error")
+	require.NoError(t, b.IncrementFileDownloads(file), "increment file downloads error")
+
+	result, err := b.GetFile(file.ID)
+	require.NoError(t, err, "get file error")
+	require.Equal(t, int64(2), result.Downloads, "invalid file downloads")
+	require.WithinDuration(t, time.Now(), *result.LastDownloadedAt, time.Minute, "invalid last download date")
+
+	result, err = b.GetFile(other.ID)
+	require.NoError(t, err, "get file error")
+	require.Zero(t, result.Downloads, "invalid file downloads")
+	require.Nil(t, result.LastDownloadedAt, "invalid last download date")
 }
 
 func TestBackend_UpdateFileStatus(t *testing.T) {

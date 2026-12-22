@@ -112,6 +112,10 @@
         "login": "Benutzername",
         "password": "Passwort"
     },
+    "downloadCount": {
+        "downloads": "Downloads",
+        "lastDownload": "Letzter Download:"
+    },
     "fileRow": {
         "uploaded": "Hochgeladen",
         "uploadFailed": "Upload fehlgeschlagen",
@@ -259,6 +263,7 @@
         "sort": "Sortierung:",
         "date": "Datum",
         "size": "Größe",
+        "downloads": "Downloads",
         "order": "Reihenfolge:",
         "desc": "Abst.",
         "asc": "Aufst.",

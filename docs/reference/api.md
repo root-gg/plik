@@ -92,6 +92,21 @@ The upload token is not required for public uploads. For password-protected uplo
 
 HTTP Range requests (`Range` header) are supported on file downloads, allowing partial content retrieval (206 responses).
 
+### Download Counters
+
+Files in upload responses have two more fields when the caller is an admin of the upload (its owner or a server admin). They are omitted for anybody else, and when the file has never been downloaded.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `downloads` | `int` | Number of times the file has been downloaded |
+| `lastDownloadedAt` | `string` | Date of the last download |
+
+An archive download counts as one download of each of its files. These are not counted:
+
+- downloads by an admin of the upload (session, or `X-UploadToken` / `X-PlikToken` header). Browsers don't send the session to a separate `DownloadDomain`
+- [link preview bots](../guide/security#link-preview-bot-protection)
+- `HEAD` and `Range` requests, so resuming a download or playing a video or an audio file in the browser adds nothing
+
 ### GET /config — Selected Response Fields
 
 | Field | Type | Description |
@@ -181,7 +196,7 @@ Upload listing endpoints (`/me/uploads`, `/uploads`) accept these optional query
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `sort` | `string` | `size` to sort by total upload size (default: `createdAt`) |
+| `sort` | `string` | `size` to sort by total upload size, `downloads` to sort by total downloads (default: `createdAt`) |
 | `user` | `string` | Filter by user ID (admin only) |
 | `token` | `string` | Filter by upload token (admin only) |
 | `oneShot` | `bool` | Filter one-shot uploads |

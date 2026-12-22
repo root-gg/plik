@@ -112,6 +112,10 @@
         "login": "用户名",
         "password": "密码"
     },
+    "downloadCount": {
+        "downloads": "下载次数",
+        "lastDownload": "上次下载："
+    },
     "fileRow": {
         "uploaded": "已上传",
         "uploadFailed": "上传失败",
@@ -259,6 +263,7 @@
         "sort": "排序：",
         "date": "日期",
         "size": "大小",
+        "downloads": "下载次数",
         "order": "顺序：",
         "desc": "降序",
         "asc": "升序",

@@ -57,7 +57,7 @@ const uploadsTotal = ref(null)
 const uploadsLoading = ref(false)
 const uploadsUserFilter = ref('')
 const uploadsTokenFilter = ref('')
-const uploadsSortBy = ref('date') // 'date' | 'size'
+const uploadsSortBy = ref('date') // 'date' | 'size' | 'downloads'
 const uploadsSortOrder = ref('desc') // 'desc' | 'asc'
 
 // Badge filters — false = no filter, true = only matching

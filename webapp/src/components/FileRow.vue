@@ -3,12 +3,14 @@ import { ref, computed } from 'vue'
 import { humanReadableSize, isViewableFile as checkIsViewableFile } from '../utils.js'
 import { getFileURL } from '../api.js'
 import CopyButton from './CopyButton.vue'
+import DownloadCount from './DownloadCount.vue'
 
 const props = defineProps({
   file: { type: Object, required: true },
   uploadId: { type: String, default: '' },
   mode: { type: String, default: 'upload' }, // 'upload' | 'uploading' | 'download'
   canRemove: { type: Boolean, default: false },
+  showDownloads: { type: Boolean, default: false }, // only known by the upload admins
   isStream: { type: Boolean, default: false },
   isOneShot: { type: Boolean, default: false },
   isE2ee: { type: Boolean, default: false },
@@ -88,8 +90,8 @@ function fileUrl() {
 
 <template>
   <div class="file-row animate-fade-in flex-wrap" :class="{ 'opacity-50': isDeleted }">
-    <!-- Two-row layout on mobile (name / size+actions), single row on md+ -->
-    <div class="flex flex-col md:flex-row md:items-center gap-1.5 md:gap-3 flex-1 min-w-0">
+    <!-- Two rows below lg (name / size+actions), single row on lg+ -->
+    <div class="flex flex-col lg:flex-row lg:items-center gap-1.5 lg:gap-3 flex-1 min-w-0">
 
       <!-- Row 1: icon + file name + progress -->
       <div class="flex items-center gap-2 flex-1 min-w-0">
@@ -197,15 +199,17 @@ function fileUrl() {
         </div>
       </div>
 
-      <!-- Row 2 (mobile) / inline (md+): size left, buttons pushed right on mobile -->
-      <div class="flex items-center gap-1.5 md:gap-2 w-full md:w-auto md:shrink-0">
+      <!-- Row 2 (below lg) / inline (lg+): count and size left, buttons pushed right below lg -->
+      <div class="flex items-center gap-1.5 lg:gap-2 w-full lg:w-auto lg:shrink-0">
+        <DownloadCount v-if="showDownloads" :downloads="file.downloads" :last-downloaded-at="file.lastDownloadedAt" class="text-sm" />
+
         <!-- File size -->
         <div class="text-sm text-surface-400 tabular-nums">
           {{ humanReadableSize(file.fileSize || file.size) }}
         </div>
 
-        <!-- Spacer: pushes status badges and action buttons to the right on mobile, invisible on md+ -->
-        <div class="flex-1 md:hidden" />
+        <!-- Spacer: pushes status badges and action buttons to the right below lg, invisible on lg+ -->
+        <div class="flex-1 lg:hidden" />
 
         <!-- Status badge for non-uploaded files (download mode) -->
         <span v-if="mode === 'download' && isDeleted"
@@ -252,32 +256,32 @@ function fileUrl() {
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
           </svg>
-          <span class="hidden md:inline">{{ $t('common.view') }}</span>
+          <span class="hidden lg:inline">{{ $t('common.view') }}</span>
         </button>
 
         <!-- Download button (download mode) -->
         <a v-if="mode === 'download' && isDownloadable && !isE2ee"
            :href="fileUrl() + '?dl=1'"
-           class="btn bg-success-500/10 text-success-500 hover:bg-success-500/20 px-2 md:px-3 py-1.5 text-xs"
+           class="btn bg-success-500/10 text-success-500 hover:bg-success-500/20 px-2 lg:px-3 py-1.5 text-xs"
            target="_blank"
            rel="noopener noreferrer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          <span class="hidden md:inline">{{ $t('common.download') }}</span>
+          <span class="hidden lg:inline">{{ $t('common.download') }}</span>
         </a>
 
         <!-- Decrypt + Download button (E2EE mode) -->
         <button v-if="mode === 'download' && isDownloadable && isE2ee"
-                class="btn bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 px-2 md:px-3 py-1.5 text-xs"
+                class="btn bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 px-2 lg:px-3 py-1.5 text-xs"
                 :title="$t('fileRow.decryptAndDownload')"
                 @click="emit('decrypt-download', file)">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
-          <span class="hidden md:inline">{{ $t('common.decrypt') }}</span>
+          <span class="hidden lg:inline">{{ $t('common.decrypt') }}</span>
         </button>
 
         <!-- Cancel button (uploading mode — for in-progress or queued files) -->
@@ -315,19 +319,24 @@ function fileUrl() {
 
     <!-- Expanded file details -->
     <div v-if="showDetails && mode === 'download'"
-         class="w-full mt-2 pt-2 border-t border-surface-700/50 text-xs text-surface-400 space-y-1 animate-fade-in">
-      <div v-if="file.fileType" class="flex gap-2">
-        <span class="text-surface-500 w-14">{{ $t('fileRow.type') }}</span>
-        <span class="text-surface-300">{{ file.fileType }}</span>
-      </div>
-      <div v-if="file.fileMd5" class="flex gap-2">
-        <span class="text-surface-500 w-14">{{ $t('fileRow.md5') }}</span>
-        <span class="text-surface-300 font-mono">{{ file.fileMd5 }}</span>
-      </div>
-      <div v-if="file.createdAt" class="flex gap-2">
-        <span class="text-surface-500 w-14">{{ $t('fileRow.created') }}</span>
-        <span class="text-surface-300">{{ new Date(file.createdAt).toLocaleString() }}</span>
-      </div>
+         class="w-full mt-2 pt-2 border-t border-surface-700/50 text-xs grid grid-cols-[auto_1fr] gap-x-4 gap-y-1
+                text-surface-300 wrap-anywhere animate-fade-in">
+      <template v-if="file.fileType">
+        <span class="text-surface-500">{{ $t('fileRow.type') }}</span>
+        <span>{{ file.fileType }}</span>
+      </template>
+      <template v-if="file.fileMd5">
+        <span class="text-surface-500">{{ $t('fileRow.md5') }}</span>
+        <span class="font-mono">{{ file.fileMd5 }}</span>
+      </template>
+      <template v-if="file.createdAt">
+        <span class="text-surface-500">{{ $t('fileRow.created') }}</span>
+        <span>{{ new Date(file.createdAt).toLocaleString() }}</span>
+      </template>
+      <template v-if="file.lastDownloadedAt">
+        <span class="text-surface-500">{{ $t('downloadCount.lastDownload') }}</span>
+        <span>{{ new Date(file.lastDownloadedAt).toLocaleString() }}</span>
+      </template>
     </div>
   </div>
 </template>

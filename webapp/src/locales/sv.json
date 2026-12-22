@@ -112,6 +112,10 @@
         "login": "Användarnamn",
         "password": "Lösenord"
     },
+    "downloadCount": {
+        "downloads": "Nedladdningar",
+        "lastDownload": "Senaste nedladdning:"
+    },
     "fileRow": {
         "uploaded": "Uppladdad",
         "uploadFailed": "Uppladdning misslyckades",
@@ -259,6 +263,7 @@
         "sort": "Sortera:",
         "date": "Datum",
         "size": "Storlek",
+        "downloads": "Nedladdningar",
         "order": "Ordning:",
         "desc": "Fallande",
         "asc": "Stigande",

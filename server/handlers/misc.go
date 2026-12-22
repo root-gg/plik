@@ -172,3 +172,49 @@ func parseBadgeFilters(req *http.Request) metadata.UploadFilters {
 		E2EE:      parseBoolFilter(req, "e2ee"),
 	}
 }
+
+// writeUploads write a page of the uploads matching the filters
+// sort query parameter : "size", "downloads" or creation date by default
+func writeUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Request, filters metadata.UploadFilters) {
+	backend := ctx.GetMetadataBackend()
+
+	getUploads := backend.GetUploads
+	switch req.URL.Query().Get("sort") {
+	case "size":
+		getUploads = backend.GetUploadsSortedBySize
+	case "downloads":
+		getUploads = backend.GetUploadsSortedByDownloads
+	}
+
+	uploads, cursor, err := getUploads(filters, true, ctx.GetPagingQuery())
+	if err != nil {
+		ctx.InternalServerError("unable to get uploads", err)
+		return
+	}
+
+	// Not in the same transaction as the query above, so the total may be
+	// slightly off if uploads are cleaned up concurrently.
+	total, err := backend.CountUploads(filters)
+	if err != nil {
+		ctx.InternalServerError("unable to count uploads", err)
+		return
+	}
+
+	common.WriteJSONResponse(resp, common.NewPagingResponse(uploads, cursor).WithTotal(total))
+}
+
+// countDownload add one download to the file, except for :
+//   - the upload admins ( owner or server admin )
+//   - link preview bots
+//   - HEAD requests
+//   - Range requests : resumed downloads, and media players that send several for a single viewing
+func countDownload(ctx *context.Context, req *http.Request, file *common.File) {
+	if ctx.GetUpload().IsAdmin || common.IsLinkPreviewBot(req) || req.Method != "GET" || req.Header.Get("Range") != "" {
+		return
+	}
+
+	err := ctx.GetMetadataBackend().IncrementFileDownloads(file)
+	if err != nil {
+		ctx.GetLogger().Warningf("unable to count download : %s", err)
+	}
+}

@@ -174,7 +174,7 @@ test.describe('Stream + E2EE', () => {
         const decryptBtn = page.getByRole('button', { name: /Decrypt/i }).first()
         await expect(decryptBtn).toBeVisible({ timeout: 10_000 })
 
-        // Click decrypt — triggers fetchAndDecrypt → GET /stream/ → unblocks upload → decrypts
+        // Click decrypt — triggers fetchFile → GET /stream/ → unblocks upload → decrypts
         const downloadPromise = page.waitForEvent('download', { timeout: 30_000 })
         await decryptBtn.click()
 
