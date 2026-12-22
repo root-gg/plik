@@ -170,6 +170,9 @@
         "createEmptyUploadTooltip": "作成後にアップロードへファイルを追加できるようにします"
     },
     "downloadView": {
+        "protectedUpload": "パスワードで保護されたアップロード",
+        "unlock": "ロックを解除",
+        "customLogin": "ログインIDも受け取りました",
         "loadingUpload": "アップロードを読み込み中…",
         "comment": "コメント",
         "e2eeIndicator": "{link} でエンドツーエンド暗号化されています",

@@ -170,6 +170,9 @@
         "createEmptyUploadTooltip": "Yükleme oluşturulduktan sonra dosya eklenmesine izin verir"
     },
     "downloadView": {
+        "protectedUpload": "Parola korumalı yükleme",
+        "unlock": "Kilidi aç",
+        "customLogin": "Bana bir kullanıcı adı da verildi",
         "loadingUpload": "Yükleme bilgileri alınıyor...",
         "comment": "Yorum",
         "e2eeIndicator": "Uçtan uca şifreleme: {link}",
