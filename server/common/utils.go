@@ -113,12 +113,13 @@ func StripPrefix(prefix string, handler http.Handler) http.Handler {
 }
 
 // SanitizeFilenameForDisposition strips characters that could break a
-// Content-Disposition header value: double quotes, CR, LF, null bytes,
+// Content-Disposition header value: double quotes, backslashes, CR, LF, null bytes,
 // and Unicode BiDi override characters that can spoof file extensions.
 // It also truncates excessively long names to 1024 characters.
 func SanitizeFilenameForDisposition(name string) string {
 	r := strings.NewReplacer(
 		`"`, "",
+		`\`, "",
 		"\r", "",
 		"\n", "",
 		"\x00", "",
