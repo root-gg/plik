@@ -87,10 +87,11 @@ lint:
 
 ###
 # Run vulnerability check (requires: go install golang.org/x/vuln/cmd/govulncheck@latest)
+# govulncheck fails when the first go in PATH is older than the version in go.mod
 ###
 vuln:
 	@echo "Running govulncheck..."
-	@govulncheck ./... || true
+	@PATH="$$(go env GOROOT)/bin:$$PATH" govulncheck ./... || true
 	@echo ""
 	@echo "Running npm audit..."
 	@cd webapp && npm audit || true
