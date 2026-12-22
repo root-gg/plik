@@ -76,15 +76,26 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	// Get file from context
 	file := ctx.GetFile()
 	if file == nil {
-		count, err := ctx.GetMetadataBackend().CountUploadFiles(upload.ID)
+		// TODO two requests at the same time can exceed the limit or add the same name twice
+		// THIS SHOULD BE A DB CONSTRAINT
+		upload.Files, err = ctx.GetMetadataBackend().GetFiles(upload.ID)
 		if err != nil {
-			ctx.InternalServerError("unable get upload file count", err)
+			ctx.InternalServerError("unable to get upload files", err)
 			return
 		}
 
-		if count >= config.MaxFilePerUpload {
-			// TODO there is a slight race condition here
-			// THIS SHOULD BE A DB CONSTRAINT
+		// The file may have been declared when the upload was created
+		declared := upload.GetFileByName(fileName)
+		if declared != nil && declared.Status == common.FileMissing {
+			file = declared
+		}
+	} else if file.Name != fileName {
+		ctx.BadRequest("invalid file name")
+		return
+	}
+
+	if file == nil {
+		if len(upload.Files) >= config.MaxFilePerUpload {
 			ctx.BadRequest("maximum number file per upload reached, limit is %d", config.MaxFilePerUpload)
 			return
 		}
@@ -100,11 +111,6 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		err = ctx.GetMetadataBackend().CreateFile(file)
 		if err != nil {
 			ctx.InternalServerError("unable to create file", err)
-			return
-		}
-	} else {
-		if file.Name != fileName {
-			ctx.BadRequest("invalid file name")
 			return
 		}
 	}

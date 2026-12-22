@@ -24,6 +24,7 @@
         "view": "View",
         "decrypt": "Decrypt",
         "add": "Add",
+        "fileNameTaken": "A file named \"{name}\" is already in this upload",
         "nothingToPreview": "Nothing to preview",
         "preview": "Preview",
         "code": "Code",

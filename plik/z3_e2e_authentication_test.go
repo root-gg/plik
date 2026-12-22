@@ -80,7 +80,7 @@ func TestTokenMultipleToken(t *testing.T) {
 	upload.Metadata().UploadToken = ""
 
 	// try to add file to upload with the good token
-	upload.AddFileFromReader("filename", bytes.NewBufferString("data"))
+	upload.AddFileFromReader("filename 2", bytes.NewBufferString("data"))
 	err = upload.Upload()
 	require.NoError(t, err, "unable to upload file")
 
@@ -137,7 +137,7 @@ func TestTokenMultipleTokenAdmin(t *testing.T) {
 	upload.Metadata().UploadToken = ""
 
 	// try to add file to upload with the good token
-	upload.AddFileFromReader("filename", bytes.NewBufferString("data"))
+	upload.AddFileFromReader("filename 2", bytes.NewBufferString("data"))
 	err = upload.Upload()
 	require.NoError(t, err, "unable to upload file")
 

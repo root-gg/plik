@@ -126,6 +126,8 @@ Upload with expiration:
 plik --ttl 24h document.pdf
 ```
 
+File names must be different within an upload. To send files that share a name, archive them: `plik -a a/notes.txt b/notes.txt`.
+
 ## Quick Upload with curl
 
 No CLI needed — upload with a single curl command:
