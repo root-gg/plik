@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -188,6 +190,30 @@ func TestHealth(t *testing.T) {
 	require.NoError(t, err, "unable to read HTTP response body")
 
 	require.Equal(t, "ok\n", string(body))
+}
+
+func TestWebappCache(t *testing.T) {
+	ps := newPlikServer()
+	defer ps.ShutdownNow()
+
+	dir := t.TempDir()
+	ps.config.WebappDirectory = dir
+	for _, file := range []string{"index.html", "themes/light.css", "assets/index-B3Pop25J.js"} {
+		path := filepath.Join(dir, file)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0755))
+		require.NoError(t, os.WriteFile(path, []byte("content"), 0644))
+	}
+
+	for path, cacheControl := range map[string]string{
+		"/":                         "no-cache",
+		"/themes/light.css":         "no-cache",
+		"/assets/index-B3Pop25J.js": "",
+	} {
+		rr := httptest.NewRecorder()
+		ps.getHTTPHandler().ServeHTTP(rr, httptest.NewRequest("GET", path, nil))
+		require.Equal(t, http.StatusOK, rr.Code, path)
+		require.Equal(t, cacheControl, rr.Header().Get("Cache-Control"), path)
+	}
 }
 
 func TestClean(t *testing.T) {
