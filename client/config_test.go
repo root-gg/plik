@@ -1410,6 +1410,38 @@ OneShot = true
 	require.True(t, loaded.OneShot)
 }
 
+func TestSaveToken_ProfileHeaderWithCommentAndSpaces(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, ".plikrc")
+
+	original := `URL = "https://plik.root.gg"
+
+[Profiles.work]   # company server
+URL = "https://plik.work.corp"
+Token = "work-token"
+
+[ Profiles.home ]
+URL = "https://plik.home.lan"
+Token = "home-token"
+`
+	err := os.WriteFile(path, []byte(original), 0600)
+	require.NoError(t, err)
+
+	err = saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}}, "new-work-token")
+	require.NoError(t, err)
+
+	err = saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{"home"}}, "new-home-token")
+	require.NoError(t, err)
+
+	loaded, err := LoadConfigFromFile(path, "work")
+	require.NoError(t, err)
+	require.Equal(t, "new-work-token", loaded.Token)
+
+	loaded, err = LoadConfigFromFile(path, "home")
+	require.NoError(t, err)
+	require.Equal(t, "new-home-token", loaded.Token)
+}
+
 func TestDefaultProfile_ResolutionPrecedence(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
