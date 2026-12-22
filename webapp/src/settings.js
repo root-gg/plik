@@ -21,24 +21,25 @@ const BUILTIN_THEMES = [
 
 // All built-in languages with display metadata.
 // Flags are SVG files in webapp/public/flags/ (same pattern as themes in themes/).
+// Sorted by label, the order of the picker.
 export const BUILTIN_LANGUAGES = [
     { name: 'auto', label: 'Auto' },
     { name: 'de', label: 'Deutsch', flag: 'flags/de.svg' },
     { name: 'en', label: 'English', flag: 'flags/en.svg' },
     { name: 'es', label: 'Español', flag: 'flags/es.svg' },
     { name: 'fr', label: 'Français', flag: 'flags/fr.svg' },
-    { name: 'hi', label: 'हिन्दी', flag: 'flags/hi.svg' },
     { name: 'it', label: 'Italiano', flag: 'flags/it.svg' },
-    { name: 'ja', label: '日本語', flag: 'flags/ja.svg' },
-    { name: 'nb', label: 'Norsk (bokmål)', flag: 'flags/no.svg' },
     { name: 'nl', label: 'Nederlands', flag: 'flags/nl.svg' },
+    { name: 'nb', label: 'Norsk (bokmål)', flag: 'flags/no.svg' },
     { name: 'nn', label: 'Norsk (nynorsk)', flag: 'flags/no.svg' },
     { name: 'pl', label: 'Polski', flag: 'flags/pl.svg' },
     { name: 'pt', label: 'Português', flag: 'flags/pt.svg' },
-    { name: 'ru', label: 'Русский', flag: 'flags/ru.svg' },
     { name: 'sv', label: 'Svenska', flag: 'flags/sv.svg' },
     { name: 'tr', label: 'Türkçe', flag: 'flags/tr.svg' },
+    { name: 'ru', label: 'Русский', flag: 'flags/ru.svg' },
+    { name: 'hi', label: 'हिन्दी', flag: 'flags/hi.svg' },
     { name: 'zh', label: '中文', flag: 'flags/zh.svg' },
+    { name: 'ja', label: '日本語', flag: 'flags/ja.svg' },
 ]
 
 const STORAGE_KEY = 'plik-theme'
