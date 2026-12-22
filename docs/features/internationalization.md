@@ -19,7 +19,9 @@ Plik supports multiple languages in the web interface, with automatic detection 
 | `hi` | हिन्दी |
 | `it` | Italiano |
 | `ja` | 日本語 |
+| `nb` | Norsk (bokmål) |
 | `nl` | Nederlands |
+| `nn` | Norsk (nynorsk) |
 | `pl` | Polski |
 | `pt` | Português |
 | `ru` | Русский |
@@ -172,6 +174,8 @@ When the user switches language, Plik sets `document.documentElement.lang` to th
         ja: `不正利用のご連絡は ${link} まで`,
         pt: `Para denunciar abuso, contacte ${link}`,
         nl: `Voor misbruik neem contact op met ${link}`,
+        nb: `For misbruk, kontakt ${link}`,
+        nn: `Kontakt ${link} ved misbruk`,
         pl: `Aby zgłosić nadużycie, skontaktuj się z ${link}`,
         zh: `如需举报滥用行为，请联系 ${link}`,
         ru: `Для сообщения о нарушениях свяжитесь с ${link}`,

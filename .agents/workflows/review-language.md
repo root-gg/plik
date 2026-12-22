@@ -126,7 +126,7 @@ Verify pipe-separated plurals match the language's plural rules:
 
 | Language | Plural forms | Pattern |
 |----------|-------------|---------|
-| en, de, es, it, pt, nl | 2 | `singular \| plural` |
+| en, de, es, it, pt, nl, nb, nn | 2 | `singular \| plural` |
 | fr | 2 | `singular \| plural` (0 is singular in French) |
 | hi | 1 | No plural form needed (Hindi uses counter-noun constructs; single form covers both) |
 | pl | 3 | `one \| few \| many` |
