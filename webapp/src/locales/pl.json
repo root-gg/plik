@@ -112,6 +112,16 @@
         "login": "Login",
         "password": "Hasło"
     },
+    "dailyStats": {
+        "files": "Wysłane pliki",
+        "totalSize": "Wysłane dane",
+        "downloads": "Pobrania",
+        "lastDays": "Ostatnie {days} dni"
+    },
+    "downloadCount": {
+        "downloads": "Pobrania",
+        "lastDownload": "Ostatnie pobranie:"
+    },
     "fileRow": {
         "uploaded": "Wysłano",
         "uploadFailed": "Wysyłka nie powiodła się",
@@ -259,6 +269,7 @@
         "sort": "Sortuj:",
         "date": "Data",
         "size": "Rozmiar",
+        "downloads": "Pobrania",
         "order": "Kolejność:",
         "desc": "Malejąco",
         "asc": "Rosnąco",
@@ -360,6 +371,7 @@
         "files": "Pliki",
         "totalSize": "Łączny rozmiar",
         "anonymousSize": "Rozmiar anonimowy",
+        "mostDownloaded": "Najczęściej pobierane wysyłki",
         "searchUsersPlaceholder": "Szukaj użytkowników po loginie, imieniu lub e-mailu…",
         "sort": "Sortuj:",
         "date": "Data",

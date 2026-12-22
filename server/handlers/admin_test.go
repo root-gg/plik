@@ -292,6 +292,7 @@ func createTestUploads(t *testing.T, ctx *context.Context) {
 	upload1.Comments = "1"
 	f1 := upload1.NewFile()
 	f1.Status = common.FileUploaded
+	f1.Downloads = 3
 	f1.Size = 1
 	err := ctx.GetMetadataBackend().CreateUpload(upload1)
 	require.NoError(t, err, "unable to create upload1")
@@ -300,6 +301,7 @@ func createTestUploads(t *testing.T, ctx *context.Context) {
 	upload2.Comments = "2"
 	f2 := upload2.NewFile()
 	f2.Status = common.FileUploaded
+	f2.Downloads = 1
 	f2.Size = 3
 	upload2.User = "user"
 	err = ctx.GetMetadataBackend().CreateUpload(upload2)
@@ -309,6 +311,7 @@ func createTestUploads(t *testing.T, ctx *context.Context) {
 	upload3.Comments = "3"
 	f3 := upload3.NewFile()
 	f3.Status = common.FileUploaded
+	f3.Downloads = 2
 	f3.Size = 2
 	upload3.User = "user"
 	upload3.Token = "token"
@@ -446,32 +449,26 @@ func TestGetUploadsNotAdmin(t *testing.T) {
 	context.TestForbidden(t, rr, "you need administrator privileges")
 }
 
-func TestGetUploadsSortedBySize(t *testing.T) {
+func TestGetUploadsSorted(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	createAdminUser(t, ctx)
 	createTestUploads(t, ctx)
 
-	req, err := http.NewRequest("GET", "/uploads", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
+	for sort, order := range map[string][]int{"size": {2, 3, 1}, "downloads": {1, 3, 2}} {
+		req, err := http.NewRequest("GET", "/uploads?sort="+sort, bytes.NewBuffer([]byte{}))
+		require.NoError(t, err, "unable to create new request")
 
-	query := req.URL.Query()
-	query.Add("sort", "size")
-	req.URL.RawQuery = query.Encode()
+		ctx.SetPagingQuery(&common.PagingQuery{})
+		rr := ctx.NewRecorder(req)
+		GetUploads(ctx, rr, req)
 
-	ctx.SetPagingQuery(&common.PagingQuery{})
-	rr := ctx.NewRecorder(req)
-	GetUploads(ctx, rr, req)
+		context.TestOK(t, rr)
 
-	context.TestOK(t, rr)
-
-	respBody, err := io.ReadAll(rr.Body)
-	require.NoError(t, err, "unable to read response body")
-
-	var response common.PagingResponse
-	err = json.Unmarshal(respBody, &response)
-	require.NoError(t, err, "unable to unmarshal response body %s", respBody)
-	require.Equal(t, 3, len(response.Results), "invalid upload count")
-	require.Equal(t, []int{2, 3, 1}, getOrder(t, response))
+		var response common.PagingResponse
+		err = json.Unmarshal(rr.Body.Bytes(), &response)
+		require.NoError(t, err, "unable to unmarshal response body")
+		require.Equal(t, order, getOrder(t, response), "invalid upload sequence sorted by %s", sort)
+	}
 }
 
 func TestGetUploadsMetadataBackendError(t *testing.T) {
@@ -582,4 +579,33 @@ func TestGetServerStatisticsMetadataBackendError(t *testing.T) {
 	GetServerStatistics(ctx, rr, req)
 
 	context.TestInternalServerError(t, rr, "database is closed")
+}
+
+func TestGetDailyStatistics(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	createAdminUser(t, ctx)
+
+	err := ctx.GetMetadataBackend().AddDailyStatistics(&common.DailyStats{Day: "2026-01-01", Files: 1, TotalSize: 2, Downloads: 3})
+	require.NoError(t, err, "unable to add daily statistics")
+
+	req, err := http.NewRequest("GET", "/stats/daily", nil)
+	require.NoError(t, err, "unable to create new request")
+
+	rr := ctx.NewRecorder(req)
+	GetDailyStatistics(ctx, rr, req)
+
+	context.TestOK(t, rr)
+	require.JSONEq(t, `[{"day":"2026-01-01","files":1,"totalSize":2,"downloads":3}]`, rr.Body.String())
+}
+
+func TestGetDailyStatisticsNoAdmin(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	req, err := http.NewRequest("GET", "/stats/daily", nil)
+	require.NoError(t, err, "unable to create new request")
+
+	rr := ctx.NewRecorder(req)
+	GetDailyStatistics(ctx, rr, req)
+
+	context.TestForbidden(t, rr, "you need administrator privileges")
 }

@@ -7,18 +7,20 @@ import { config } from '../config.js'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import UploadControls from '../components/UploadControls.vue'
 import {
-    getServerStats, getAdminUsers, getAdminUploads, searchUsers,
+    getServerStats, getDailyStats, getAdminUsers, getAdminUploads, searchUsers,
     createUser as apiCreateUser, deleteUser as apiDeleteUser,
     updateUser, removeUpload, getVersion
 } from '../api.js'
 import {
-    humanReadableSize, quotaLabel, ttlLabel,
+    humanReadableSize, quotaLabel, ttlLabel, getUploadUrl,
     buildEditForm, buildEditPayload,
     clampQuota, filterQuotaInput, defaultSizeHint, defaultTTLHint, TTL_UNITS,
 } from '../utils.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EditUserModal from '../components/EditUserModal.vue'
 import UploadCard from '../components/UploadCard.vue'
+import DailyStats from '../components/DailyStats.vue'
+import DownloadCount from '../components/DownloadCount.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -32,6 +34,8 @@ const version = ref(null)
 
 // ── Stats ──
 const stats = ref(null)
+const dailyStats = ref([])
+const mostDownloaded = ref([])
 const statsLoading = ref(false)
 
 // ── Users ──
@@ -57,7 +61,7 @@ const uploadsTotal = ref(null)
 const uploadsLoading = ref(false)
 const uploadsUserFilter = ref('')
 const uploadsTokenFilter = ref('')
-const uploadsSortBy = ref('date') // 'date' | 'size'
+const uploadsSortBy = ref('date') // 'date' | 'size' | 'downloads'
 const uploadsSortOrder = ref('desc') // 'desc' | 'asc'
 
 // Badge filters — false = no filter, true = only matching
@@ -94,10 +98,20 @@ const error = ref(null)
 const editTTLUnit = ref(60)
 
 // ── Stats API ──
+// The 5 uploads with the most downloads, all their files together
+async function getMostDownloaded() {
+    const { results } = await getAdminUploads({ sort: 'downloads', limit: 5 })
+    return results
+        .map(upload => ({ ...upload, downloads: upload.files.reduce((total, file) => total + (file.downloads || 0), 0) }))
+        .filter(upload => upload.downloads > 0)
+}
+
 async function loadStats() {
     statsLoading.value = true
     try {
-        stats.value = await getServerStats()
+        [stats.value, dailyStats.value, mostDownloaded.value] = await Promise.all([
+            getServerStats(), getDailyStats(), getMostDownloaded(),
+        ])
     } catch (err) {
         error.value = $t('adminView.failedToLoadStats')
     } finally {
@@ -668,19 +682,19 @@ onMounted(async () => {
               <h3 class="text-sm text-surface-400 uppercase tracking-wider mb-4">{{ $t('adminView.serverStatistics') }}</h3>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-6 text-center">
                 <div>
-                  <p class="text-2xl font-bold text-surface-200">{{ stats.users }}</p>
+                  <p class="text-2xl font-bold text-surface-200">{{ stats.users.toLocaleString() }}</p>
                   <p class="text-xs text-surface-500">{{ $t('adminView.usersLabel') }}</p>
                 </div>
                 <div>
-                  <p class="text-2xl font-bold text-surface-200">{{ stats.uploads }}</p>
+                  <p class="text-2xl font-bold text-surface-200">{{ stats.uploads.toLocaleString() }}</p>
                   <p class="text-xs text-surface-500">{{ $t('adminView.uploadsLabel') }}</p>
                 </div>
                 <div>
-                  <p class="text-2xl font-bold text-surface-200">{{ stats.anonymousUploads }}</p>
+                  <p class="text-2xl font-bold text-surface-200">{{ stats.anonymousUploads.toLocaleString() }}</p>
                   <p class="text-xs text-surface-500">{{ $t('adminView.anonymousUploads') }}</p>
                 </div>
                 <div>
-                  <p class="text-2xl font-bold text-surface-200">{{ stats.files }}</p>
+                  <p class="text-2xl font-bold text-surface-200">{{ stats.files.toLocaleString() }}</p>
                   <p class="text-xs text-surface-500">{{ $t('adminView.files') }}</p>
                 </div>
                 <div>
@@ -690,6 +704,23 @@ onMounted(async () => {
                 <div>
                   <p class="text-2xl font-bold text-surface-200">{{ humanReadableSize(stats.anonymousTotalSize) }}</p>
                   <p class="text-xs text-surface-500">{{ $t('adminView.anonymousSize') }}</p>
+                </div>
+              </div>
+            </div>
+
+            <DailyStats :daily-stats="dailyStats" />
+
+            <!-- Most downloaded uploads -->
+            <div v-if="mostDownloaded.length" class="glass-card p-5">
+              <h3 class="text-sm text-surface-400 uppercase tracking-wider mb-4">{{ $t('adminView.mostDownloaded') }}</h3>
+              <div class="space-y-2 text-sm">
+                <div v-for="upload in mostDownloaded" :key="upload.id" class="flex items-center gap-4">
+                  <a :href="getUploadUrl(upload)"
+                     class="font-mono text-accent-400 hover:text-accent-300 transition-colors shrink-0">
+                    {{ upload.id }}
+                  </a>
+                  <span class="flex-1 min-w-0 truncate text-surface-300">{{ upload.files.map(file => file.fileName).join(', ') }}</span>
+                  <DownloadCount :downloads="upload.downloads" />
                 </div>
               </div>
             </div>

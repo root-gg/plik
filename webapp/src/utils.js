@@ -347,3 +347,17 @@ export function isAudioFile(file) {
 export function isViewableFile(file) {
     return isTextFile(file) || isImageFile(file) || isVideoFile(file) || isAudioFile(file)
 }
+
+/**
+ * Return the daily stats of the last days (UTC), oldest first.
+ * The server only returns the days with some activity, the others are filled with zeros.
+ */
+export function lastDailyStats(dailyStats, days, now = new Date()) {
+    const byDay = new Map(dailyStats.map(stats => [stats.day, stats]))
+    return Array.from({ length: days }, (_, i) => {
+        const date = new Date(now)
+        date.setUTCDate(date.getUTCDate() - (days - 1 - i))
+        const day = date.toISOString().slice(0, 10)
+        return byDay.get(day) || { day, files: 0, totalSize: 0, downloads: 0 }
+    })
+}

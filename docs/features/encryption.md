@@ -6,6 +6,8 @@ Plik supports optional end-to-end encryption using [age](https://age-encryption.
 
 Toggle **End-to-End Encryption** in the upload sidebar. A passphrase is auto-generated and can be customized. After upload, the passphrase is displayed in the share section with a toggle to include it in the shareable link.
 
+Files added to the upload later are encrypted with the same passphrase. Plik asks for it when you open the admin URL.
+
 ## CLI
 
 ```bash

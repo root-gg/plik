@@ -112,6 +112,16 @@
         "login": "Login",
         "password": "Password"
     },
+    "dailyStats": {
+        "files": "Files Uploaded",
+        "totalSize": "Data Uploaded",
+        "downloads": "Downloads",
+        "lastDays": "Last {days} days"
+    },
+    "downloadCount": {
+        "downloads": "Downloads",
+        "lastDownload": "Last download:"
+    },
     "fileRow": {
         "uploaded": "Uploaded",
         "uploadFailed": "Upload failed",
@@ -259,6 +269,7 @@
         "sort": "Sort:",
         "date": "Date",
         "size": "Size",
+        "downloads": "Downloads",
         "order": "Order:",
         "desc": "Desc",
         "asc": "Asc",
@@ -360,6 +371,7 @@
         "files": "Files",
         "totalSize": "Total Size",
         "anonymousSize": "Anonymous Size",
+        "mostDownloaded": "Most Downloaded Uploads",
         "searchUsersPlaceholder": "Search users by login, name, or email…",
         "sort": "Sort:",
         "date": "Date",

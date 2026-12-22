@@ -6,7 +6,6 @@ import { createUpload } from '../api.js'
 import { setToken } from '../tokenStore.js'
 import { setPendingFiles } from '../pendingUploadStore.js'
 import { generateRef, ttlToSeconds, secondsToTTL, encodeBasicAuth, humanReadableSize, isMarkdownFile } from '../utils.js'
-import { encryptFile } from '../crypto.js'
 import { auth } from '../authStore.js'
 import { renderMarkdown } from '../markdown.js'
 import { useI18n } from 'vue-i18n'
@@ -264,6 +263,8 @@ async function createEmptyUpload() {
 
   try {
     const upload = await createUpload(buildUploadParams())
+    const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
+    setPendingFiles(upload.id, [], null, passphrase)
     setToken(upload.id, upload.uploadToken)
     router.push({ path: '/', query: { id: upload.id } })
   } catch (err) {
@@ -303,24 +304,11 @@ async function doUpload() {
     const rawLogin = hasCredentials ? settings.login : null
     const rawPassword = hasCredentials ? settings.password : null
 
-    // Stash files for DownloadView to pick up and upload
-    // If E2EE is enabled, encrypt files before stashing
-    let pendingFiles
-    if (settings.e2eeEnabled && settings.e2eePassphrase) {
-      pendingFiles = await Promise.all(files.value.map(async (f) => {
-        const encryptedBlob = await encryptFile(f.file, settings.e2eePassphrase)
-        return {
-          ...f,
-          file: encryptedBlob,
-          id: upload.files?.find(sf => sf.reference === f.reference)?.id,
-        }
-      }))
-    } else {
-      pendingFiles = files.value.map(f => ({
-        ...f,
-        id: upload.files?.find(sf => sf.reference === f.reference)?.id,
-      }))
-    }
+    // Stash files for DownloadView to pick up, encrypt if E2EE is enabled, and upload
+    const pendingFiles = files.value.map(f => ({
+      ...f,
+      id: upload.files?.find(sf => sf.reference === f.reference)?.id,
+    }))
 
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
     setPendingFiles(upload.id, pendingFiles, basicAuth, passphrase, rawLogin, rawPassword)

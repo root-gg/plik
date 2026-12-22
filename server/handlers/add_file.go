@@ -208,6 +208,8 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		return
 	}
 
+	addDailyStats(ctx, common.DailyStats{Files: 1, TotalSize: file.Size})
+
 	// Remove all private information (ip, data backend details, ...) before
 	// sending metadata back to the client
 	file.Sanitize()
@@ -288,6 +290,11 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter io.Writ
 			err = fmt.Errorf("invalid number of bytes written. Expected %d but got %d", bytesRead, bytesWritten)
 			break
 		}
+	}
+
+	if totalBytes == 0 {
+		// Empty file, nothing has been read to detect the content-type from
+		mimeType, isText = common.DetectMIME(nil)
 	}
 
 	errClose := preprocessWriter.Close()

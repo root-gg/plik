@@ -106,6 +106,7 @@ func GetArchive(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		err := ctx.GetMetadataBackend().ForEachUploadFiles(upload.ID, f)
 		if err != nil {
 			ctx.InternalServerError("unable to update file status", err)
+			return
 		}
 
 		if len(files) == 0 {
@@ -140,6 +141,8 @@ func GetArchive(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 				ctx.InternalServerError("error while creating zip archive", err)
 				return
 			}
+
+			countDownload(ctx, req, file)
 
 			// File is piped directly to zip archive thus to the http response body without buffering
 			_, err = io.Copy(fileWriter, fileReader)

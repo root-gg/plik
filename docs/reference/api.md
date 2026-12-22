@@ -92,6 +92,21 @@ The upload token is not required for public uploads. For password-protected uplo
 
 HTTP Range requests (`Range` header) are supported on file downloads, allowing partial content retrieval (206 responses).
 
+### Download Counters
+
+Files in upload responses have two more fields when the caller is an admin of the upload (its owner or a server admin). They are omitted for anybody else, and when the file has never been downloaded.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `downloads` | `int` | Number of times the file has been downloaded |
+| `lastDownloadedAt` | `string` | Date of the last download |
+
+An archive download counts as one download of each of its files. These are not counted:
+
+- downloads by an admin of the upload (session, or `X-UploadToken` / `X-PlikToken` header). Browsers don't send the session to a separate `DownloadDomain`
+- [link preview bots](../guide/security#link-preview-bot-protection)
+- `HEAD` and `Range` requests, so resuming a download or playing a video or an audio file in the browser adds nothing
+
 ### GET /config — Selected Response Fields
 
 | Field | Type | Description |
@@ -147,9 +162,29 @@ Requires admin session cookie.
 | `POST` | `/user/{userID}` | Update user |
 | `DELETE` | `/user/{userID}` | Delete user |
 | `GET` | `/stats` | Server statistics |
+| `GET` | `/stats/daily` | [Daily statistics](#daily-statistics) |
 | `GET` | `/users` | List all users (paginated, filterable) |
 | `GET` | `/users/search?q=...` | Search users (optional: `provider`, `admin`, `limit`) |
 | `GET` | `/uploads` | List all uploads (paginated, filterable) |
+
+### Daily Statistics
+
+`GET /stats/daily` returns the statistics of each day (UTC), oldest first. Days without any upload or download are omitted.
+
+```json
+[
+    { "day": "2026-12-20", "files": 12, "totalSize": 73400320, "downloads": 45 },
+    { "day": "2026-12-21", "files": 3, "totalSize": 1048576, "downloads": 8 }
+]
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `files` | `int` | Number of files uploaded |
+| `totalSize` | `int` | Size of the files uploaded, in bytes |
+| `downloads` | `int` | Number of [downloads](#download-counters) |
+
+Days are kept forever: removing an upload doesn't change them, whereas `GET /stats` only covers the uploads still on the server.
 
 ## Pagination
 
@@ -181,7 +216,7 @@ Upload listing endpoints (`/me/uploads`, `/uploads`) accept these optional query
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `sort` | `string` | `size` to sort by total upload size (default: `createdAt`) |
+| `sort` | `string` | `size` to sort by total upload size, `downloads` to sort by total downloads (default: `createdAt`) |
 | `user` | `string` | Filter by user ID (admin only) |
 | `token` | `string` | Filter by upload token (admin only) |
 | `oneShot` | `bool` | Filter one-shot uploads |

@@ -1,6 +1,7 @@
 <script setup>
 import { humanReadableSize, getUploadUrl, formatDate } from '../utils.js'
 import { getFileURL } from '../api.js'
+import DownloadCount from './DownloadCount.vue'
 import UploadBadges from './UploadBadges.vue'
 
 defineProps({
@@ -14,9 +15,9 @@ const emit = defineEmits(['delete', 'filter-token', 'filter-user'])
 
 <template>
   <div class="glass-card p-4">
-    <div class="flex flex-col sm:flex-row gap-4">
+    <div class="flex flex-col lg:flex-row gap-4">
       <!-- Upload meta -->
-      <div class="sm:w-1/3 text-sm space-y-1">
+      <div class="lg:w-1/3 text-sm space-y-1">
         <a :href="getUploadUrl(upload)"
            class="font-mono text-accent-400 hover:text-accent-300 transition-colors">
           {{ upload.id }}
@@ -31,10 +32,11 @@ const emit = defineEmits(['delete', 'filter-token', 'filter-user'])
             {{ upload.user }}
           </button>
         </p>
-        <p v-if="upload.token" class="text-surface-500">
+        <p v-if="upload.token" class="flex gap-1 text-surface-500">
           {{ $t('uploadCard.token') }}
           <button @click="emit('filter-token', upload.token)"
-                  class="text-accent-400 hover:text-accent-300 transition-colors">
+                  :title="tokenLabel || upload.token"
+                  class="text-accent-400 hover:text-accent-300 transition-colors truncate">
             {{ tokenLabel || upload.token }}
           </button>
         </p>
@@ -61,7 +63,7 @@ const emit = defineEmits(['delete', 'filter-token', 'filter-user'])
                   class="shrink-0 w-4 h-4 rounded-full bg-danger-500/15 text-danger-500 text-[10px] font-bold flex items-center justify-center cursor-default"
                   :title="$t('fileRow.deleted')">d</span>
             <!-- File name: link for uploaded, strikethrough for deleted/removed, plain otherwise -->
-            <a v-else-if="file.status === 'uploaded'"
+            <a v-if="file.status === 'uploaded'"
                :href="getFileURL(upload.id, file.id, file.fileName, upload.stream)"
                class="text-surface-300 hover:text-accent-400 transition-colors truncate">
               {{ file.fileName }}
@@ -74,14 +76,17 @@ const emit = defineEmits(['delete', 'filter-token', 'filter-user'])
               {{ file.fileName }}
             </span>
           </div>
-          <span class="text-surface-500 shrink-0">{{ humanReadableSize(file.fileSize) }}</span>
+          <div class="flex items-center gap-3 shrink-0">
+            <DownloadCount :downloads="file.downloads" :last-downloaded-at="file.lastDownloadedAt" />
+            <span class="w-20 text-right tabular-nums text-surface-500">{{ humanReadableSize(file.fileSize) }}</span>
+          </div>
         </div>
         <p v-if="!upload.files || upload.files.length === 0"
            class="text-surface-500 italic">{{ $t('uploadCard.noFiles') }}</p>
       </div>
 
       <!-- Actions -->
-      <div class="sm:w-20 flex sm:flex-col items-center sm:justify-center gap-2">
+      <div class="lg:w-20 flex lg:flex-col items-center lg:justify-center gap-2">
         <button @click="emit('delete', upload)"
                 class="text-xs text-red-400 hover:text-red-300 border border-red-500/30
                        rounded-lg px-3 py-1.5 hover:bg-red-500/10 transition-colors">

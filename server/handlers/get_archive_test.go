@@ -71,6 +71,10 @@ func TestGetArchive(t *testing.T) {
 	content, err := io.ReadAll(fileReader)
 	require.NoError(t, err, "unable to read archived file")
 	require.Equal(t, data, string(content), "invalid archived file content")
+
+	f, err := ctx.GetMetadataBackend().GetFile(file.ID)
+	require.NoError(t, err, "unable to get file metadata")
+	require.Equal(t, int64(1), f.Downloads, "invalid file downloads")
 }
 
 func TestGetArchiveStreaming(t *testing.T) {
@@ -364,35 +368,21 @@ func TestGetArchiveDataBackendError(t *testing.T) {
 	context.TestInternalServerError(t, rr, "unable to get file from data backend : data backend error")
 }
 
-//
-//func TestGetArchiveMetadataBackendError(t *testing.T) {
-//	ctx := newTestingContext(common.NewConfiguration())
-//
-//	data := "data"
-//	upload := &common.Upload{}
-//	upload.OneShot = true
-//	file := upload.NewFile()
-//	file.Name = "file"
-//	file.Status = "uploaded"
-//	createTestUpload(t, ctx, upload)
-//
-//	err := createTestFile(ctx, file, bytes.NewBuffer([]byte(data)))
-//	require.NoError(t, err, "unable to create test file")
-//
-//	ctx.SetUpload(upload)
-//
-//	req, err := http.NewRequest("GET", "/archive/"+upload.ID+"/"+"archive.zip", bytes.NewBuffer([]byte{}))
-//	require.NoError(t, err, "unable to create new request")
-//
-//	// Fake gorilla/mux vars
-//	vars := map[string]string{
-//		"filename": "archive.zip",
-//	}
-//	req = mux.SetURLVars(req, vars)
-//
-//	ctx.GetMetadataBackend().(*metadata_test.Backend).SetError(errors.New("metadata backend error"))
-//
-//	rr := ctx.NewRecorder(req)
-//	GetArchive(ctx, rr, req)
-//	context.TestInternalServerError(t, rr, "unable to update upload metadata : metadata backend error")
-//}
+func TestGetArchiveMetadataBackendError(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	upload := &common.Upload{}
+	createTestUpload(t, ctx, upload)
+	ctx.SetUpload(upload)
+
+	req, err := http.NewRequest("GET", "/archive/"+upload.ID+"/archive.zip", nil)
+	require.NoError(t, err, "unable to create new request")
+	req = mux.SetURLVars(req, map[string]string{"filename": "archive.zip"})
+
+	require.NoError(t, ctx.GetMetadataBackend().Shutdown(), "unable to shutdown metadata backend")
+
+	rr := ctx.NewRecorder(req)
+	GetArchive(ctx, rr, req)
+	require.NotContains(t, rr.Body.String(), "nothing to archive", "handler should stop after the error")
+	context.TestInternalServerError(t, rr, "unable to update file status")
+}

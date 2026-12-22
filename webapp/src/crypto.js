@@ -48,19 +48,3 @@ export async function decryptStream(stream, passphrase) {
     // Convert the decrypted ReadableStream to a Blob
     return new Response(decryptedStream).blob()
 }
-
-/**
- * Decrypt a fetched response body using age passphrase decryption.
- * Convenience wrapper that fetches the URL and decrypts the response.
- *
- * @param {string} url - The URL to fetch the encrypted file from
- * @param {string} passphrase - The passphrase to decrypt with
- * @returns {Promise<Blob>} The decrypted data as a Blob
- */
-export async function fetchAndDecrypt(url, passphrase) {
-    const response = await fetch(url)
-    if (!response.ok) {
-        throw new Error(`Failed to fetch: ${response.status} ${response.statusText}`)
-    }
-    return decryptStream(response.body, passphrase)
-}

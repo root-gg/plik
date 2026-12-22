@@ -245,6 +245,52 @@ func (b *Backend) getMigrations() []*gormigrate.Migration {
 				b.log.Criticalf("Something went wrong. Please check database status manually")
 				return nil
 			},
+		}, {
+			ID: "0011-file-upload-id-index",
+			Migrate: func(tx *gorm.DB) error {
+				type File struct {
+					UploadID string `json:"-" gorm:"size:256;index:idx_file_upload_id;constraint:OnUpdate:RESTRICT,OnDelete:RESTRICT;"`
+				}
+
+				b.log.Warning("Applying database migration 0011-file-upload-id-index")
+				return b.setupTxForMigration(tx).AutoMigrate(&File{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				b.log.Criticalf("Something went wrong. Please check database status manually")
+				return nil
+			},
+		}, {
+			ID: "0012-file-downloads",
+			Migrate: func(tx *gorm.DB) error {
+				type File struct {
+					Downloads        int64      `json:"downloads,omitempty" gorm:"not null;default:0"`
+					LastDownloadedAt *time.Time `json:"lastDownloadedAt,omitempty"`
+				}
+
+				b.log.Warning("Applying database migration 0012-file-downloads")
+				return b.setupTxForMigration(tx).AutoMigrate(&File{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				b.log.Criticalf("Something went wrong. Please check database status manually")
+				return nil
+			},
+		}, {
+			ID: "0013-daily-stats",
+			Migrate: func(tx *gorm.DB) error {
+				type DailyStats struct {
+					Day       string `json:"day" gorm:"primaryKey;size:10"`
+					Files     int    `json:"files"`
+					TotalSize int64  `json:"totalSize"`
+					Downloads int64  `json:"downloads"`
+				}
+
+				b.log.Warning("Applying database migration 0013-daily-stats")
+				return b.setupTxForMigration(tx).AutoMigrate(&DailyStats{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				b.log.Criticalf("Something went wrong. Please check database status manually")
+				return nil
+			},
 		},
 	}
 

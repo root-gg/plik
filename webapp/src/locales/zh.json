@@ -112,6 +112,16 @@
         "login": "用户名",
         "password": "密码"
     },
+    "dailyStats": {
+        "files": "已上传文件",
+        "totalSize": "已上传数据",
+        "downloads": "下载次数",
+        "lastDays": "最近 {days} 天"
+    },
+    "downloadCount": {
+        "downloads": "下载次数",
+        "lastDownload": "上次下载："
+    },
     "fileRow": {
         "uploaded": "已上传",
         "uploadFailed": "上传失败",
@@ -259,6 +269,7 @@
         "sort": "排序：",
         "date": "日期",
         "size": "大小",
+        "downloads": "下载次数",
         "order": "顺序：",
         "desc": "降序",
         "asc": "升序",
@@ -360,6 +371,7 @@
         "files": "文件",
         "totalSize": "总大小",
         "anonymousSize": "匿名大小",
+        "mostDownloaded": "下载最多的上传记录",
         "searchUsersPlaceholder": "按用户名、姓名或邮箱搜索用户…",
         "sort": "排序：",
         "date": "日期",

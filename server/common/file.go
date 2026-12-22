@@ -41,7 +41,7 @@ const FileDeleted = "deleted"
 // File object
 type File struct {
 	ID       string `json:"id"`
-	UploadID string `json:"-" gorm:"size:256;constraint:OnUpdate:RESTRICT,OnDelete:RESTRICT;"`
+	UploadID string `json:"-" gorm:"size:256;index:idx_file_upload_id;constraint:OnUpdate:RESTRICT,OnDelete:RESTRICT;"`
 	Name     string `json:"fileName"`
 
 	Status string `json:"status"`
@@ -53,6 +53,10 @@ type File struct {
 	Reference string `json:"reference"`
 
 	BackendDetails string `json:"-"`
+
+	// Only visible to the upload admins, see Upload.Sanitize
+	Downloads        int64      `json:"downloads,omitempty" gorm:"not null;default:0"`
+	LastDownloadedAt *time.Time `json:"lastDownloadedAt,omitempty"`
 
 	CreatedAt time.Time `json:"createdAt"`
 }

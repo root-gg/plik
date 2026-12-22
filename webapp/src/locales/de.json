@@ -112,6 +112,16 @@
         "login": "Benutzername",
         "password": "Passwort"
     },
+    "dailyStats": {
+        "files": "Hochgeladene Dateien",
+        "totalSize": "Hochgeladene Daten",
+        "downloads": "Downloads",
+        "lastDays": "Letzte {days} Tage"
+    },
+    "downloadCount": {
+        "downloads": "Downloads",
+        "lastDownload": "Letzter Download:"
+    },
     "fileRow": {
         "uploaded": "Hochgeladen",
         "uploadFailed": "Upload fehlgeschlagen",
@@ -259,6 +269,7 @@
         "sort": "Sortierung:",
         "date": "Datum",
         "size": "Größe",
+        "downloads": "Downloads",
         "order": "Reihenfolge:",
         "desc": "Abst.",
         "asc": "Aufst.",
@@ -360,6 +371,7 @@
         "files": "Dateien",
         "totalSize": "Gesamtgröße",
         "anonymousSize": "Anonyme Größe",
+        "mostDownloaded": "Meistheruntergeladene Uploads",
         "searchUsersPlaceholder": "Benutzer nach Benutzername, Name oder E-Mail suchen…",
         "sort": "Sortierung:",
         "date": "Datum",

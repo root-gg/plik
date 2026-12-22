@@ -24,7 +24,7 @@ var fakedbCmd = &cobra.Command{
 	Use:   "fakedb",
 	Short: "Generate a fake SQLite database populated with test data",
 	Long: `Generate a fake Plik SQLite database with randomised users, tokens,
-uploads, and files. Useful for UI testing and performance benchmarks.
+uploads, files, and daily statistics. Useful for UI testing and performance benchmarks.
 
 An admin user (login: admin, password: plikplik) is always created.`,
 	Run: fakedb,
@@ -185,6 +185,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 				file.Size = int64(rand.Intn(100 * 1024 * 1024))
 				file.Status = common.FileUploaded
 				file.Type = ft.contentType
+				fakeDownloads(file)
 			}
 
 			err := backend.CreateUpload(upload)
@@ -220,10 +221,26 @@ func fakedb(cmd *cobra.Command, args []string) {
 			file.Size = int64(rand.Intn(50 * 1024 * 1024))
 			file.Status = common.FileUploaded
 			file.Type = ft.contentType
+			fakeDownloads(file)
 		}
 		err := backend.CreateUpload(upload)
 		if err != nil {
 			fmt.Printf("Failed to create anonymous upload: %s\n", err)
+			os.Exit(1)
+		}
+	}
+
+	// Create 30 days of daily statistics
+	for i := range 30 {
+		files := rand.Intn(100)
+		err := backend.AddDailyStatistics(&common.DailyStats{
+			Day:       time.Now().UTC().AddDate(0, 0, -i).Format(time.DateOnly),
+			Files:     files,
+			TotalSize: int64(files) * int64(rand.Intn(100*1024*1024)),
+			Downloads: int64(rand.Intn(500)),
+		})
+		if err != nil {
+			fmt.Printf("Failed to create daily statistics: %s\n", err)
 			os.Exit(1)
 		}
 	}
@@ -250,6 +267,15 @@ func fakedb(cmd *cobra.Command, args []string) {
 	fmt.Println()
 	fmt.Println("Login with:  admin / plikplik")
 	fmt.Println()
+}
+
+// fakeDownloads set a random number of downloads, most of the files being rarely downloaded
+func fakeDownloads(file *common.File) {
+	file.Downloads = int64(rand.ExpFloat64() * 10)
+	if file.Downloads > 0 {
+		lastDownloadedAt := time.Now().Add(-time.Duration(rand.Intn(30*24)) * time.Hour)
+		file.LastDownloadedAt = &lastDownloadedAt
+	}
 }
 
 func capitalize(s string) string {

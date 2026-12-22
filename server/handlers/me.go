@@ -8,7 +8,6 @@ import (
 	"regexp"
 
 	"github.com/gorilla/mux"
-	"github.com/pilagod/gorm-cursor-paginator/v2/paginator"
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
 )
@@ -127,38 +126,11 @@ func GetUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 		return
 	}
 
-	pagingQuery := ctx.GetPagingQuery()
-	sort := req.URL.Query().Get("sort")
-
 	filters := parseBadgeFilters(req)
 	filters.User = user.ID
 	filters.Token = tokenStr
 
-	var uploads []*common.Upload
-	var cursor *paginator.Cursor
-
-	if sort == "size" {
-		uploads, cursor, err = ctx.GetMetadataBackend().GetUploadsSortedBySize(filters, true, pagingQuery)
-		if err != nil {
-			ctx.InternalServerError("unable to get user uploads : %s", err)
-			return
-		}
-	} else {
-		uploads, cursor, err = ctx.GetMetadataBackend().GetUploads(filters, true, pagingQuery)
-		if err != nil {
-			ctx.InternalServerError("unable to get user uploads : %s", err)
-			return
-		}
-	}
-
-	total, err := ctx.GetMetadataBackend().CountUploads(filters)
-	if err != nil {
-		ctx.InternalServerError("unable to count user uploads : %s", err)
-		return
-	}
-
-	pagingResponse := common.NewPagingResponse(uploads, cursor).WithTotal(total)
-	common.WriteJSONResponse(resp, pagingResponse)
+	writeUploads(ctx, resp, req, filters)
 }
 
 // RemoveUserUploads delete all user uploads

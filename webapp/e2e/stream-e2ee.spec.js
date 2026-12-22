@@ -65,10 +65,9 @@ test.describe('Stream + E2EE', () => {
 
         await page.getByRole('button', { name: 'Upload', exact: true }).click()
         await page.waitForURL(/[?&]id=/, { timeout: 15_000 })
-        await page.waitForTimeout(3_000)
 
         // Upload should use /stream/ endpoint, not /file/
-        expect(uploadUrl).toContain('/stream/')
+        await expect.poll(() => uploadUrl, { timeout: 15_000 }).toContain('/stream/')
         expect(uploadUrl).not.toContain('/file/')
 
         // Upload body should contain the age encryption header (encrypted, not plaintext)
@@ -174,7 +173,7 @@ test.describe('Stream + E2EE', () => {
         const decryptBtn = page.getByRole('button', { name: /Decrypt/i }).first()
         await expect(decryptBtn).toBeVisible({ timeout: 10_000 })
 
-        // Click decrypt — triggers fetchAndDecrypt → GET /stream/ → unblocks upload → decrypts
+        // Click decrypt — triggers fetchFile → GET /stream/ → unblocks upload → decrypts
         const downloadPromise = page.waitForEvent('download', { timeout: 30_000 })
         await decryptBtn.click()
 

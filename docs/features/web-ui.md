@@ -9,6 +9,24 @@ Plik serves a web interface on the same port as the API by default.
 | `NoWebInterface` | `false` | Disable the web UI entirely |
 | `WebappDirectory` | `../webapp/dist` | Path to static files |
 
+## Download Counters
+
+Each file shows its number of downloads and last download date to the owner of the upload and to server admins, on the download page and in the upload lists. The lists can be sorted by downloads.
+
+Your own downloads are not counted, except when Plik can't recognize you: on an anonymous upload, or when files are served from a separate `DownloadDomain`.
+
+See [Download Counters](../reference/api#download-counters) for what counts as a download.
+
+## Server Statistics
+
+The Stats page of the admin section shows:
+
+- the server configuration, and the users, uploads and files currently on the server
+- the files uploaded, data uploaded and downloads of the last 30 days (UTC), with a chart by day
+- the 5 most downloaded uploads
+
+Counting starts at the installation, or at the upgrade to the first version with this feature. The counters are part of the metadata [import / export](../operations/import-export).
+
 ## Customization
 
 Place or volume-mount files into the webapp root (`server/webapp/dist/`, or `/home/plik/server/webapp/dist/` in Docker). Changes take effect on next page load — no rebuild required.

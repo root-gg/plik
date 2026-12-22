@@ -2,9 +2,9 @@
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL } from '../api.js'
+import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, fetchFile } from '../api.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
-import { fetchAndDecrypt } from '../crypto.js'
+import { encryptFile, decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
 import { config } from '../config.js'
 import { consumePendingFiles } from '../pendingUploadStore.js'
@@ -132,12 +132,7 @@ async function viewFile(file) {
 
   viewingLoading.value = true
   try {
-    const url = getFileURL(props.id, file.id, file.fileName, upload.value?.stream)
-    const resp = await fetch(url, { credentials: 'same-origin' })
-    if (!resp.ok) {
-      const text = await resp.text().catch(() => '')
-      throw new Error(text || `Failed to load file (HTTP ${resp.status})`)
-    }
+    const resp = await fetchFile(upload.value, file)
     // Decode using the charset from the Content-Type header (e.g. "text/plain; charset=utf-16be").
     // resp.text() always assumes UTF-8, which garbles non-UTF-8 files.
     const encoding = charsetFromContentType(resp.headers.get('Content-Type'))
@@ -447,25 +442,30 @@ function setServerFileStatus(fileId, status) {
   if (serverFile) serverFile.status = status
 }
 
-// Upload a single file entry (shared by pool and individual retry)
-function uploadFileEntry(fileEntry) {
+// Upload a single file entry, the only place where the files of E2EE uploads are encrypted
+async function uploadFileEntry(fileEntry) {
   fileEntry.status = 'uploading'
   fileEntry.error = null
   fileEntry.progress = 0
 
   const isStream = upload.value.stream
 
-  const { promise, abort } = uploadFile(
-    { id: props.id, stream: isStream, uploadToken: uploadToken.value },
-    { id: fileEntry.id, fileName: fileEntry.fileName, file: fileEntry.file },
-    (progress) => { fileEntry.progress = progress },
-    activeBasicAuth,
-    isStream ? () => setServerFileStatus(fileEntry.id, 'uploading') : undefined,
-  )
+  try {
+    const file = isE2EE.value ? await encryptFile(fileEntry.file, e2eePassphrase.value) : fileEntry.file
+    // Cancelled during the encryption
+    if (!pendingFiles.value.includes(fileEntry)) return
 
-  fileEntry.abort = abort
+    const { promise, abort } = uploadFile(
+      { id: props.id, stream: isStream, uploadToken: uploadToken.value },
+      { id: fileEntry.id, fileName: fileEntry.fileName, file },
+      (progress) => { fileEntry.progress = progress },
+      activeBasicAuth,
+      isStream ? () => setServerFileStatus(fileEntry.id, 'uploading') : undefined,
+    )
 
-  return promise.then((result) => {
+    fileEntry.abort = abort
+
+    const result = await promise
     fileEntry.status = 'uploaded'
     fileEntry.id = result.id
     // Merge all server-detected metadata (fileType, fileSize, fileMd5)
@@ -473,7 +473,7 @@ function uploadFileEntry(fileEntry) {
     if (serverFile) Object.assign(serverFile, result)
     // Remove from pending panel immediately
     pendingFiles.value = pendingFiles.value.filter(f => f.reference !== fileEntry.reference)
-  }).catch(async (err) => {
+  } catch (err) {
     if (!err.cancelled) {
       fileEntry.status = 'error'
       fileEntry.error = err.message || $t('api.uploadFailed', { status: '' })
@@ -488,7 +488,7 @@ function uploadFileEntry(fileEntry) {
       // Keep if server says missing (retryable) or file not found (keep error visible)
       return !serverFile || serverFile.status === 'missing'
     })
-  })
+  }
 }
 
 // Check if we should exit upload mode
@@ -504,6 +504,10 @@ function checkUploadModeExit() {
 
 async function uploadPendingFiles() {
   if (!pendingFiles.value.length || isUploading) return
+  if (isE2EE.value && !e2eePassphrase.value) {
+    openPassphraseModal()
+    return
+  }
   isUploading = true
   isAddingFiles.value = true
   uploadsCancelled = false
@@ -596,8 +600,8 @@ async function decryptAndDownload(file) {
 
   isDecrypting.value = true
   try {
-    const url = getFileURL(props.id, file.id, file.fileName, upload.value?.stream)
-    const blob = await fetchAndDecrypt(url, e2eePassphrase.value)
+    const resp = await fetchFile(upload.value, file)
+    const blob = await decryptStream(resp.body, e2eePassphrase.value)
     // Trigger browser download
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -697,29 +701,6 @@ onMounted(async () => {
   if (upload.value?.e2ee && !e2eePassphrase.value) {
     openPassphraseModal()
   }
-})
-
-// When the upload ID changes (e.g. user pastes a different URL), reset and re-fetch
-watch(() => props.id, async (newId, oldId) => {
-  if (newId === oldId) return
-
-  // Reset all state
-  upload.value = null
-  error.value = null
-  uploadError.value = null
-  pendingFiles.value = []
-  isAddingFiles.value = false
-  closeViewer()
-  lastAutoViewedId.value = null
-
-  // Handle uploadToken in query
-  const queryToken = router.currentRoute.value.query.uploadToken
-  if (queryToken) {
-    setToken(newId, queryToken)
-    router.replace({ path: '/', query: { id: newId } })
-  }
-
-  await fetchUpload()
 })
 
 // Auto-show view panel if the upload contains exactly one file and it's a text file
@@ -966,6 +947,7 @@ watch(activeFiles, (files) => {
                      :upload-id="id"
                      mode="download"
                      :can-remove="canRemoveFiles"
+                     :show-downloads="isAdmin"
                      :is-stream="upload.stream"
                      :is-one-shot="upload.oneShot"
                      :is-e2ee="isE2EE"

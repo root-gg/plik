@@ -112,6 +112,16 @@
         "login": "Användarnamn",
         "password": "Lösenord"
     },
+    "dailyStats": {
+        "files": "Uppladdade filer",
+        "totalSize": "Uppladdad data",
+        "downloads": "Nedladdningar",
+        "lastDays": "Senaste {days} dagarna"
+    },
+    "downloadCount": {
+        "downloads": "Nedladdningar",
+        "lastDownload": "Senaste nedladdning:"
+    },
     "fileRow": {
         "uploaded": "Uppladdad",
         "uploadFailed": "Uppladdning misslyckades",
@@ -259,6 +269,7 @@
         "sort": "Sortera:",
         "date": "Datum",
         "size": "Storlek",
+        "downloads": "Nedladdningar",
         "order": "Ordning:",
         "desc": "Fallande",
         "asc": "Stigande",
@@ -360,6 +371,7 @@
         "files": "Filer",
         "totalSize": "Total storlek",
         "anonymousSize": "Anonym storlek",
+        "mostDownloaded": "Mest nedladdade uppladdningar",
         "searchUsersPlaceholder": "Sök användare efter användarnamn, namn eller e-post…",
         "sort": "Sortera:",
         "date": "Datum",

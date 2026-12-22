@@ -307,6 +307,30 @@ func TestBackend_GetUploadsSortedBySize(t *testing.T) {
 	}
 }
 
+func TestBackend_GetUploadsSortedByDownloads(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	// Removed files still count, uploads without files come last
+	for comments, downloads := range map[string][]int64{"none": {}, "one": {2, 0}, "two": {1, 3}} {
+		upload := &common.Upload{Comments: comments}
+		for _, d := range downloads {
+			file := upload.NewFile()
+			file.Status = common.FileRemoved
+			file.Downloads = d
+		}
+		createUpload(t, b, upload)
+	}
+
+	uploads, _, err := b.GetUploadsSortedByDownloads(UploadFilters{}, true, common.NewPagingQuery())
+	require.NoError(t, err, "get upload error")
+	require.Len(t, uploads, 3, "invalid upload count")
+	require.Equal(t, "two", uploads[0].Comments, "invalid upload sequence")
+	require.Equal(t, "one", uploads[1].Comments, "invalid upload sequence")
+	require.Equal(t, "none", uploads[2].Comments, "invalid upload sequence")
+	require.Len(t, uploads[0].Files, 2, "missing files")
+}
+
 func TestBackend_GetUploadsSortedBySizeWithFiles(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)

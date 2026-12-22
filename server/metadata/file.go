@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"fmt"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -37,7 +38,11 @@ func (b *Backend) GetFiles(uploadID string) (files []*common.File, err error) {
 
 // UpdateFile update a file in DB. Status ensure the file status has not changed since loaded
 func (b *Backend) UpdateFile(file *common.File, status string) error {
-	result := b.db.Model(&common.File{}).Where(&common.File{ID: file.ID, Status: status}).Updates(file)
+	// Without Select, Updates ignores zero values and an empty file would keep the size declared by the client
+	result := b.db.Model(&common.File{}).
+		Where(&common.File{ID: file.ID, Status: status}).
+		Select("Name", "Status", "Md5", "Type", "Size", "IsText", "BackendDetails").
+		Updates(file)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -46,6 +51,14 @@ func (b *Backend) UpdateFile(file *common.File, status string) error {
 	}
 
 	return nil
+}
+
+// IncrementFileDownloads add one download to a file
+func (b *Backend) IncrementFileDownloads(file *common.File) error {
+	return b.db.Model(&common.File{ID: file.ID}).Updates(map[string]any{
+		"downloads":          gorm.Expr("downloads + 1"),
+		"last_downloaded_at": time.Now(),
+	}).Error
 }
 
 // UpdateFileStatus update a file status in DB. oldStatus ensure the file status has not changed since loaded

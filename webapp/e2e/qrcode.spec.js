@@ -5,7 +5,7 @@ test.describe('QR Code', () => {
         await uploadTestFile(page)
 
         // Click QR Code button in sidebar
-        await page.getByRole('button', { name: /QR Code/i }).click()
+        await page.getByRole('button', { name: 'QR Code', exact: true }).click()
 
         // Dialog should open with "Upload Link" title and a QR code image
         await expect(page.getByText('Upload Link')).toBeVisible({ timeout: 3_000 })
@@ -15,7 +15,7 @@ test.describe('QR Code', () => {
 
     test('upload QR code image loads', async ({ page }) => {
         await uploadTestFile(page)
-        await page.getByRole('button', { name: /QR Code/i }).click()
+        await page.getByRole('button', { name: 'QR Code', exact: true }).click()
 
         // Verify the QR code image actually loads (naturalWidth > 0)
         const qrImg = page.locator('img[src*="/qrcode"]')
@@ -26,7 +26,7 @@ test.describe('QR Code', () => {
 
     test('QR dialog closes on X button', async ({ page }) => {
         await uploadTestFile(page)
-        await page.getByRole('button', { name: /QR Code/i }).click()
+        await page.getByRole('button', { name: 'QR Code', exact: true }).click()
         await expect(page.getByText('Upload Link')).toBeVisible({ timeout: 3_000 })
 
         // Click the close button (× button)
@@ -51,7 +51,7 @@ test.describe('QR Code', () => {
 
     test('QR dialog closes on backdrop click', async ({ page }) => {
         await uploadTestFile(page)
-        await page.getByRole('button', { name: /QR Code/i }).click()
+        await page.getByRole('button', { name: 'QR Code', exact: true }).click()
         await expect(page.locator('img[src*="/qrcode"]')).toBeVisible({ timeout: 3_000 })
 
         // Click the backdrop overlay

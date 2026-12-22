@@ -119,39 +119,46 @@ func (b *Backend) GetUploads(filters UploadFilters, withFiles bool, pagingQuery 
 	return uploads, &c, err
 }
 
-// GetUploadsSortedBySize return uploads from DB sorted by size
+// GetUploadsSortedBySize return uploads from DB sorted by total size of their uploaded files
 // set withFiles to also fetch the files
 func (b *Backend) GetUploadsSortedBySize(filters UploadFilters, withFiles bool, pagingQuery *common.PagingQuery) (uploads []*common.Upload, cursor *paginator.Cursor, err error) {
+	sizes := b.db.Table("files").Select("upload_id, SUM(size) AS total").Where("status = ?", common.FileUploaded).Group("upload_id")
+	return b.getUploadsSortedByTotal(sizes, filters, withFiles, pagingQuery)
+}
+
+// GetUploadsSortedByDownloads return uploads from DB sorted by total downloads of their files
+// set withFiles to also fetch the files
+func (b *Backend) GetUploadsSortedByDownloads(filters UploadFilters, withFiles bool, pagingQuery *common.PagingQuery) (uploads []*common.Upload, cursor *paginator.Cursor, err error) {
+	downloads := b.db.Table("files").Select("upload_id, SUM(downloads) AS total").Group("upload_id")
+	return b.getUploadsSortedByTotal(downloads, filters, withFiles, pagingQuery)
+}
+
+// getUploadsSortedByTotal return uploads from DB sorted by a total computed from their files
+// totals is a subquery returning the upload_id and total columns
+func (b *Backend) getUploadsSortedByTotal(totals *gorm.DB, filters UploadFilters, withFiles bool, pagingQuery *common.PagingQuery) (uploads []*common.Upload, cursor *paginator.Cursor, err error) {
 	if pagingQuery == nil {
 		return nil, nil, fmt.Errorf("missing paging query")
 	}
 
 	// Lightweight struct for cursor pagination — only needs ID and the sort key
 	type uploadRef struct {
-		ID   string
-		Size int64
+		ID    string
+		Total int64
 	}
 	var refs []*uploadRef
 
-	// Subquery: compute total file size per upload (only counting uploaded files)
-	sizeSubquery := b.db.
-		Table("files").
-		Select("upload_id, SUM(size) as total_size").
-		Where("status = ?", common.FileUploaded).
-		Group("upload_id")
-
 	stmt := b.db.
 		Model(&common.Upload{}).
-		Select("uploads.id, COALESCE(sub.total_size, 0) as size").
-		Joins("LEFT JOIN (?) AS sub ON sub.upload_id = uploads.id", sizeSubquery)
+		Select("uploads.id, COALESCE(totals.total, 0) AS total").
+		Joins("LEFT JOIN (?) AS totals ON totals.upload_id = uploads.id", totals)
 	stmt = applyUploadFilters(stmt, filters)
 
 	// Setup paginator
 	p := pagingQuery.Paginator()
 	p.SetRules([]paginator.Rule{
 		{
-			Key:     "Size",
-			SQLRepr: "COALESCE(sub.total_size, 0)",
+			Key:     "Total",
+			SQLRepr: "COALESCE(totals.total, 0)",
 		},
 		{
 			Key:     "ID",

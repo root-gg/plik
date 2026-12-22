@@ -136,6 +136,10 @@ export function getServerStats() {
     return apiCall(`${base}/stats`)
 }
 
+export function getDailyStats() {
+    return apiCall(`${base}/stats/daily`)
+}
+
 export function getAdminUsers({ provider, admin, sort, order, after, limit } = {}) {
     const params = new URLSearchParams()
     if (provider) params.set('provider', provider)
@@ -350,6 +354,20 @@ function downloadBase() {
 export function getFileURL(uploadId, fileId, fileName, stream = false) {
     const mode = stream ? 'stream' : 'file'
     return `${downloadBase()}/${mode}/${uploadId}/${fileId}/${encodeURIComponent(fileName)}`
+}
+
+/**
+ * Fetch the content of a file, throws if the server returns an error.
+ * Sending the upload token tells the server not to count the downloads of the upload admins.
+ */
+export async function fetchFile(upload, file) {
+    const headers = upload.uploadToken ? { 'X-UploadToken': upload.uploadToken } : {}
+    const resp = await fetch(getFileURL(upload.id, file.id, file.fileName, upload.stream), { headers })
+    if (!resp.ok) {
+        const text = await resp.text().catch(() => '')
+        throw new Error(text || `Failed to load file (HTTP ${resp.status})`)
+    }
+    return resp
 }
 
 export function getArchiveURL(uploadId, fileName = 'archive.zip') {

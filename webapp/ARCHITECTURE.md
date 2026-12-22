@@ -66,7 +66,7 @@ Filter/sort state is appended as query parameters (e.g. `/#/admin/users?provider
 | Param | Values | Default | Tab | Notes |
 |-------|--------|---------|-----|-------|
 | `user` | user ID | — | uploads | Filter uploads by user |
-| `sort` | `date`, `size` | `date` | uploads/users | Sort field |
+| `sort` | `date`, `size`, `downloads` | `date` | uploads/users | Sort field (`downloads`: uploads only) |
 | `order` | `desc`, `asc` | `desc` | uploads/users | Sort direction |
 | `provider` | `local`, `google`, `github`, `ovh`, `oidc` | — | users | Filter by auth provider |
 | `admin` | `true`, `false` | — | users | Filter by admin role |
@@ -541,7 +541,7 @@ App.vue
 │   │   └── CodeEditor     — text paste mode with syntax highlighting
 │   └── DownloadView.vue   — file list, admin actions
 │       ├── DownloadSidebar — upload info (E2EE badge), share (credentials + passphrase + toggle), admin URL, actions
-│       ├── FileRow         — file link (preview), caret (details), download/QR/copy/view/remove
+│       ├── FileRow         — file link (preview), caret (details), download count (upload admins only), download/QR/copy/view/remove
 │       ├── ErrorState      — full-page error state (not found, network error)
 │       ├── ErrorBanner     — inline dismissible error banner
 │       ├── CodeEditor      — inline file viewer (read-only)
@@ -554,8 +554,9 @@ App.vue
 │   ├── CopyButton         — clipboard copy for tokens
 │   ├── EditUserModal      — shared edit-user modal (quotas, name, email, password)
 │   ├── UploadControls     — sort/order/badge filters with active-filters slot
-│   └── UploadCard         — shared upload card (files with status badges, tokens, actions)
+│   └── UploadCard         — shared upload card (files with status badges and download counts, tokens, actions)
 ├── AdminView.vue          — admin panel (stats/users/uploads)
+│   ├── DailyStats         — total and bar chart of each metric over the last 30 days (plain HTML, no chart library)
 │   ├── ErrorBanner        — inline dismissible error banner
 │   ├── EditUserModal      — shared edit-user modal (quotas always shown)
 │   ├── UploadControls     — sort/order/badge filters with active-filters slot
@@ -587,7 +588,7 @@ Sidebar + main content layout (same pattern as download view).
 
 **Sidebar**: user avatar, login/provider, name, email, admin badge, stats (uploads/files/size). Buttons: Upload files, Uploads, Tokens, Sign out, Edit account, Delete uploads, Delete account.
 
-**Uploads tab**: paginated user uploads via `GET /me/uploads`. Supports token-based filtering. Each upload shows files, date, size, with clickable token labels.
+**Uploads tab**: paginated user uploads via `GET /me/uploads`. Supports token-based filtering. Each upload shows files, date, download counts, size, with clickable token labels.
 
 **Tokens tab**: list/create/revoke tokens via `GET|POST|DELETE /me/token`. Token comment displayed above UUID. Click token to filter uploads by it.
 
@@ -601,11 +602,11 @@ Admin-only page. Redirects non-admins to `/` on mount.
 
 **Sidebar**: server version/build info (release + mint badges), nav buttons (Stats, Uploads, Users), Create User button.
 
-**Stats tab**: server config (maxFileSize, maxUserSize, defaultTTL, maxTTL) + server statistics (users, uploads, files, totalSize, anonymous counts).
+**Stats tab**: server config (maxFileSize, maxUserSize, defaultTTL, maxTTL) + server statistics (users, uploads, files, totalSize, anonymous counts) + daily statistics (`DailyStats`) + the 5 most downloaded uploads.
 
 **Users tab**: paginated user list via `GET /users`. Each row shows login, provider, name, email, quotas, admin badge. Actions: Impersonate (👤), Edit (opens modal with full quota controls), Delete (with confirmation). Delete disabled for self. Impersonate disabled for self.
 
-**Uploads tab**: paginated all-uploads via `GET /uploads`. Sort by date/size, order asc/desc. Filter by user/token (clickable links in each row). Each row shows upload ID (link), dates, user, token, files with sizes, Remove button.
+**Uploads tab**: paginated all-uploads via `GET /uploads`. Sort by date/size/downloads, order asc/desc. Filter by user/token (clickable links in each row). Each row shows upload ID (link), dates, user, token, files with download counts and sizes, Remove button.
 
 **Create User modal**: provider (select), login, password (local only), name, email, quotas (maxFileSize, maxUserSize, maxTTL), admin toggle. Creates via `POST /user`.
 
@@ -654,6 +655,7 @@ Allows an admin to "become" another user to browse their uploads, test their quo
 | `/me/token/{token}`   | DELETE | Revoke token                   | Session    |
 | `/user/{id}`          | POST   | Update user                    | Session    |
 | `/stats`              | GET    | Server statistics              | Admin only |
+| `/stats/daily`        | GET    | Daily statistics               | Admin only |
 | `/users`              | GET    | List all users (paginated)     | Admin only |
 | `/user`               | POST   | Create user                    | Admin only |
 | `/user/{id}`          | DELETE | Delete user                    | Admin only |
@@ -678,7 +680,7 @@ Key classes:
 - Containers: `flex flex-col md:flex-row`
 - Sidebars: `w-full md:w-72 md:shrink-0`
 - Outer wrapper: `overflow-x-hidden` (prevents long URLs from causing horizontal scroll)
-- FileRow: two-row layout on mobile (`flex-col` / `md:flex-row`) — Row 1: icon + filename; Row 2: size (left) + action buttons (right, pushed by a `flex-1 md:hidden` spacer). On `md+`, single inline row as before. \"Download\" / \"View\" / \"Decrypt\" text labels remain `hidden md:inline`.
+- FileRow: two-row layout below `lg` (`flex-col` / `lg:flex-row`), as the sidebar leaves little room for the filename — Row 1: icon + filename; Row 2: download count and size (left) + action buttons (right, pushed by a `flex-1 lg:hidden` spacer). On `lg+`, single inline row. \"Download\" / \"View\" / \"Decrypt\" text labels are `hidden lg:inline`.
 
 
 ---
@@ -1064,24 +1066,24 @@ Provides streaming encryption/decryption using the `age-encryption` npm package:
 | Function | Description |
 |----------|-------------|
 | `encryptFile(file, passphrase)` | Encrypts a `File` object → returns encrypted `File` |
-| `fetchAndDecrypt(url, passphrase)` | Fetches encrypted bytes, decrypts → returns `Blob` |
+| `decryptStream(stream, passphrase)` | Decrypts a `ReadableStream` → returns `Blob` |
 | `generatePassphrase()` | Generates a 32-char cryptographically-secure passphrase |
 
 ### Upload Flow (E2EE)
 
 1. User toggles E2EE in `UploadSidebar` → passphrase auto-generated (or customized)
 2. **Validation**: Both `doUpload()` and `createEmptyUpload()` reject the upload with an error if E2EE is enabled but the passphrase is empty (prevents unencrypted files from being marked as encrypted). `UploadSidebar` also shows a red warning ring and "Passphrase cannot be empty" message on the input field.
-3. `UploadView.doUpload()` encrypts each file via `encryptFile()` before building the upload params
-4. `params.e2ee = 'age'` sent to server → server stores the E2EE scheme on the upload model
-5. Passphrase passed via `setPendingFiles(id, files, basicAuth, passphrase)` to the pending store
-6. Navigation to DownloadView — passphrase is **not** in the URL
+3. `params.e2ee = 'age'` sent to server → server stores the E2EE scheme on the upload model
+4. Passphrase passed via `setPendingFiles(id, files, basicAuth, passphrase)` to the pending store, also for an empty upload
+5. Navigation to DownloadView — passphrase is **not** in the URL
+6. `DownloadView.uploadFileEntry()` encrypts each file via `encryptFile()` just before sending it. Every file goes through it, including the ones added to an existing upload
 
 ### Download Flow (E2EE)
 
 1. `DownloadView.onMounted()` reads passphrase from `pendingUploadStore` (same-session) or URL fragment `#key=` (shared link)
 2. If E2EE is set on the upload but no passphrase is available → a non-dismissable passphrase modal appears (no Cancel button, overlay click blocked). The modal can only be closed by entering a valid passphrase and clicking Decrypt.
 3. Passphrase is stripped from the URL after extraction (security measure)
-4. `decryptAndDownload()` fetches the encrypted file and decrypts in-browser via `fetchAndDecrypt()`
+4. `decryptAndDownload()` fetches the encrypted file and decrypts in-browser via `fetchFile()` and `decryptStream()`
 5. For E2EE files, `FileRow` emits `decrypt-download` instead of using a direct download link
 
 ### Server Behavior for E2EE Uploads

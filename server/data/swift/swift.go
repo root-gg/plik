@@ -117,13 +117,18 @@ func (b *Backend) auth() (err error) {
 	if err != nil {
 		return fmt.Errorf("unable to authenticate : %s", err)
 	}
-	b.connection = connection
-
-	// Create container
-	err = b.connection.ContainerCreate(b.config.Container, nil)
-	if err != nil {
-		return err
+	// Create the container only if it does not exist. Some providers give each user a
+	// single existing container and refuse any attempt to create one.
+	_, _, err = connection.Container(b.config.Container)
+	if err == swift.ContainerNotFound {
+		err = connection.ContainerCreate(b.config.Container, nil)
 	}
+	if err != nil {
+		return fmt.Errorf("unable to access swift container %s : %w", b.config.Container, err)
+	}
+
+	// Keep the connection only once the container is known to be usable
+	b.connection = connection
 
 	return nil
 }
