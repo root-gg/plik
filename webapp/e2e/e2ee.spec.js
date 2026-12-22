@@ -1,10 +1,10 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect, uploadTestFile } from './fixtures.js'
 
 /**
- * Helper: enable E2EE toggle, upload a text file, return { url, passphrase, uploadId }.
- * Must be called on the upload page.
+ * Helper: open the upload page, enable E2EE and return the generated passphrase.
  */
-async function uploadE2EEFile(page, filename = 'secret.txt', content = 'top secret content') {
+async function enableE2EE(page) {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
@@ -20,6 +20,15 @@ async function uploadE2EEFile(page, filename = 'secret.txt', content = 'top secr
     // Capture the passphrase
     const passphrase = await passphraseInput.inputValue()
     expect(passphrase.length).toBeGreaterThan(0)
+
+    return passphrase
+}
+
+/**
+ * Helper: upload a text file with E2EE enabled, return { url, passphrase, uploadId }.
+ */
+async function uploadE2EEFile(page, filename = 'secret.txt', content = 'top secret content') {
+    const passphrase = await enableE2EE(page)
 
     // Add the file
     const input = page.locator('input[type="file"]')
@@ -59,28 +68,27 @@ test.describe('E2EE', () => {
         await expect(ageLink).toHaveText('Age')
     })
 
-    test('encrypted file content starts with age header', async ({ page }) => {
-        // Listen for the file upload request to check body content
-        let uploadedText = null
-        page.on('request', async (request) => {
-            if (request.url().includes('/file/') && request.method() === 'POST') {
-                const body = request.postDataBuffer()
-                if (body) {
-                    uploadedText = body.toString('utf-8')
-                }
-            }
-        })
+    test('server only stores encrypted files, including the ones added later', async ({ page }) => {
+        const { uploadId } = await uploadE2EEFile(page, 'first.txt', 'plain content')
 
-        await uploadE2EEFile(page)
+        async function checkEncrypted(name) {
+            const row = page.locator('.file-row', { hasText: name })
+            const download = page.waitForEvent('download')
+            await row.getByRole('button', { name: /Decrypt/i }).click()
+            expect(await readFile(await (await download).path(), 'utf-8')).toBe('plain content')
 
-        // If postDataBuffer didn't work (XHR binary), at least verify upload succeeded
-        // and the badge shows encrypted
-        if (uploadedText) {
-            expect(uploadedText).toContain('age-encryption.org')
-        } else {
-            // Fallback: encrypted badge proves encryption happened
-            await expect(page.getByText('Encrypted').first()).toBeVisible()
+            const { files } = await (await page.request.get(`/upload/${uploadId}`)).json()
+            const { id } = files.find(f => f.fileName === name)
+            const stored = await (await page.request.get(`/file/${uploadId}/${id}/${name}`)).text()
+            expect(stored).toContain('age-encryption.org/v1')
+            expect(stored).not.toContain('plain content')
         }
+
+        await checkEncrypted('first.txt')
+
+        await page.locator('input[type="file"]').setInputFiles({ name: 'later.txt', mimeType: 'text/plain', buffer: Buffer.from('plain content') })
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await checkEncrypted('later.txt')
     })
 
     test('decrypt download returns original content', async ({ page }) => {
@@ -117,6 +125,14 @@ test.describe('E2EE', () => {
         await expect(sidebarPassphrase).toContainText(passphrase)
 
         // Passphrase modal should NOT be visible (passphrase was carried from upload)
+        await expect(page.getByText('Enter Passphrase')).not.toBeVisible()
+    })
+
+    test('passphrase carried to an empty upload', async ({ page }) => {
+        const passphrase = await enableE2EE(page)
+        await page.getByRole('button', { name: 'Create empty upload' }).click()
+
+        await expect(page.locator('aside .font-mono').first()).toContainText(passphrase)
         await expect(page.getByText('Enter Passphrase')).not.toBeVisible()
     })
 
