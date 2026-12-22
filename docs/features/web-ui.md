@@ -13,7 +13,7 @@ Plik serves a web interface on the same port as the API by default.
 
 Each file shows its number of downloads and last download date to the owner of the upload and to server admins, on the download page and in the upload lists. The lists can be sorted by downloads.
 
-Your own downloads are not counted, except when Plik can't recognize you: on an anonymous upload, or when files are served from a separate `DownloadDomain`.
+Viewing a file on the download page is not counted.
 
 See [Download Counters](../reference/api#download-counters) for what counts as a download.
 
@@ -188,7 +188,7 @@ Client-side end-to-end encryption using [age](https://age-encryption.org/). File
 
 ## Internationalization
 
-The web UI supports 10 built-in languages with automatic browser detection, a language picker, and persistent user preferences.
+The web UI is translated into many languages, with automatic browser detection, a language picker, and persistent user preferences.
 
 → [Internationalization](./internationalization)
 

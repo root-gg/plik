@@ -364,13 +364,18 @@ export function getFileURL(uploadId, fileId, fileName, stream = false) {
     return `${downloadBase()}/${mode}/${uploadId}/${fileId}/${encodeURIComponent(fileName)}`
 }
 
+/** URL of a file shown on the download page, the server does not count it as a download. */
+export function getPreviewURL(upload, file) {
+    return `${getFileURL(upload.id, file.id, file.fileName, upload.stream)}?preview=1`
+}
+
 /**
- * Fetch the content of a file, throws if the server returns an error.
- * Sending the upload token tells the server not to count the downloads of the upload admins.
+ * Fetch the content of a file from its URL, throws if the server returns an error.
+ * Sending the upload token lets the upload admins read a file protected by a password.
  */
-export async function fetchFile(upload, file) {
+export async function fetchFile(upload, url) {
     const headers = upload.uploadToken ? { 'X-UploadToken': upload.uploadToken } : {}
-    const resp = await fetch(getFileURL(upload.id, file.id, file.fileName, upload.stream), { headers })
+    const resp = await fetch(url, { headers })
     if (!resp.ok) {
         const text = await resp.text().catch(() => '')
         throw new Error(text || `Failed to load file (HTTP ${resp.status})`)

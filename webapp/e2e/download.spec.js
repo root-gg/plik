@@ -67,18 +67,22 @@ test.describe('Download view', () => {
         await expect(page.locator('.prose strong')).toHaveText('test comment')
     })
 
-    test('download count is shown to the owner only and ignores their own preview', async ({ authenticatedPage: page, browser }) => {
+    test('download count is shown to the owner only and ignores previews', async ({ authenticatedPage: page, browser }) => {
         const url = await uploadTestFile(page, 'counted.txt', 'counted content')
         await expect(page.getByTitle('Downloads', { exact: true })).toHaveText('0')
 
-        // Opening the page of a single text file downloads it to show its preview
+        // The page of a single text file shows its preview
         const recipient = await (await browser.newContext()).newPage()
         await recipient.goto(url)
         await expect(recipient.getByText('counted content')).toBeVisible()
         await expect(recipient.getByTitle(/^(Downloads$|Last download:)/)).toHaveCount(0)
-
         await page.reload()
-        await expect(page.getByText('counted content')).toBeVisible()
+        await expect(page.getByTitle('Downloads', { exact: true })).toHaveText('0')
+
+        const download = recipient.waitForEvent('download')
+        await recipient.getByRole('link', { name: 'Download', exact: true }).click()
+        await download
+        await page.reload()
         await expect(page.getByTitle(/^Last download:/)).toHaveText('1')
     })
 })
