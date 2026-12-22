@@ -419,6 +419,7 @@
     },
     "languagePicker": {
         "switchLanguage": "Cambiar idioma",
+        "ar": "العربية",
         "de": "Deutsch",
         "en": "English",
         "es": "Español",
