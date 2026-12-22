@@ -112,6 +112,16 @@
         "login": "ログインID",
         "password": "パスワード"
     },
+    "dailyStats": {
+        "files": "アップロードファイル数",
+        "totalSize": "アップロードデータ量",
+        "downloads": "ダウンロード数",
+        "lastDays": "過去 {days}日間"
+    },
+    "downloadCount": {
+        "downloads": "ダウンロード数",
+        "lastDownload": "最終ダウンロード日時："
+    },
     "fileRow": {
         "uploaded": "アップロード完了",
         "uploadFailed": "アップロードに失敗しました",
@@ -259,6 +269,7 @@
         "sort": "並び替え：",
         "date": "日付",
         "size": "サイズ",
+        "downloads": "ダウンロード数",
         "order": "順序：",
         "desc": "降順",
         "asc": "昇順",
@@ -360,6 +371,7 @@
         "files": "ファイル",
         "totalSize": "合計サイズ",
         "anonymousSize": "匿名アップロードの容量",
+        "mostDownloaded": "ダウンロード数の多いアップロード",
         "searchUsersPlaceholder": "ログインID、名前、メールアドレスでユーザーを検索…",
         "sort": "並び替え：",
         "date": "日付",
