@@ -90,7 +90,7 @@ func TestBackend_GetUploads(t *testing.T) {
 	defer shutdownTestMetadataBackend(b)
 
 	for i := 1; i <= 100; i++ {
-		upload := &common.Upload{Comments: fmt.Sprintf("%d", i)}
+		upload := &common.Upload{Comments: fmt.Sprintf("%d", i), CreatedAt: time.Unix(int64(i), 0)}
 		upload.NewFile()
 		createUpload(t, b, upload)
 	}
@@ -214,7 +214,7 @@ func TestBackend_GetUploadsAsc(t *testing.T) {
 	defer shutdownTestMetadataBackend(b)
 
 	for i := 1; i <= 100; i++ {
-		upload := &common.Upload{Comments: fmt.Sprintf("%d", i)}
+		upload := &common.Upload{Comments: fmt.Sprintf("%d", i), CreatedAt: time.Unix(int64(i), 0)}
 		f := upload.NewFile()
 		f.Size = int64(i)
 		f.Status = common.FileUploaded
