@@ -55,18 +55,22 @@ func TestSourceIP(t *testing.T) {
 }
 
 func TestSourceIPFromHeader(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().SourceIPHeader = "IP"
+	for _, header := range [][]string{
+		{"1.1.1.1"},
+		{"2.2.2.2, 1.1.1.1"},
+		{"2.2.2.2", "1.1.1.1"},
+	} {
+		ctx := newTestingContext(common.NewConfiguration())
+		ctx.GetConfig().SourceIPHeader = "X-FORWARDED-FOR"
 
-	req, err := http.NewRequest("GET", "url", &bytes.Buffer{})
-	require.NoError(t, err, "unable to create new request")
-	req.Header.Set("IP", "1.1.1.1")
+		req, err := http.NewRequest("GET", "url", &bytes.Buffer{})
+		require.NoError(t, err, "unable to create new request")
+		req.Header["X-Forwarded-For"] = header
 
-	rr := ctx.NewRecorder(req)
-	SourceIP(ctx, common.DummyHandler).ServeHTTP(rr, req)
+		rr := ctx.NewRecorder(req)
+		SourceIP(ctx, common.DummyHandler).ServeHTTP(rr, req)
 
-	require.Equal(t, http.StatusOK, rr.Code, "invalid handler response status code")
-
-	ip := ctx.GetSourceIP()
-	require.Equal(t, "1.1.1.1", ip.String(), "invalid source ip from context")
+		require.Equal(t, http.StatusOK, rr.Code, "invalid handler response status code for %q", header)
+		require.Equal(t, "1.1.1.1", ctx.GetSourceIP().String(), "invalid source ip for %q", header)
+	}
 }

@@ -16,9 +16,10 @@ func SourceIP(ctx *context.Context, next http.Handler) http.Handler {
 		config := ctx.GetConfig()
 
 		var sourceIPstr string
-		if config.SourceIPHeader != "" && req.Header.Get(config.SourceIPHeader) != "" {
-			// Get source ip from header if behind reverse proxy.
-			sourceIPstr = req.Header.Get(config.SourceIPHeader)
+		if header := strings.Join(req.Header.Values(config.SourceIPHeader), ","); header != "" {
+			// Behind a reverse proxy, use the last address of the header: the one added by the proxy.
+			// The client can forge the others.
+			sourceIPstr = strings.TrimSpace(header[strings.LastIndex(header, ",")+1:])
 		} else {
 			var err error
 			sourceIPstr, _, err = net.SplitHostPort(req.RemoteAddr)
