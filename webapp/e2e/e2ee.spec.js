@@ -277,12 +277,12 @@ test.describe('E2EE', () => {
     test('view button hidden for E2EE files (server overrides mimeType to binary)', async ({ page }) => {
         await uploadE2EEFile(page, 'viewable.txt', 'Decrypted text viewer content check')
 
+        // Once uploaded, the Decrypt button should be available
+        await expect(page.getByRole('button', { name: /Decrypt/i }).first()).toBeVisible()
+
         // The server overrides the mimeType to binary for E2EE uploads,
         // so the View button and text viewer panel should NOT appear.
-        await expect(page.getByRole('button', { name: 'View' })).not.toBeVisible()
+        await expect(page.getByRole('button', { name: 'View', exact: true })).not.toBeVisible()
         await expect(page.locator('#file-viewer-panel')).not.toBeVisible()
-
-        // Instead, the Decrypt button should be available
-        await expect(page.getByRole('button', { name: /Decrypt/i }).first()).toBeVisible()
     })
 })
