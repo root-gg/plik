@@ -1,5 +1,6 @@
 <template>
-  <component :is="viewComponent" v-bind="viewProps" />
+  <!-- The key gives each upload its own view: nothing is kept from the previous one -->
+  <component :is="viewComponent" :key="uploadId" v-bind="viewProps" />
 </template>
 
 <script setup>
