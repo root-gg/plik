@@ -2,12 +2,18 @@ package main
 
 import (
 	"bytes"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/docopt/docopt-go"
+	"github.com/mitchellh/go-homedir"
 	"github.com/stretchr/testify/require"
 )
 
@@ -1755,4 +1761,38 @@ Token = ""
 	_, err = LoadConfigFromFile(path, "us,east")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "not found")
+}
+
+// The first run must check the certificate of the server, unless --insecure is set
+func TestLoadConfig_FirstRunCertificate(t *testing.T) {
+	server := httptest.NewTLSServer(http.NotFoundHandler())
+	defer server.Close()
+	server.Config.ErrorLog = log.New(io.Discard, "", 0)
+
+	homedir.DisableCache = true
+	defer func() { homedir.DisableCache = false }()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PLIKRC", "")
+
+	firstRun := func(opts docopt.Opts) (*CliConfig, error) {
+		r, w, err := os.Pipe()
+		require.NoError(t, err)
+		defer func(stdin *os.File) { os.Stdin = stdin }(os.Stdin)
+		os.Stdin = r
+
+		_, err = fmt.Fprintf(w, "%s\nn\n", server.URL) // Server URL, then no auto update
+		require.NoError(t, err)
+		require.NoError(t, w.Close())
+		return LoadConfig(opts)
+	}
+
+	opts := makeOpts()
+	_, err := firstRun(opts)
+	require.ErrorContains(t, err, "failed to verify certificate")
+	require.ErrorContains(t, err, "Use --insecure if you trust this server anyway")
+
+	opts["--insecure"] = true
+	config, err := firstRun(opts)
+	require.NoError(t, err)
+	require.Equal(t, server.URL, config.URL)
 }

@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -683,9 +685,14 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 
 	// Try to HEAD the site to see if we have a redirection
 	client := plik.NewClient(config.URL)
-	client.Insecure()
+	if opts["--insecure"].(bool) {
+		client.Insecure()
+	}
 	resp, err := client.HTTPClient.Head(config.URL)
 	if err != nil {
+		if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
+			return nil, fmt.Errorf("%w\nUse --insecure if you trust this server anyway", err)
+		}
 		return nil, err
 	}
 
@@ -726,9 +733,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 					return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
 				}
 				if ok {
-					loginClient := plik.NewClient(config.URL)
-					loginClient.Insecure()
-					err = login(config, loginClient)
+					err = login(config, client)
 					if err != nil {
 						fmt.Printf("Login failed: %s\n", err)
 						fmt.Printf("You can provide a token manually instead.\n")
@@ -755,9 +760,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 					return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
 				}
 				if ok {
-					loginClient := plik.NewClient(config.URL)
-					loginClient.Insecure()
-					err = login(config, loginClient)
+					err = login(config, client)
 					if err != nil {
 						fmt.Printf("Login failed: %s\n", err)
 					}
