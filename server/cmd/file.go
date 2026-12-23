@@ -76,6 +76,20 @@ func init() {
 	deleteFileCmd.Flags().BoolVar(&fileParams.all, "all", false, "delete ALL uploads (requires confirmation)")
 }
 
+// getUpload returns an upload from its ID or its short ID, and exits if there is none
+func getUpload(uploadID string) *common.Upload {
+	upload, err := metadataBackend.GetUpload(uploadID)
+	if err != nil {
+		fmt.Printf("Unable to get upload : %s\n", err)
+		os.Exit(1)
+	}
+	if upload == nil {
+		fmt.Printf("Upload %s not found\n", uploadID)
+		os.Exit(1)
+	}
+	return upload
+}
+
 func listFiles(cmd *cobra.Command, args []string) {
 	initializeMetadataBackend()
 
@@ -106,7 +120,7 @@ func listFiles(cmd *cobra.Command, args []string) {
 	}
 
 	if fileParams.uploadID != "" {
-		err := metadataBackend.ForEachUploadFiles(fileParams.uploadID, display)
+		err := metadataBackend.ForEachUploadFiles(getUpload(fileParams.uploadID).ID, display)
 		if err != nil {
 			fmt.Printf("Unable to get upload files : %s\n", err)
 			os.Exit(1)
@@ -141,8 +155,9 @@ func showFile(cmd *cobra.Command, args []string) {
 	}
 
 	utils.Dump(file)
-	fmt.Printf("Upload URL : %s/#/?id=%s\n", config.GetServerURL(), file.UploadID)
-	fmt.Printf("File URL   : %s\n", config.GetFileURL(&common.Upload{ID: file.UploadID}, file))
+	upload := getUpload(file.UploadID)
+	fmt.Printf("Upload URL : %s%s\n", config.GetServerURL(), upload.GetPath())
+	fmt.Printf("File URL   : %s\n", config.GetFileURL(upload, file))
 }
 
 func deleteFiles(cmd *cobra.Command, args []string) {
@@ -200,6 +215,7 @@ func deleteFiles(cmd *cobra.Command, args []string) {
 
 		fmt.Printf("File %s has been removed\n", fileParams.fileID)
 	} else if fileParams.uploadID != "" {
+		upload := getUpload(fileParams.uploadID)
 
 		// Ask confirmation
 		fmt.Printf("Do you really want to remove this upload %s ? [y/N]\n", fileParams.uploadID)
@@ -212,7 +228,7 @@ func deleteFiles(cmd *cobra.Command, args []string) {
 			os.Exit(0)
 		}
 
-		err = metadataBackend.RemoveUpload(fileParams.uploadID)
+		err = metadataBackend.RemoveUpload(upload.ID)
 		if err != nil {
 			fmt.Printf("Unable to remove upload %s : %s\n", fileParams.uploadID, err)
 			os.Exit(1)
