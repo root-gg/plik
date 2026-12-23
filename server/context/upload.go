@@ -176,7 +176,7 @@ func (ctx *Context) setParams(upload *common.Upload, params *common.Upload) (err
 	if params.ShortLink && config.FeatureShortLink == common.FeatureDisabled {
 		return fmt.Errorf("short links are disabled")
 	} else if params.ShortLink || config.FeatureShortLink == common.FeatureForced {
-		upload.ShortID = new(common.GenerateShortID())
+		upload.ShortID = new(common.GenerateShortID(config.ShortLinkLength))
 	}
 
 	if config.FeatureComments == common.FeatureDisabled {

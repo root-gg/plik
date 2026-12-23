@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- New `plikd.FeatureShortLink` value to configure short links (default: `enabled`)
+- New `plikd.FeatureShortLink` and `plikd.ShortLinkLength` values to configure short links (default: `enabled`, 8 characters)
 
 ## [1.4.5]
 

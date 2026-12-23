@@ -89,6 +89,7 @@ type Configuration struct {
 	FeatureText           string `json:"feature_text"`
 	FeatureE2EE           string `json:"feature_e2ee"`
 	FeatureShortLink      string `json:"feature_short_link"`
+	ShortLinkLength       int    `json:"-"`
 
 	// Deprecated Feature Flags
 	Authentication      bool `json:"authentication"`      // Deprecated: >1.3.6
@@ -154,6 +155,7 @@ func NewConfiguration() (config *Configuration) {
 	config.MaxFileSize = 10000000000 // 10GB
 	config.MaxUserSize = -1          // Default max size per user (-1 for unlimited)
 	config.MaxFilePerUpload = 1000
+	config.ShortLinkLength = 8
 
 	config.DefaultTTL = 2592000 // 30 days
 	config.MaxTTL = 2592000     // 30 days
@@ -548,7 +550,7 @@ func (config *Configuration) GetFileURL(upload *Upload, file *File) string {
 	if upload.Stream {
 		prefix = fmt.Sprintf("/stream/%s/%s/", upload.ID, file.ID)
 	} else if upload.ShortID != nil {
-		prefix = fmt.Sprintf("/s/%s/", *upload.ShortID)
+		prefix = fmt.Sprintf("/%s/", *upload.ShortID)
 	} else {
 		prefix = fmt.Sprintf("/file/%s/%s/", upload.ID, file.ID)
 	}
@@ -647,6 +649,7 @@ func (config *Configuration) String() string {
 	str += fmt.Sprintf("Upload extend TTL : %s\n", config.FeatureExtendTTL)
 	str += fmt.Sprintf("E2E encryption : %s\n", config.FeatureE2EE)
 	str += fmt.Sprintf("Upload short link : %s\n", config.FeatureShortLink)
+	str += fmt.Sprintf("Short link length : %d\n", config.ShortLinkLength)
 	str += fmt.Sprintf("Delete account : %s\n", config.FeatureDeleteAccount)
 	str += fmt.Sprintf("Archive compression : %t\n", config.EnableArchiveCompression)
 

@@ -132,7 +132,7 @@ func TestCLI_ShortLink(t *testing.T) {
 		"--short-link": true,
 	})
 
-	link := testServerURL + "/s/[0-9a-z]{8}"
+	link := testServerURL + "/[0-9a-z]{4}-[0-9a-z]{4}"
 	require.Regexp(t, link+"\n", result.Stdout, "missing short link of the upload")
 	require.Regexp(t, link+"/FILE1", result.Stdout, "missing short link of the file")
 	require.NotContains(t, result.Stdout, "/file/", "unexpected long link")

@@ -777,7 +777,7 @@ func TestGetFileURL_StreamMode(t *testing.T) {
 	config.Path = "/sub"
 	err := config.Initialize()
 	require.NoError(t, err)
-	got := config.GetFileURL(&Upload{ID: "upload1", ShortID: new("k7m2x9qr"), Stream: true}, &File{ID: "file1", Name: "test.txt"})
+	got := config.GetFileURL(&Upload{ID: "upload1", ShortID: new("k7m2-x9qr"), Stream: true}, &File{ID: "file1", Name: "test.txt"})
 	require.Equal(t, "https://dl.plik.root.gg/sub/stream/upload1/file1/test.txt", got, "a streamed file should keep its long link")
 }
 

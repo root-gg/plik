@@ -354,14 +354,14 @@ function downloadBase() {
 
 /** URL of the upload page, a short link if the upload has one. */
 export function getShareURL(upload) {
-    return upload.shortId ? `${base}/s/${upload.shortId}` : getUploadUrl(upload)
+    return upload.shortId ? `${base}/${upload.shortId}` : getUploadUrl(upload)
 }
 
 /** URL of a file, a short link if the upload has one (a streamed file keeps its long link). */
 export function getFileURL(upload, file) {
     let path = `file/${upload.id}/${file.id}`
     if (upload.stream) path = `stream/${upload.id}/${file.id}`
-    else if (upload.shortId) path = `s/${upload.shortId}`
+    else if (upload.shortId) path = upload.shortId
     return `${downloadBase()}/${path}/${encodeURIComponent(file.fileName)}`
 }
 

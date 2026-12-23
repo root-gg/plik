@@ -120,7 +120,7 @@ make vuln                   # govulncheck (report only)
 - **Feature flags**: Four states — `disabled`, `enabled` (opt-in), `default` (opt-out), `forced`. Some flags use only a binary subset: e.g. `FeatureClients`, `FeatureApiTokens` (`disabled`/`enabled` only). `FeatureApiTokens=disabled` + `FeatureAuthentication=forced` auto-disables `FeatureClients`.
 - **Special values**: `0` = use server default, `-1` = unlimited (for file size, TTL, etc.)
 - **Error handling**: Handlers return HTTP errors; middleware chain panics on missing required context values
-- **ID generation**: Random hex strings (16 chars for files, 16 chars for uploads); short IDs are 8 random characters (`GenerateShortID`); CLI tokens use prefixed opaque format (`plik_` + 30 Base62 + 6 CRC32, 41 chars total)
+- **ID generation**: Random hex strings (16 chars for files, 16 chars for uploads); short IDs are 8 or 12 characters in groups of 4, like `k7m2-x9qr` (`GenerateShortID`); CLI tokens use prefixed opaque format (`plik_` + 30 Base62 + 6 CRC32, 41 chars total)
 - **Backend interface**: `data.Backend` is the storage abstraction; implementations are swappable via config
 - **Archive compression**: Enabled by default (`EnableArchiveCompression = true`). Can be disabled to `zip.Store` (no compression) on public instances to prevent CPU exhaustion DoS.
 - **Default admin provisioning**: `DefaultAdminLogin` / `DefaultAdminPassword` config options (+ `PLIKD_DEFAULT_ADMIN_LOGIN` / `PLIKD_DEFAULT_ADMIN_PASSWORD` env vars) create a local admin user on first startup via `ensureDefaultAdmin()`. Idempotent — skipped if the user already exists. Intended for bootstrap only; remove from config once a real admin account exists.

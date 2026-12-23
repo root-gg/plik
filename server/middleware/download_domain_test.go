@@ -63,7 +63,7 @@ func TestRestrictDownloadDomain_FileEndpoint(t *testing.T) {
 		"/file/abc123/def456/test.txt",
 		"/stream/abc123/def456/test.txt",
 		"/archive/abc123/test.zip",
-		"/s/abc123/test.txt",
+		"/k7m2-x9qr/test.txt",
 	} {
 		*called = false
 		req := httptest.NewRequest("GET", path, nil)
@@ -102,7 +102,7 @@ func TestRestrictDownloadDomain_RedirectWithPlikDomain(t *testing.T) {
 	handler, called := newTestHandler()
 	middleware := RestrictDownloadDomain(config)(handler)
 
-	for _, path := range []string{"/config", "/s/abc123"} {
+	for _, path := range []string{"/config", "/k7m2-x9qr"} {
 		req := httptest.NewRequest("GET", path, nil)
 		req.Host = "dl.plik.root.gg"
 		rr := httptest.NewRecorder()

@@ -251,6 +251,8 @@ plikd:
   FeatureText: "enabled"
   # -- Enable short links, easier to copy but also easier to guess (`forced` = every upload gets one)
   FeatureShortLink: "enabled"
+  # -- Characters in a short link: 8, or 12 which is much harder to guess
+  ShortLinkLength: 8
 
   # -- Google OAuth2 client ID
   GoogleApiClientID: ""

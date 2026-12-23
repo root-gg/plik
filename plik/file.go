@@ -238,7 +238,7 @@ func (file *File) GetURL() (URL *url.URL, err error) {
 
 	fileURL := fmt.Sprintf("%s/%s/%s/%s/%s", domain, mode, uploadMetadata.ID, fileMetadata.ID, url.PathEscape(fileMetadata.Name))
 	if uploadMetadata.ShortID != nil && !uploadMetadata.Stream {
-		fileURL = fmt.Sprintf("%s/s/%s/%s", domain, *uploadMetadata.ShortID, url.PathEscape(fileMetadata.Name))
+		fileURL = fmt.Sprintf("%s/%s/%s", domain, *uploadMetadata.ShortID, url.PathEscape(fileMetadata.Name))
 	}
 
 	// Parse to get a nice escaped url

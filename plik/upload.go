@@ -346,7 +346,7 @@ func (upload *Upload) GetURL() (u *url.URL, err error) {
 
 	uploadURL := fmt.Sprintf("%s/#/?id=%s", upload.client.URL, uploadMetadata.ID)
 	if uploadMetadata.ShortID != nil {
-		uploadURL = fmt.Sprintf("%s/s/%s", upload.client.URL, *uploadMetadata.ShortID)
+		uploadURL = fmt.Sprintf("%s/%s", upload.client.URL, *uploadMetadata.ShortID)
 	}
 
 	// Parse to get a nice escaped url

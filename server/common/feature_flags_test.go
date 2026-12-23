@@ -468,4 +468,8 @@ func Test_initializeFeatureFlags(t *testing.T) {
 	config = NewConfiguration()
 	config.FeatureOneShot = "invalid"
 	RequireError(t, config.initializeFeatureFlags(), "Invalid feature flag value")
+
+	config = NewConfiguration()
+	config.ShortLinkLength = 10
+	RequireError(t, config.initializeFeatureFlags(), "Invalid value for ShortLinkLength")
 }

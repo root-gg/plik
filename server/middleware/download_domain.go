@@ -3,6 +3,7 @@ package middleware
 import (
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/root-gg/plik/server/common"
@@ -67,11 +68,12 @@ func RestrictDownloadDomain(config *common.Configuration) func(http.Handler) htt
 	}
 }
 
+var shortLinkOfFile = regexp.MustCompile("^/" + common.ShortIDPattern + "/")
+
 // isFileEndpoint returns true if the path is a file, stream, or archive endpoint, or the short link of a file.
 func isFileEndpoint(path string) bool {
 	return strings.HasPrefix(path, "/file/") ||
 		strings.HasPrefix(path, "/stream/") ||
 		strings.HasPrefix(path, "/archive/") ||
-		// /s/{shortID}/{filename} is a file but /s/{shortID} is a page
-		strings.HasPrefix(path, "/s/") && strings.Count(path, "/") > 2
+		shortLinkOfFile.MatchString(path)
 }

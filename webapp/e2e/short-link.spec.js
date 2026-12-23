@@ -6,12 +6,12 @@ test('upload with a short link shares short links', async ({ page, withConfig })
     await uploadTestFile(page, 'short.txt', 'short content')
 
     // Share box
-    const shareLink = page.getByText(/\/s\/[0-9a-z]{8}$/)
+    const shareLink = page.getByText(/\/[0-9a-z]{4}-[0-9a-z]{4}$/)
     await expect(shareLink).toBeVisible()
 
     // File link
     const fileLink = page.getByRole('link', { name: 'short.txt' }).first()
-    await expect(fileLink).toHaveAttribute('href', /\/s\/[0-9a-z]{8}\/short\.txt/)
+    await expect(fileLink).toHaveAttribute('href', /\/[0-9a-z]{4}-[0-9a-z]{4}\/short\.txt/)
     const file = await page.request.get(await fileLink.getAttribute('href'))
     expect(await file.text()).toBe('short content')
 

@@ -154,7 +154,7 @@ const canAddFiles = computed(() => props.upload.admin && !props.upload.stream)
       </div>
 
       <div class="flex items-center gap-2 p-2 rounded bg-surface-800/50 border border-surface-700 min-w-0 overflow-hidden">
-        <span class="text-xs text-surface-300 truncate flex-1">{{ shareUrl }}</span>
+        <span class="text-xs text-surface-300 wrap-anywhere flex-1">{{ shareUrl }}</span>
         <CopyButton :text="shareUrl" size="sm" />
       </div>
       <button v-if="canNativeShare"

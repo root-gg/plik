@@ -327,5 +327,9 @@ func (config *Configuration) initializeFeatureShortLink() error {
 		return fmt.Errorf("Invalid value for FeatureShortLink : %s", err)
 	}
 
+	if config.ShortLinkLength != 8 && config.ShortLinkLength != 12 {
+		return fmt.Errorf("Invalid value for ShortLinkLength : %d. Expecting : 8|12", config.ShortLinkLength)
+	}
+
 	return nil
 }

@@ -41,15 +41,15 @@ func TestShortLink(t *testing.T) {
 
 	require.NotNil(t, upload.Metadata().ShortID, "missing short ID")
 	shortID := *upload.Metadata().ShortID
-	require.Regexp(t, "^[0-9a-hjkmnp-tv-z]{8}$", shortID, "invalid short ID")
+	require.Regexp(t, "^[0-9a-hjkmnp-tv-z]{4}-[0-9a-hjkmnp-tv-z]{4}$", shortID, "invalid short ID")
 
 	uploadURL, err := upload.GetURL()
 	require.NoError(t, err, "unable to get upload URL")
-	require.Equal(t, pc.URL+"/s/"+shortID, uploadURL.String(), "invalid upload URL")
+	require.Equal(t, pc.URL+"/"+shortID, uploadURL.String(), "invalid upload URL")
 
 	fileURL, err := file.GetURL()
 	require.NoError(t, err, "unable to get file URL")
-	require.Equal(t, pc.URL+"/s/"+shortID+"/my%20file.txt", fileURL.String(), "invalid file URL")
+	require.Equal(t, pc.URL+"/"+shortID+"/my%20file.txt", fileURL.String(), "invalid file URL")
 
 	status, _, location := getWithoutRedirect(t, uploadURL.String())
 	require.Equal(t, http.StatusFound, status, "invalid response status code")
@@ -57,12 +57,12 @@ func TestShortLink(t *testing.T) {
 
 	// Letter case doesn't matter
 	for _, id := range []string{shortID, strings.ToUpper(shortID)} {
-		status, body, _ := getWithoutRedirect(t, pc.URL+"/s/"+id+"/my%20file.txt")
+		status, body, _ := getWithoutRedirect(t, pc.URL+"/"+id+"/my%20file.txt")
 		require.Equal(t, http.StatusOK, status, "invalid response status code")
 		require.Equal(t, "data", body, "invalid file content")
 	}
 
-	status, body, _ := getWithoutRedirect(t, pc.URL+"/s/"+shortID+"/other.txt")
+	status, body, _ := getWithoutRedirect(t, pc.URL+"/"+shortID+"/other.txt")
 	require.Equal(t, http.StatusNotFound, status, "invalid response status code")
 	require.Equal(t, "file other.txt not found\n", body, "invalid error")
 
@@ -70,6 +70,30 @@ func TestShortLink(t *testing.T) {
 	upload, err = pc.GetUpload(upload.ID())
 	require.NoError(t, err, "unable to get upload")
 	require.True(t, upload.ShortLink, "missing short link")
+}
+
+func TestShortLinkLength(t *testing.T) {
+	ps, pc := newPlikServerAndClient()
+	defer shutdown(ps)
+
+	ps.GetConfig().ShortLinkLength = 12
+
+	err := startWithClient(ps, pc)
+	require.NoError(t, err, "unable to start plik server")
+
+	upload := pc.NewUpload()
+	upload.ShortLink = true
+	file := upload.AddFileFromReader("filename", bytes.NewBufferString("data"))
+	err = upload.Upload()
+	require.NoError(t, err, "unable to upload file")
+
+	fileURL, err := file.GetURL()
+	require.NoError(t, err, "unable to get file URL")
+	require.Regexp(t, "/[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}/filename$", fileURL.String(), "invalid file URL")
+
+	status, body, _ := getWithoutRedirect(t, fileURL.String())
+	require.Equal(t, http.StatusOK, status, "invalid response status code")
+	require.Equal(t, "data", body, "invalid file content")
 }
 
 func TestShortLinkStream(t *testing.T) {
@@ -88,7 +112,7 @@ func TestShortLinkStream(t *testing.T) {
 
 	uploadURL, err := upload.GetURL()
 	require.NoError(t, err, "unable to get upload URL")
-	require.Contains(t, uploadURL.String(), "/s/", "invalid upload URL")
+	require.Equal(t, pc.URL+"/"+*upload.Metadata().ShortID, uploadURL.String(), "invalid upload URL")
 
 	fileURL, err := file.GetURL()
 	require.NoError(t, err, "unable to get file URL")
@@ -106,13 +130,13 @@ func TestShortLinkUnknown(t *testing.T) {
 	require.NoError(t, err, "unable to upload file")
 	require.Nil(t, upload.Metadata().ShortID, "unexpected short ID")
 
-	status, _, _ := getWithoutRedirect(t, pc.URL+"/s/00000000/filename")
+	status, _, _ := getWithoutRedirect(t, pc.URL+"/0000-0000/filename")
 	require.Equal(t, http.StatusNotFound, status, "invalid response status code")
 
 	// The page displays the error
-	status, _, location := getWithoutRedirect(t, pc.URL+"/s/00000000")
+	status, _, location := getWithoutRedirect(t, pc.URL+"/0000-0000")
 	require.Equal(t, http.StatusFound, status, "invalid response status code")
-	require.Equal(t, "/#/?id=00000000", location, "invalid redirect")
+	require.Equal(t, "/#/?id=0000-0000", location, "invalid redirect")
 }
 
 func TestShortLinkPassword(t *testing.T) {
@@ -183,7 +207,7 @@ func TestShortLinkForcedQuickUpload(t *testing.T) {
 	defer func() { _ = resp.Body.Close() }()
 	link, err := io.ReadAll(resp.Body)
 	require.NoError(t, err, "unable to read response body")
-	require.Regexp(t, "/s/[0-9a-z]{8}/filename\n$", string(link), "invalid link")
+	require.Regexp(t, "/[0-9a-z]{4}-[0-9a-z]{4}/filename\n$", string(link), "invalid link")
 
 	status, body, _ := getWithoutRedirect(t, strings.TrimSpace(string(link)))
 	require.Equal(t, http.StatusOK, status, "invalid response status code")
