@@ -1,13 +1,13 @@
 import { test, expect, uploadTestFile } from './fixtures.js'
 
 test('upload with a short link shares short links', async ({ page, withConfig }) => {
-    await withConfig({ feature_short_link: 'default' }) // the switch is already on
+    await withConfig({ feature_short_link: 'default' }) // the toggle is already on
     await page.addInitScript(() => { navigator.share = async () => {} }) // the link stays visible next to the Share button
-    await uploadTestFile(page, 'short.txt', 'short content')
+    const shortLink = await uploadTestFile(page, 'short.txt', 'short content')
 
-    // Share box
-    const shareLink = page.getByText(/\/[0-9a-z]{4}-[0-9a-z]{4}$/)
-    await expect(shareLink).toBeVisible()
+    // Address bar and Share box
+    expect(shortLink).toMatch(/\/[0-9a-z]{4}-[0-9a-z]{4}$/)
+    await expect(page.getByText(shortLink, { exact: true })).toBeVisible()
 
     // File link
     const fileLink = page.getByRole('link', { name: 'short.txt' }).first()
@@ -15,11 +15,16 @@ test('upload with a short link shares short links', async ({ page, withConfig })
     const file = await page.request.get(await fileLink.getAttribute('href'))
     expect(await file.text()).toBe('short content')
 
-    // The short link opens the upload page
-    const uploadPage = page.url()
-    const shortLink = await shareLink.textContent()
+    // The short link opens the upload page and stays in the address bar
     await page.goto('about:blank')
     await page.goto(shortLink)
     await expect(page.getByText('short.txt').first()).toBeVisible()
-    expect(page.url()).toBe(uploadPage)
+    expect(page.url()).toBe(shortLink)
+
+    // The other pages keep their address
+    await page.getByRole('link', { name: 'CLI' }).click()
+    await expect(page).toHaveURL(/:\d+\/#\/clients$/)
+    await page.goBack()
+    await expect(page).toHaveURL(shortLink)
+    await expect(page.getByText('short.txt').first()).toBeVisible()
 })

@@ -80,7 +80,6 @@ function onNamePaste(e) {
 }
 
 function fileUrl() {
-  if (!props.upload || !props.file.id) return ''
   return getFileURL(props.upload, props.file)
 }
 </script>

@@ -68,12 +68,12 @@ func RestrictDownloadDomain(config *common.Configuration) func(http.Handler) htt
 	}
 }
 
-var shortLinkOfFile = regexp.MustCompile("^/" + common.ShortIDPattern + "/")
+var shortFileLinkRe = regexp.MustCompile("^/" + common.ShortIDPattern + "/")
 
 // isFileEndpoint returns true if the path is a file, stream, or archive endpoint, or the short link of a file.
 func isFileEndpoint(path string) bool {
 	return strings.HasPrefix(path, "/file/") ||
 		strings.HasPrefix(path, "/stream/") ||
 		strings.HasPrefix(path, "/archive/") ||
-		shortLinkOfFile.MatchString(path)
+		shortFileLinkRe.MatchString(path)
 }

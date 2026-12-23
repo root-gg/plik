@@ -344,13 +344,7 @@ func (upload *Upload) GetURL() (u *url.URL, err error) {
 		return nil, fmt.Errorf("upload has not been created yet")
 	}
 
-	uploadURL := fmt.Sprintf("%s/#/?id=%s", upload.client.URL, uploadMetadata.ID)
-	if uploadMetadata.ShortID != nil {
-		uploadURL = fmt.Sprintf("%s/%s", upload.client.URL, *uploadMetadata.ShortID)
-	}
-
-	// Parse to get a nice escaped url
-	return url.Parse(uploadURL)
+	return url.Parse(upload.client.URL + uploadMetadata.GetPath())
 }
 
 // UploadWithURL is a JSON-serializable representation of an upload with pre-computed URLs.

@@ -19,14 +19,9 @@ See [Download Counters](../reference/api#download-counters) for what counts as a
 
 ## Short Links
 
-With the "Short link" option, the upload gets a short link such as `https://plik.example.com/k7m2-x9qr`. The page then shares short links to the upload and its files.
+With the "Short link" option, the upload gets a short link such as `https://plik.example.com/k7m2-x9qr`. The page then shares short links to the upload and its files. The archive link and the links to streamed files stay long.
 
-A short link is easier to copy, but also [easier to guess](../guide/security#short-links). These links stay long:
-
-- the archive link and the admin link
-- links to streamed files
-- links with an encryption passphrase
-- "Copy link at current time" in the video and audio player
+A short link is easier to copy, but also [easier to guess](../guide/security#short-links).
 
 ## Server Statistics
 

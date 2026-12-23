@@ -543,23 +543,8 @@ func (config *Configuration) GetDownloadURL() *url.URL {
 }
 
 // GetFileURL returns the full download URL for a file.
-// It is a short link if the upload has one. A streamed file keeps its long link:
-// with several servers, its IDs tell which one has the stream.
 func (config *Configuration) GetFileURL(upload *Upload, file *File) string {
-	var prefix string
-	if upload.Stream {
-		prefix = fmt.Sprintf("/stream/%s/%s/", upload.ID, file.ID)
-	} else if upload.ShortID != nil {
-		prefix = fmt.Sprintf("/%s/", *upload.ShortID)
-	} else {
-		prefix = fmt.Sprintf("/file/%s/%s/", upload.ID, file.ID)
-	}
-	u := config.GetDownloadURL()
-	// Set Path (decoded) for correct URL semantics, and RawPath (encoded) so .String()
-	// emits exactly one level of percent-encoding (no double-encoding).
-	u.RawPath = u.Path + prefix + url.PathEscape(file.Name)
-	u.Path = u.Path + prefix + file.Name
-	return u.String()
+	return config.GetDownloadURL().String() + upload.GetFilePath(file)
 }
 
 // GetArchiveURL returns the full download URL for an upload archive.
@@ -649,7 +634,6 @@ func (config *Configuration) String() string {
 	str += fmt.Sprintf("Upload extend TTL : %s\n", config.FeatureExtendTTL)
 	str += fmt.Sprintf("E2E encryption : %s\n", config.FeatureE2EE)
 	str += fmt.Sprintf("Upload short link : %s\n", config.FeatureShortLink)
-	str += fmt.Sprintf("Short link length : %d\n", config.ShortLinkLength)
 	str += fmt.Sprintf("Delete account : %s\n", config.FeatureDeleteAccount)
 	str += fmt.Sprintf("Archive compression : %t\n", config.EnableArchiveCompression)
 

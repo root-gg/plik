@@ -2,7 +2,8 @@
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, getShareURL, fetchFile } from '../api.js'
+import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
+import { getUploadURL } from '../address.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
 import { encryptFile, decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
@@ -157,7 +158,8 @@ function syncViewerToUrl() {
   if (!viewingFile.value || (!isVideoFile(viewingFile.value) && !isAudioFile(viewingFile.value))) {
     delete query.t
   }
-  if (viewingFile.value) {
+  // The only file of an upload opens by itself, unless the link has a time
+  if (viewingFile.value && (totalFiles.value > 1 || query.t)) {
     query.file = viewingFile.value.id
   } else {
     delete query.file
@@ -190,10 +192,7 @@ function onMediaLoadedMetadata(event) {
 const shareAtTimeUrl = computed(() => {
   if (!viewingFile.value) return ''
   const t = Math.floor(mediaCurrentTime.value)
-  const query = { id: props.id, file: viewingFile.value.id }
-  if (t > 0) query.t = String(t)
-  const resolved = router.resolve({ query })
-  return window.location.origin + resolved.href
+  return getUploadURL(upload.value, { file: viewingFile.value.id, ...(t > 0 && { t }) })
 })
 
 // Viewer navigation — prev/next through viewable files
@@ -317,7 +316,7 @@ async function deleteFile(file) {
     onConfirm: async () => {
       try {
         await apiRemoveFile(
-          { id: props.id, stream: upload.value.stream, uploadToken: uploadToken.value },
+          { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
           file,
         )
         // Close viewer if the deleted file was being viewed
@@ -385,7 +384,7 @@ async function cancelFileUpload(file) {
   if (upload.value.stream && file.id) {
     try {
       await apiRemoveFile(
-        { id: props.id, stream: true, uploadToken: uploadToken.value },
+        { id: upload.value.id, stream: true, uploadToken: uploadToken.value },
         file,
       )
     } catch (err) { console.warn('Failed to remove streaming file:', err) }
@@ -411,7 +410,7 @@ async function cancelAllUploads() {
       filesToClean
         .filter(f => f.id)
         .map(f => apiRemoveFile(
-          { id: props.id, stream: true, uploadToken: uploadToken.value },
+          { id: upload.value.id, stream: true, uploadToken: uploadToken.value },
           f,
         ))
     )
@@ -450,7 +449,7 @@ async function uploadFileEntry(fileEntry) {
     if (!pendingFiles.value.includes(fileEntry)) return
 
     const { promise, abort } = uploadFile(
-      { id: props.id, stream: isStream, uploadToken: uploadToken.value },
+      { id: upload.value.id, stream: isStream, uploadToken: uploadToken.value },
       { id: fileEntry.id, fileName: fileEntry.fileName, file },
       (progress) => { fileEntry.progress = progress },
       activeBasicAuth,
@@ -575,7 +574,7 @@ function fileLinks() {
 // QR code helpers
 function openQrUpload() {
   qrTitle.value = $t('downloadView.uploadLink')
-  qrUrl.value = getShareURL(upload.value)
+  qrUrl.value = getUploadURL(upload.value)
   showQr.value = true
 }
 

@@ -226,8 +226,8 @@ export async function uploadTestFile(page, filename = 'test.txt', content = 'hel
     // (exact: true avoids matching "Create empty upload")
     await page.getByRole('button', { name: 'Upload', exact: true }).click()
 
-    // Wait for navigation to download view (URL will have ?id=)
-    await page.waitForURL(/[?&]id=/, { timeout: 10_000 })
+    // Wait for navigation to download view (URL will have ?id= or a short ID)
+    await page.waitForURL(/[?&]id=|\/\w{4}-\w{4}$/, { timeout: 10_000 })
     await page.waitForLoadState('networkidle')
 
     return page.url()

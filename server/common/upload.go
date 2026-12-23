@@ -1,6 +1,8 @@
 package common
 
 import (
+	"fmt"
+	"net/url"
 	"slices"
 	"time"
 
@@ -112,6 +114,27 @@ func (upload *Upload) GetFileByName(name string) (file *File) {
 	}
 
 	return nil
+}
+
+// GetPath returns the path of the page of the upload, the short link if it has one.
+func (upload *Upload) GetPath() string {
+	if upload.ShortID != nil {
+		return "/" + *upload.ShortID
+	}
+	return "/#/?id=" + upload.ID
+}
+
+// GetFilePath returns the path of the download link of a file, the short link if the upload has one.
+// A streamed file keeps its long link: with several servers, its IDs tell which one has the stream.
+func (upload *Upload) GetFilePath(file *File) string {
+	name := url.PathEscape(file.Name)
+	if upload.Stream {
+		return fmt.Sprintf("/stream/%s/%s/%s", upload.ID, file.ID, name)
+	}
+	if upload.ShortID != nil {
+		return fmt.Sprintf("/%s/%s", *upload.ShortID, name)
+	}
+	return fmt.Sprintf("/file/%s/%s/%s", upload.ID, file.ID, name)
 }
 
 // Sanitize clear some fields to hide sensitive information from the API.

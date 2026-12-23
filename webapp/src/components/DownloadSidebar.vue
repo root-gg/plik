@@ -1,8 +1,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatDate, getUploadUrl } from '../utils.js'
-import { getArchiveURL, getAdminURL, getShareURL } from '../api.js'
+import { formatDate } from '../utils.js'
+import { getArchiveURL } from '../api.js'
+import { getUploadURL } from '../address.js'
 import CopyButton from './CopyButton.vue'
 import UploadBadges from './UploadBadges.vue'
 
@@ -32,22 +33,18 @@ const expirationText = computed(() => {
   return t('downloadSidebar.expiresInMinutes', { minutes: diffMins })
 })
 
-const archiveUrl = computed(() => getArchiveURL(props.upload.id))
+const archiveUrl = computed(() => getArchiveURL(props.upload))
 
 const adminUrl = computed(() => {
   if (!props.upload.admin || !props.upload.uploadToken) return null
-  return getAdminURL(props.upload.id, props.upload.uploadToken)
+  return getUploadURL(props.upload, { uploadToken: props.upload.uploadToken })
 })
 
 // Share URL (download page without upload token)
 const includePassphrase = ref(false)
-const shareUrl = computed(() => {
-  if (includePassphrase.value && passphrase.value) {
-    // A short link can't hold the passphrase
-    return `${getUploadUrl(props.upload)}&key=${encodeURIComponent(passphrase.value)}`
-  }
-  return getShareURL(props.upload)
-})
+const shareUrl = computed(() =>
+  getUploadURL(props.upload, includePassphrase.value && passphrase.value ? { key: passphrase.value } : {})
+)
 
 // Native share support (mobile + Chrome/Edge desktop)
 const canNativeShare = typeof navigator !== 'undefined' && !!navigator.share

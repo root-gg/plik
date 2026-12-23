@@ -3,6 +3,7 @@ import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { config, isFeatureEnabled, isFeatureForced, isFeatureDefaultOn } from '../config.js'
 import { createUpload } from '../api.js'
+import { getUploadRoute } from '../address.js'
 import { setToken } from '../tokenStore.js'
 import { setPendingFiles } from '../pendingUploadStore.js'
 import { generateRef, ttlToSeconds, secondsToTTL, encodeBasicAuth, humanReadableSize, isMarkdownFile } from '../utils.js'
@@ -252,6 +253,14 @@ function buildUploadParams() {
 
 const commentsRequired = computed(() => isFeatureForced('comments') && !commentText.value.trim())
 
+// Open the page of the new upload, which uploads its files
+function openUpload(upload, ...pending) {
+  const route = getUploadRoute(upload)
+  setPendingFiles(route.query.id, ...pending)
+  setToken(route.query.id, upload.uploadToken)
+  router.push(route)
+}
+
 async function createEmptyUpload() {
   if (isUploading.value) return
   if (commentsRequired.value) {
@@ -269,9 +278,7 @@ async function createEmptyUpload() {
   try {
     const upload = await createUpload(buildUploadParams())
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
-    setPendingFiles(upload.id, [], null, passphrase)
-    setToken(upload.id, upload.uploadToken)
-    router.push({ path: '/', query: { id: upload.id } })
+    openUpload(upload, [], null, passphrase)
   } catch (err) {
     uploadError.value = err.status
       ? `${err.message} (HTTP ${err.status})`
@@ -316,11 +323,7 @@ async function doUpload() {
     }))
 
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
-    setPendingFiles(upload.id, pendingFiles, basicAuth, passphrase, rawLogin, rawPassword)
-
-    // Navigate to download view — passphrase is carried via pendingUploadStore
-    setToken(upload.id, upload.uploadToken)
-    router.push({ path: '/', query: { id: upload.id } })
+    openUpload(upload, pendingFiles, basicAuth, passphrase, rawLogin, rawPassword)
   } catch (err) {
     uploadError.value = err.status
       ? `${err.message} (HTTP ${err.status})`

@@ -218,11 +218,6 @@ func (file *File) GetURL() (URL *url.URL, err error) {
 		return nil, fmt.Errorf("file has not been uploaded yet")
 	}
 
-	mode := "file"
-	if uploadMetadata.Stream {
-		mode = "stream"
-	}
-
 	var domain string
 	if uploadMetadata.DownloadURL != "" {
 		// DownloadURL is set when PlikDomain or DownloadDomain is configured (servers >= 1.4.2).
@@ -236,13 +231,7 @@ func (file *File) GetURL() (URL *url.URL, err error) {
 		domain = file.upload.client.URL
 	}
 
-	fileURL := fmt.Sprintf("%s/%s/%s/%s/%s", domain, mode, uploadMetadata.ID, fileMetadata.ID, url.PathEscape(fileMetadata.Name))
-	if uploadMetadata.ShortID != nil && !uploadMetadata.Stream {
-		fileURL = fmt.Sprintf("%s/%s/%s", domain, *uploadMetadata.ShortID, url.PathEscape(fileMetadata.Name))
-	}
-
-	// Parse to get a nice escaped url
-	return url.Parse(fileURL)
+	return url.Parse(domain + uploadMetadata.GetFilePath(fileMetadata))
 }
 
 // WrapReader a convenient function to alter the content of the file on the file ( encrypt / display progress / ... )

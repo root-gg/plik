@@ -157,7 +157,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.Path | string | `""` | URL path prefix (e.g. `/plik`) |
 | plikd.PlikDomain | string | `""` | Public webapp URL for OAuth redirects, CORS, and download domain redirects (e.g., `https://plik.example.com`) |
 | plikd.SessionTimeout | string | `"365d"` | User session timeout (e.g. `365d`, `24h`) |
-| plikd.ShortLinkLength | int | `8` | Characters in a short link: 8, or 12 which is much harder to guess |
+| plikd.ShortLinkLength | int | `8` | Characters in the ID of a short link: 8, or 12 which is much harder to guess |
 | plikd.SourceIpHeader | string | `""` | HTTP header to use for source IP (e.g. `X-Forwarded-For`) |
 | plikd.SslCert | string | `"plik.crt"` | Path to TLS certificate |
 | plikd.SslEnabled | bool | `false` | Enable HTTPS |

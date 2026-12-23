@@ -98,13 +98,6 @@ export const TTL_UNITS = [
 ]
 
 /**
- * Build the hash-based URL for an upload
- */
-export function getUploadUrl(upload) {
-    return `${window.location.origin}${window.location.pathname}#/?id=${upload.id}`
-}
-
-/**
  * Display label for a quota value (bytes)
  */
 export function quotaLabel(value, t) {

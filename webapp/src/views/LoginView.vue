@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { config, isFeatureEnabled } from '../config.js'
 import { auth, login } from '../authStore.js'
 import { oidcLogin as apiOidcLogin } from '../api.js'
+import { base } from '../address.js'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
@@ -56,7 +57,7 @@ async function handleSubmit() {
 
 async function googleLogin() {
   try {
-    const resp = await fetch(window.location.origin + window.location.pathname.replace(/\/$/, '') + '/auth/google/login')
+    const resp = await fetch(base + '/auth/google/login')
     if (!resp.ok) throw new Error($t('loginView.googleLoginFailed'))
     const url = await resp.text()
     window.location.href = url
@@ -67,7 +68,7 @@ async function googleLogin() {
 
 async function ovhLogin() {
   try {
-    const resp = await fetch(window.location.origin + window.location.pathname.replace(/\/$/, '') + '/auth/ovh/login')
+    const resp = await fetch(base + '/auth/ovh/login')
     if (!resp.ok) throw new Error($t('loginView.ovhLoginFailed'))
     const url = await resp.text()
     window.location.href = url
@@ -87,7 +88,7 @@ async function handleOidcLogin() {
 
 async function githubLogin() {
   try {
-    const resp = await fetch(window.location.origin + window.location.pathname.replace(/\/$/, '') + '/auth/github/login')
+    const resp = await fetch(base + '/auth/github/login')
     if (!resp.ok) throw new Error($t('loginView.githubLoginFailed'))
     const url = await resp.text()
     window.location.href = url

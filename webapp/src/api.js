@@ -2,11 +2,9 @@
 // Thin fetch() wrappers for all Plik server endpoints
 
 import i18n from './i18n.js'
-import { getUploadUrl } from './utils.js'
+import { base } from './address.js'
 
 const t = (...args) => i18n.global.t(...args)
-
-const base = window.location.origin + window.location.pathname.replace(/\/$/, '')
 
 // Impersonate state — set by authStore, injected in every request
 let _impersonateUserId = null
@@ -352,22 +350,24 @@ function downloadBase() {
     return _downloadURL || base
 }
 
-/** URL of the upload page, a short link if the upload has one. */
-export function getShareURL(upload) {
-    return upload.shortId ? `${base}/${upload.shortId}` : getUploadUrl(upload)
+/** URL of a file with its IDs. */
+function getLongFileURL(upload, file) {
+    const mode = upload.stream ? 'stream' : 'file'
+    return `${downloadBase()}/${mode}/${upload.id}/${file.id}/${encodeURIComponent(file.fileName)}`
 }
 
 /** URL of a file, a short link if the upload has one (a streamed file keeps its long link). */
 export function getFileURL(upload, file) {
-    let path = `file/${upload.id}/${file.id}`
-    if (upload.stream) path = `stream/${upload.id}/${file.id}`
-    else if (upload.shortId) path = upload.shortId
-    return `${downloadBase()}/${path}/${encodeURIComponent(file.fileName)}`
+    if (!upload.shortId || upload.stream) return getLongFileURL(upload, file)
+    return `${downloadBase()}/${upload.shortId}/${encodeURIComponent(file.fileName)}`
 }
 
-/** URL of a file shown on the download page, the server does not count it as a download. */
+/**
+ * URL of a file shown on the download page, the server does not count it as a download.
+ * Always a long link: a short one stays the same when a file is replaced, and the browser shows the old one.
+ */
 export function getPreviewURL(upload, file) {
-    return `${getFileURL(upload, file)}?preview=1`
+    return `${getLongFileURL(upload, file)}?preview=1`
 }
 
 /**
@@ -384,13 +384,8 @@ export async function fetchFile(upload, url) {
     return resp
 }
 
-export function getArchiveURL(uploadId, fileName = 'archive.zip') {
-    return `${downloadBase()}/archive/${uploadId}/${encodeURIComponent(fileName)}`
-}
-
-export function getAdminURL(uploadId, uploadToken) {
-    const url = `${window.location.origin}${window.location.pathname}#/?id=${uploadId}`
-    return uploadToken ? `${url}&uploadToken=${uploadToken}` : url
+export function getArchiveURL(upload) {
+    return `${downloadBase()}/archive/${upload.id}/archive.zip`
 }
 
 export function getQrCodeURL(url, size = 200) {

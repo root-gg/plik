@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"cmp"
 	"crypto/subtle"
 	"fmt"
 	"net/http"
@@ -20,22 +19,16 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
 		log := ctx.GetLogger()
 
-		// Get the upload id from the url params, short links have a short id instead
+		// Get the upload id from the url params
 		vars := mux.Vars(req)
-		uploadID := cmp.Or(vars["uploadID"], vars["shortID"])
+		uploadID := vars["uploadID"]
 		if uploadID == "" {
 			ctx.MissingParameter("upload id")
 			return
 		}
 
 		// Get upload metadata
-		var upload *common.Upload
-		var err error
-		if vars["shortID"] != "" {
-			upload, err = ctx.GetMetadataBackend().GetUploadByShortID(uploadID)
-		} else {
-			upload, err = ctx.GetMetadataBackend().GetUpload(uploadID)
-		}
+		upload, err := ctx.GetMetadataBackend().GetUpload(uploadID)
 		if err != nil {
 			ctx.InternalServerError("unable to get upload metadata", err)
 			return

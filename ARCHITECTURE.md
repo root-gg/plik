@@ -225,8 +225,10 @@ When processing a request, limits are resolved via the custom `Context`:
 | POST | `/stream/{uploadID}/{fileID}/{filename}` | `AddFile` | Token | Stream upload |
 | HEAD/GET | `/stream/{uploadID}/{fileID}/{filename}` | `GetFile` | Token | Stream download |
 | HEAD/GET | `/archive/{uploadID}/{filename}` | `GetArchive` | Token | Download as zip |
-| HEAD/GET | `/{shortID}` | `OpenShortLink` | Open | Redirect the short link of an upload to its page |
-| HEAD/GET | `/{shortID}/{filename}` | `GetFile` | Token | Download file from a short link |
+| HEAD/GET | `/{shortID}` | (webapp) | Open | Page of an upload with a short link |
+| HEAD/GET | `/{shortID}/{filename}` | `GetFile` | Token | Download file of an upload with a short link |
+
+`{uploadID}` can be the ID of an upload or its short ID.
 
 ### Authentication Endpoints
 
