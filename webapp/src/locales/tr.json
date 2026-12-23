@@ -24,6 +24,7 @@
         "view": "Görüntüle",
         "decrypt": "Şifreyi çöz",
         "add": "Ekle",
+        "fileNameTaken": "Bu yüklemede \"{name}\" adlı bir dosya zaten var",
         "nothingToPreview": "Önizlenecek bir şey yok",
         "preview": "Önizleme",
         "code": "Kod",

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -153,6 +154,11 @@ func TestSanitizeFilenameForDisposition(t *testing.T) {
 
 	// Multiple BiDi overrides are stripped
 	require.Equal(t, "safe.txt", SanitizeFilenameForDisposition("\u202A\u202Bsafe\u2066.\u2069txt\u202C"))
+
+	require.Equal(t, "report.txt", SanitizeFilenameForDisposition(`report.txt\`))
+	_, params, err := mime.ParseMediaType(fmt.Sprintf(`attachment; filename="%s"`, SanitizeFilenameForDisposition(`dir\report.txt\`)))
+	require.NoError(t, err)
+	require.Equal(t, "dirreport.txt", params["filename"])
 }
 
 func TestGenerateRandomID(t *testing.T) {

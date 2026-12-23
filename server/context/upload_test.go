@@ -611,6 +611,18 @@ func TestCreateMissingFilename(t *testing.T) {
 	require.Nil(t, upload)
 }
 
+func TestCreateWithDuplicateFilename(t *testing.T) {
+	ctx := newTestContext()
+
+	params := &common.Upload{}
+	params.NewFile().Name = "notes.txt"
+	params.NewFile().Name = "notes.txt"
+
+	upload, err := ctx.CreateUpload(params)
+	common.RequireError(t, err, `a file named "notes.txt" is already in this upload`)
+	require.Nil(t, upload)
+}
+
 func TestCreateWithFilenameTooLong(t *testing.T) {
 	ctx := newTestContext()
 
@@ -709,6 +721,16 @@ func TestCheckUserFreeSpaceForUploadUploadTooBig(t *testing.T) {
 
 	err := ctx.CheckUserFreeSpaceForUpload(params)
 	common.RequireError(t, err, "maximum user upload size reached")
+}
+
+func TestCheckUserFreeSpaceForUploadServerDefault(t *testing.T) {
+	ctx := newTestContext()
+	ctx.config.MaxUserSize = 1000
+	ctx.user = &common.User{}
+
+	params := &common.Upload{Files: []*common.File{{Name: "foo", Size: 2000}}}
+	err := ctx.CheckUserFreeSpaceForUpload(params)
+	common.RequireError(t, err, "maximum user upload size reached. (1.0 kB)")
 }
 
 func TestCheckUserFreeSpaceForUploadOK(t *testing.T) {

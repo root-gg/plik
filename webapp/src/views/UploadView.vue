@@ -113,6 +113,7 @@ function addTextAsFile() {
   const blob = new Blob([textContent.value], { type: 'text/plain' })
   const file = new File([blob], textFilename.value || 'paste.txt', { type: 'text/plain' })
   addFiles([file])
+  if (uploadError.value) return // Keep the text
   textContent.value = ''
   textMode.value = false
   pasteTab.value = 'code'
@@ -123,17 +124,18 @@ function triggerFileSelect() {
 }
 
 function addFiles(rawFiles) {
-  const existingNames = new Set(files.value.map(f => f.fileName))
+  const errors = []
   for (const file of rawFiles) {
     // Check max file size (user-specific or server default)
     const maxSize = effectiveMaxFileSize.value
     if (maxSize > 0 && file.size > maxSize) {
-      uploadError.value = `File "${file.name}" is too big (${humanReadableSize(file.size)}). Max: ${humanReadableSize(maxSize)}`
+      errors.push($t('uploadView.fileSizeError', { name: file.name, size: humanReadableSize(file.size), max: humanReadableSize(maxSize) }))
       continue
     }
-    // Skip duplicates
-    if (existingNames.has(file.name)) continue
-    existingNames.add(file.name)
+    if (files.value.some(f => f.fileName === file.name)) {
+      errors.push($t('common.fileNameTaken', { name: file.name }))
+      continue
+    }
 
     files.value.push({
       reference: generateRef(),
@@ -144,6 +146,7 @@ function addFiles(rawFiles) {
       progress: 0,
     })
   }
+  uploadError.value = errors.join('\n')
 }
 
 function onFilesSelected(event) {
@@ -447,11 +450,13 @@ async function doUpload() {
                       @click.stop="createEmptyUpload">
                 {{ $t('uploadView.createEmptyUpload') }}
               </button>
-              <span class="text-surface-600 text-xs">·</span>
-              <button v-if="isFeatureEnabled('text')" class="text-xs text-surface-400 hover:text-accent-400 transition-colors"
-                      @click.stop="textMode = true; userEditedFilename = false">
-                {{ $t('uploadView.pasteText') }}
-              </button>
+              <template v-if="isFeatureEnabled('text')">
+                <span class="text-surface-600 text-xs">·</span>
+                <button class="text-xs text-surface-400 hover:text-accent-400 transition-colors"
+                        @click.stop="textMode = true; userEditedFilename = false">
+                  {{ $t('uploadView.pasteText') }}
+                </button>
+              </template>
             </div>
           </div>
         </div>

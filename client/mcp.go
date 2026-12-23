@@ -363,12 +363,12 @@ Feature flags can be "enabled", "disabled", or "forced" and map to upload parame
 
 ## Understanding the result
 Upload tools return a JSON object with:
-- upload_url: Link to the upload page (shows all files, can be shared)
-- files: Array of objects with name and download_url (direct download link for each file)
+- url: Link to the upload page (shows all files, can be shared)
+- files: Array of objects with fileName and url (direct download link for each file)
 - ttl: Server-applied time to live in seconds (may differ from requested value)
-- expires_at: ISO 8601 expiration timestamp (if TTL > 0)
+- expireAt: ISO 8601 expiration timestamp (null if the upload never expires)
 
-Share the upload_url for a web page view, or individual download_url for direct file downloads.`
+Share the url of the upload for a web page view, or the url of a file for a direct download.`
 
 // --- RunMCPServer ---
 

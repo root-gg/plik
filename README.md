@@ -86,8 +86,8 @@ Commands :
 curl -s "http://127.0.0.1:8080/file/vDPmPEUqc5oCt31T/UZzSdZ7zPgfRiTem/myfile.txt" > 'myfile.txt'
 
 # or with just curl
-$ curl --form 'file=@/path/to/myfile.txt' http://127.0.0.1:8080
-https://plik.root.gg/file/eeBKaTQhg5xv0zTL/WWVhZc0PFtvoZgCu/myfile.txt
+$ curl --upload-file /path/to/myfile.txt http://127.0.0.1:8080/
+http://127.0.0.1:8080/file/eeBKaTQhg5xv0zTL/WWVhZc0PFtvoZgCu/myfile.txt
 ```
 
 See: [CLI Client Documentation](https://root-gg.github.io/plik/features/cli-client.html) for installation

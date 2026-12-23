@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/dustin/go-humanize"
+	"github.com/gorilla/mux"
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
@@ -20,6 +21,37 @@ type preprocessOutputReturn struct {
 	mimeType string
 	isText   bool
 	err      error
+}
+
+// readFile return the name and the content of the file to add
+//   - PUT /beach.jpg : the request body
+//   - POST : the "file" part of a multipart form
+func readFile(req *http.Request) (name string, content io.Reader, err error) {
+	if req.Method == http.MethodPut {
+		return mux.Vars(req)["filename"], req.Body, nil
+	}
+
+	multiPartReader, err := req.MultipartReader()
+	if err != nil {
+		return "", nil, fmt.Errorf("invalid multipart form : %s", err)
+	}
+
+	// Read multipart body until the "file" part
+	for {
+		part, err := multiPartReader.NextPart()
+		if err == io.EOF {
+			return "", nil, fmt.Errorf("missing file from multipart form")
+		}
+		if err != nil {
+			return "", nil, fmt.Errorf("invalid multipart form : %s", err)
+		}
+		if part.FormName() == "file" {
+			if part.FileName() == "" {
+				return "", nil, fmt.Errorf("missing file name from multipart form")
+			}
+			return part.FileName(), part, nil
+		}
+	}
 }
 
 // AddFile add a file to an existing upload.
@@ -39,52 +71,35 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		return
 	}
 
-	// Get file handle form multipart request
-	var fileReader io.Reader
-	multiPartReader, err := req.MultipartReader()
+	fileName, fileReader, err := readFile(req)
 	if err != nil {
-		ctx.InvalidParameter("multipart form : %s", err)
-		return
-	}
-
-	// Read multipart body until the "file" part
-	var fileName string
-	for {
-		part, errPart := multiPartReader.NextPart()
-		if errPart == io.EOF {
-			break
-		}
-		if errPart != nil {
-			ctx.InvalidParameter("multipart form : %s", errPart)
-			return
-		}
-		if part.FormName() == "file" {
-			fileReader = part
-			fileName = part.FileName()
-			break
-		}
-	}
-	if fileReader == nil {
-		ctx.MissingParameter("file from multipart form")
-		return
-	}
-	if fileName == "" {
-		ctx.MissingParameter("file name from multipart form")
+		ctx.BadRequest("%s", err)
 		return
 	}
 
 	// Get file from context
 	file := ctx.GetFile()
 	if file == nil {
-		count, err := ctx.GetMetadataBackend().CountUploadFiles(upload.ID)
+		// TODO two requests at the same time can exceed the limit or add the same name twice
+		// THIS SHOULD BE A DB CONSTRAINT
+		upload.Files, err = ctx.GetMetadataBackend().GetFiles(upload.ID)
 		if err != nil {
-			ctx.InternalServerError("unable get upload file count", err)
+			ctx.InternalServerError("unable to get upload files", err)
 			return
 		}
 
-		if count >= config.MaxFilePerUpload {
-			// TODO there is a slight race condition here
-			// THIS SHOULD BE A DB CONSTRAINT
+		// The file may have been declared when the upload was created
+		declared := upload.GetFileByName(fileName)
+		if declared != nil && declared.Status == common.FileMissing {
+			file = declared
+		}
+	} else if file.Name != fileName {
+		ctx.BadRequest("invalid file name")
+		return
+	}
+
+	if file == nil {
+		if len(upload.Files) >= config.MaxFilePerUpload {
 			ctx.BadRequest("maximum number file per upload reached, limit is %d", config.MaxFilePerUpload)
 			return
 		}
@@ -100,11 +115,6 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		err = ctx.GetMetadataBackend().CreateFile(file)
 		if err != nil {
 			ctx.InternalServerError("unable to create file", err)
-			return
-		}
-	} else {
-		if file.Name != fileName {
-			ctx.BadRequest("invalid file name")
 			return
 		}
 	}

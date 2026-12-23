@@ -24,6 +24,7 @@
         "view": "查看",
         "decrypt": "解密",
         "add": "添加",
+        "fileNameTaken": "此上传中已有名为 \"{name}\" 的文件",
         "nothingToPreview": "无可预览内容",
         "preview": "预览",
         "code": "代码",

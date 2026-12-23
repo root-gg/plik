@@ -215,6 +215,7 @@ When processing a request, limits are resolved via the custom `Context`:
 | Method | Path | Handler | Auth | Description |
 |--------|------|---------|------|-------------|
 | POST | `/` | `AddFile` | Token | Quick upload (auto-create upload + add file) |
+| PUT | `/{filename}` | `AddFile` | Token | Quick upload with the file as the request body (`curl --upload-file`) |
 | POST | `/upload` | `CreateUpload` | Token | Create upload with options |
 | GET | `/upload/{uploadID}` | `GetUpload` | Token | Get upload metadata |
 | DELETE | `/upload/{uploadID}` | `RemoveUpload` | Token | Delete upload |

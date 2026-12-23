@@ -90,7 +90,7 @@ The router's `beforeEach` guard enforces authentication in three layers (checked
 
 CLI auth approval (`to.name === 'cli-auth'`) always requires authentication regardless of auth mode.
 
-> **Gotcha**: In `main.js`, `app.use(router)` is called inside the `Promise.all([loadConfig(), loadSettings().then(checkSession)]).then(...)` callback, NOT before it. This is critical because the router's navigation guards rely on `config.feature_authentication` being loaded, and the UI needs settings (name, background, custom CSS/JS) resolved before rendering. Installing the router before these load would cause the forced-auth guard to see default values and the UI to flash with empty branding.
+> **Gotcha**: In `main.js`, `app.use(router)` is called inside the `Promise.all([loadConfig(), loadSettings()]).then(checkSession).then(...)` callback, NOT before it. This is critical because the router's navigation guards rely on `config.feature_authentication` being loaded, and the UI needs settings (name, background, custom CSS/JS) resolved before rendering. Installing the router before these load would cause the forced-auth guard to see default values and the UI to flash with empty branding.
 
 **Redirect preservation**: When the guard redirects to login, it saves the intended destination to `sessionStorage` (`plik-auth-redirect` key) instead of a URL query parameter. This is necessary because OAuth flows do a full-page round-trip through an external provider (Google, GitHub, OIDC, OVH), and the server callback redirects back to `/#/login` — any hash-fragment query params would be lost during this round-trip. Using sessionStorage solves this uniformly for all auth methods (local login and OAuth).
 
@@ -535,7 +535,7 @@ This means:
 
 ```
 App.vue
-├── AppHeader.vue          — top nav bar (Upload, CLI, Source, user/admin links)
+├── AppHeader.vue          — top nav bar (Upload except on the upload page, CLI, Source, user/admin links)
 ├── RootView.vue           — switches between Upload/Download based on query.id
 │   ├── UploadView.vue     — file staging, settings, upload execution
 │   │   ├── UploadSidebar  — upload settings (one-shot, stream, TTL, E2EE, etc.) with (?) help tooltips
@@ -558,7 +558,7 @@ App.vue
 │   ├── CopyButton         — clipboard copy for tokens
 │   ├── EditUserModal      — shared edit-user modal (quotas, name, email, password)
 │   ├── UploadControls     — sort/order/badge filters with active-filters slot
-│   └── UploadCard         — shared upload card (files with status badges and download counts, tokens, actions)
+│   └── UploadCard         — shared upload card (first line of the comment, files with status badges and download counts, tokens, actions)
 ├── AdminView.vue          — admin panel (stats/users/uploads)
 │   ├── DailyStats         — total and bar chart of each metric over the last 30 days (plain HTML, no chart library)
 │   ├── ErrorBanner        — inline dismissible error banner
@@ -575,7 +575,7 @@ App.vue
 
 ### Auth State (`authStore.js`)
 
-Reactive singleton holding `auth.user` (set on login, cleared on logout). Checked by `main.js` on app load via `GET /me`. The header shows user/admin links when `auth.user` is set.
+Reactive singleton holding `auth.user` (set on login, cleared on logout). Checked by `main.js` on app load via `GET /me`, unless authentication is disabled. The header shows user/admin links when `auth.user` is set.
 
 ### LoginView (`/#/login`)
 
@@ -1037,7 +1037,9 @@ For full details on the Docker multi-stage build and release packaging, see [rel
 
 13. **Filenames are capped at 1024 characters** — enforced in `UploadView.addFiles()`, `FileRow.onNameInput/onNameKeydown/onNamePaste`. The server also validates this, so both layers must agree.
 
-14. **E2EE passphrase is never stored server-side** — it lives only in the `pendingUploadStore` (for same-session navigation) and optionally in the URL fragment (via the share toggle). If the user loses the passphrase, decryption is impossible.
+14. **File names are unique within an upload** — `UploadView.addFiles()` and `DownloadView.onFilesSelected()` refuse a name already in the list. Renaming is only checked by the server, whose 400 is shown on the upload page.
+
+15. **E2EE passphrase is never stored server-side** — it lives only in the `pendingUploadStore` (for same-session navigation) and optionally in the URL fragment (via the share toggle). If the user loses the passphrase, decryption is impossible.
 
 ---
 

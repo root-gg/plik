@@ -75,7 +75,7 @@ func (ctx *Context) checkUserTotalUploadedSize(adding int64) error {
 
 	// Check user user upload size
 	if stats.TotalSize+adding > ctx.GetUserMaxSize() {
-		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUser().MaxUserSize)))
+		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUserMaxSize())))
 	}
 
 	return nil
@@ -105,7 +105,7 @@ func (ctx *Context) CheckUserFreeSpaceForUpload(upload *common.Upload) error {
 
 	// Check user user upload size
 	if uploadSize > ctx.GetUserMaxSize() {
-		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUser().MaxUserSize)))
+		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUserMaxSize())))
 	}
 
 	return ctx.checkUserTotalUploadedSize(uploadSize)
@@ -303,6 +303,7 @@ func (ctx *Context) setFiles(upload *common.Upload, files []*common.File) (err e
 }
 
 // CreateFile prepares a new file object to be persisted in DB ( create file ID, link upload ID, check name, ... )
+// upload.Files must hold the files already in the upload, as two of them can't have the same name
 func (ctx *Context) CreateFile(upload *common.Upload, params *common.File) (file *common.File, err error) {
 	if upload.ID == "" {
 		return nil, fmt.Errorf("upload not initialized")
@@ -324,6 +325,10 @@ func (ctx *Context) CreateFile(upload *common.Upload, params *common.File) (file
 	// Check file name length
 	if len(file.Name) > 1024 {
 		return nil, fmt.Errorf("file name %s... is too long, maximum length is 1024 characters", file.Name[:20])
+	}
+
+	if upload.GetFileByName(file.Name) != nil {
+		return nil, fmt.Errorf("a file named %q is already in this upload", file.Name)
 	}
 
 	// Check file size

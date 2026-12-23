@@ -255,20 +255,6 @@ func TestBackend_ForEachRemovedFiles(t *testing.T) {
 	require.Error(t, err, "for each upload file error expected")
 }
 
-func TestBackend_CountUploadFiles(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	upload := &common.Upload{}
-	_ = upload.NewFile()
-
-	createUpload(t, b, upload)
-
-	count, err := b.CountUploadFiles(upload.ID)
-	require.NoError(t, err, "count upload files error")
-	require.Equal(t, 1, count, "count upload files mismatch")
-}
-
 func TestBackend_ForEachFile(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)

@@ -24,6 +24,7 @@
         "view": "Visa",
         "decrypt": "Dekryptera",
         "add": "Lägg till",
+        "fileNameTaken": "En fil med namnet \"{name}\" finns redan i denna uppladdning",
         "nothingToPreview": "Ingen förhandsgranskning tillgänglig",
         "preview": "Förhandsgranskning",
         "code": "Kod",

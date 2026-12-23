@@ -24,6 +24,7 @@
         "view": "Bekijken",
         "decrypt": "Ontsleutelen",
         "add": "Toevoegen",
+        "fileNameTaken": "Er zit al een bestand met de naam \"{name}\" in deze upload",
         "nothingToPreview": "Niets om te bekijken",
         "preview": "Voorbeeld",
         "code": "Code",

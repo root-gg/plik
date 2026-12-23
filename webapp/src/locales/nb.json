@@ -24,6 +24,7 @@
         "view": "Vis",
         "decrypt": "Dekrypter",
         "add": "Legg til",
+        "fileNameTaken": "En fil med navnet \"{name}\" finnes allerede i denne opplastingen",
         "nothingToPreview": "Ingenting å forhåndsvise",
         "preview": "Forhåndsvisning",
         "code": "Kode",

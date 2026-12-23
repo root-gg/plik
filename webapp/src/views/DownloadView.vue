@@ -381,9 +381,14 @@ function onFilesSelected(event) {
   const selectedFiles = Array.from(event.target.files)
   event.target.value = ''
 
-  const existingNames = new Set(pendingFiles.value.map(f => f.fileName))
+  const uploadedFiles = (upload.value.files || []).filter(f => f.status === 'uploaded')
+  const existingNames = new Set([...uploadedFiles, ...pendingFiles.value].map(f => f.fileName))
+  const errors = []
   for (const file of selectedFiles) {
-    if (existingNames.has(file.name)) continue
+    if (existingNames.has(file.name)) {
+      errors.push($t('common.fileNameTaken', { name: file.name }))
+      continue
+    }
     existingNames.add(file.name)
     pendingFiles.value.push({
       reference: generateRef(),
@@ -394,6 +399,11 @@ function onFilesSelected(event) {
       progress: 0,
     })
   }
+  uploadError.value = errors.join('\n')
+}
+
+function updateFileName(file, newName) {
+  if (newName) file.fileName = newName
 }
 
 function removePendingFile(file) {
@@ -947,10 +957,10 @@ watch(activeFiles, (files) => {
             <div class="flex items-center justify-between px-1">
               <h3 class="text-sm font-medium text-surface-400">
                 <template v-if="isAddingFiles && !upload.stream">
-                  {{ uploadedCount }}/{{ totalFiles }} {{ $t('homeView.files').toLowerCase() }} {{ $t('fileRow.uploaded').replace(':','') }}
+                  {{ $t('downloadView.filesUploaded', { uploaded: uploadedCount, total: totalFiles }, totalFiles) }}
                 </template>
                 <template v-else>
-                  {{ totalFiles }} {{ $t('homeView.files').toLowerCase() }}
+                  {{ $t('downloadView.filesCount', { count: totalFiles }, totalFiles) }}
                 </template>
               </h3>
               <CopyButton
@@ -987,7 +997,7 @@ watch(activeFiles, (files) => {
                   {{ $t('downloadView.filesLeftToUpload', { count: pendingFiles.filter(f => f.status !== 'uploaded').length }, pendingFiles.filter(f => f.status !== 'uploaded').length) }}
                 </template>
                 <template v-else>
-                  {{ pendingFiles.length }} {{ $t('homeView.files').toLowerCase() }}
+                  {{ $t('downloadView.filesToAdd', { count: pendingFiles.length }, pendingFiles.length) }}
                 </template>
               </h3>
               <div class="flex items-center gap-3">
@@ -1008,6 +1018,7 @@ watch(activeFiles, (files) => {
                      :key="file.reference"
                      :file="file"
                      :mode="isAddingFiles ? 'uploading' : 'upload'"
+                     @update-name="name => updateFileName(file, name)"
                      @remove="isAddingFiles ? cancelFileUpload(file) : removePendingFile(file)"
                      @cancel="cancelFileUpload"
                      @retry="retryFile" />

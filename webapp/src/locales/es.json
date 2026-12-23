@@ -24,6 +24,7 @@
         "view": "Ver",
         "decrypt": "Descifrar",
         "add": "Añadir",
+        "fileNameTaken": "Ya hay un archivo llamado \"{name}\" en esta subida",
         "nothingToPreview": "Nada que previsualizar",
         "preview": "Vista previa",
         "code": "Código",

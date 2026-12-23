@@ -423,6 +423,7 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	router := mux.NewRouter()
 	router.Use(middleware.RestrictDownloadDomain(ps.config))
 	router.Handle("/", tokenChain.Append(middleware.CreateUpload).Then(handlers.AddFile)).Methods("POST")
+	router.Handle("/{filename}", tokenChain.Append(middleware.CreateUpload).Then(handlers.AddFile)).Methods("PUT")
 
 	router.Handle("/config", stdChain.Then(handlers.GetConfiguration)).Methods("GET")
 	router.Handle("/version", authChain.Then(handlers.GetVersion)).Methods("GET")

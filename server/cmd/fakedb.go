@@ -118,7 +118,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 	adminUser := common.NewUser(common.ProviderLocal, "admin")
 	adminUser.Login = "admin"
 	adminUser.Name = "Admin"
-	adminUser.Email = "admin@plik.root.gg"
+	adminUser.Email = "admin@plik.example.com"
 	adminUser.IsAdmin = true
 	hash, err := common.HashPassword("plikplik")
 	if err != nil {

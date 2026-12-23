@@ -18,6 +18,7 @@ Authentication: session cookie or `X-PlikToken` header.
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/` | Quick upload: create upload + add file |
+| `PUT` | `/{filename}` | Quick upload, the request body is the file: `curl --upload-file beach.jpg https://plik.example.com/` |
 | `POST` | `/upload` | Create upload with options |
 | `GET` | `/upload/{uploadID}` | Get upload metadata |
 | `DELETE` | `/upload/{uploadID}` | Delete upload |
@@ -86,6 +87,8 @@ Response:
 ### Add File (POST /file/{uploadID})
 
 Send as `multipart/form-data` with `file` field. The `X-UploadToken` header is required (returned from upload creation).
+
+File names must be different within an upload: creating an upload with two files of the same name, or adding a file whose name is taken, returns a 400. Removing a file frees its name.
 
 ### Download File
 

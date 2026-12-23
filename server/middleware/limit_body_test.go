@@ -98,10 +98,14 @@ func TestLimitBodySkipStreamUpload(t *testing.T) {
 func TestLimitBodySkipQuickUpload(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
-	req, err := http.NewRequest("POST", "/", &NeverEndingReader{})
-	require.NoError(t, err, "unable to create new request")
+	for method, path := range map[string]string{"POST": "/", "PUT": "/beach.jpg"} {
+		req, err := http.NewRequest(method, path, &NeverEndingReader{})
+		require.NoError(t, err, "unable to create new request")
 
-	rr := ctx.NewRecorder(req)
-	LimitBody(ctx, common.DummyHandler).ServeHTTP(rr, req)
-	context.TestOK(t, rr)
+		handler := LimitBody(ctx, http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+			_, err := io.CopyN(io.Discard, req.Body, 2*maxAPIBodySize)
+			require.NoError(t, err, "the body of a file upload must not be limited")
+		}))
+		handler.ServeHTTP(ctx.NewRecorder(req), req)
+	}
 }

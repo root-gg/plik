@@ -87,7 +87,7 @@ Edit `settings.json` to change the app name, theme, background, and more. The fi
   // Path to a custom JavaScript file (e.g. "/js/custom.js")
   "customJS": "",
 
-  // Custom footer HTML (e.g. "Powered by <a href='https://plik.root.gg'>Plik</a>")
+  // Custom footer HTML (e.g. "Powered by <a href='https://github.com/root-gg/plik'>Plik</a>")
   "footer": ""
 }
 ```

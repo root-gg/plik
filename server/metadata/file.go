@@ -141,18 +141,6 @@ func (b *Backend) ForEachRemovedFile(f func(file *common.File) error) (err error
 	return nil
 }
 
-// CountUploadFiles count how many files have been added to an upload
-func (b *Backend) CountUploadFiles(uploadID string) (count int, err error) {
-	var c int64 // Gorm V2 requires int64 for counts
-
-	err = b.db.Model(&common.File{}).Where(&common.File{UploadID: uploadID}).Count(&c).Error
-	if err != nil {
-		return -1, err
-	}
-
-	return int(c), nil
-}
-
 // ForEachFile execute f for every file in the database
 func (b *Backend) ForEachFile(f func(file *common.File) error) (err error) {
 	stmt := b.db.Model(&common.File{})

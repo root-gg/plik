@@ -24,6 +24,7 @@
         "view": "表示",
         "decrypt": "復号",
         "add": "追加",
+        "fileNameTaken": "「{name}」という名前のファイルはすでにこのアップロードにあります",
         "nothingToPreview": "プレビューする内容がありません",
         "preview": "プレビュー",
         "code": "コード",

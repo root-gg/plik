@@ -24,6 +24,7 @@
         "view": "Visualizar",
         "decrypt": "Decifrar",
         "add": "Adicionar",
+        "fileNameTaken": "Já existe um arquivo chamado \"{name}\" neste envio",
         "nothingToPreview": "Nada para visualizar",
         "preview": "Pré-visualizar",
         "code": "Código",
