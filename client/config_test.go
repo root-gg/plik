@@ -208,12 +208,29 @@ func TestUnmarshalArgs_JSON_ImpliesQuiet(t *testing.T) {
 
 func TestUnmarshalArgs_ServerOverride(t *testing.T) {
 	config := NewUploadConfig()
+	config.AutoUpdate = true
+	config.Insecure = true
 	opts := makeOpts()
 	opts["--server"] = "https://plik.example.com"
 
 	err := config.UnmarshalArgs(opts)
 	require.NoError(t, err)
 	require.Equal(t, "https://plik.example.com", config.URL)
+	require.False(t, config.AutoUpdate, "--server should not let that server replace the client")
+	require.False(t, config.Insecure, "--server should check the certificate of that server")
+}
+
+func TestUnmarshalArgs_Insecure(t *testing.T) {
+	config := NewUploadConfig()
+	config.AutoUpdate = true
+	opts := makeOpts()
+	opts["--server"] = "https://plik.example.com"
+	opts["--insecure"] = true
+
+	err := config.UnmarshalArgs(opts)
+	require.NoError(t, err)
+	require.True(t, config.Insecure)
+	require.False(t, config.AutoUpdate, "the update could come from anyone")
 }
 
 func TestUnmarshalArgs_ServerClearsToken(t *testing.T) {

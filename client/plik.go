@@ -117,11 +117,6 @@ Examples:
 
 	client := config.NewClient("plik_cli")
 
-	// --insecure CLI flag (additive to config.Insecure handled in NewClient)
-	if arguments["--insecure"].(bool) {
-		client.Insecure()
-	}
-
 	// Display info
 	if arguments["--info"].(bool) {
 		err = cli.info(client)

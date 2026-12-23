@@ -385,6 +385,7 @@ export PLIK_PROFILE=work
 plik file.txt     # uses "work" profile
 
 # CLI flags still override profile settings
+# --server also ignores the Token, AutoUpdate and Insecure settings
 plik -P work --server https://other.example.com file.txt
 
 # Login to a specific profile

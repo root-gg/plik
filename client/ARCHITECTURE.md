@@ -46,6 +46,8 @@ client/
 1. Parse CLI args → early exits: `--version`, `--mcp`, `--info`, `--login`
 2. Load config from `.plikrc` → `NewPlikCLI(config, args)`
    - First-run wizard is skipped when `--quiet`, `--yes`, or `--server` is set
+   - `--server` clears the token and ignores `AutoUpdate` and `Insecure`: the config was written for another server
+   - `--insecure` disables the automatic update: it could come from anyone
 3. Dispatch to `cli.Run(client)` for the upload flow
 
 **Early-exit flags** (handled before `cli.Run`):

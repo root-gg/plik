@@ -806,6 +806,9 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 	// Plik server url
 	if opts["--server"] != nil && opts["--server"].(string) != "" {
 		config.URL = opts["--server"].(string)
+		// An update replaces this program with the one of the server, only trust the configured server
+		config.AutoUpdate = false
+		config.Insecure = false
 		if config.Token != "" {
 			config.Token = ""
 			// Only warn if --token is not also provided (it will restore the value later)
@@ -813,6 +816,12 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 				fmt.Fprintf(os.Stderr, "Warning: --server overrides URL — token cleared (use --token to set explicitly)\n")
 			}
 		}
+	}
+
+	if opts["--insecure"].(bool) {
+		config.Insecure = true
+		// The update could come from anyone
+		config.AutoUpdate = false
 	}
 
 	// Paths
