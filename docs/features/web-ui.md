@@ -19,7 +19,7 @@ See [Download Counters](../reference/api#download-counters) for what counts as a
 
 ## Short Links
 
-With the "Short link" option, the upload gets a short link such as `https://plik.root.gg/s/k7m2x9qr`. The page then shares short links to the upload and its files.
+With the "Short link" option, the upload gets a short link such as `https://plik.example.com/s/k7m2x9qr`. The page then shares short links to the upload and its files.
 
 A short link is easier to copy, but also [easier to guess](../guide/security#short-links). These links stay long:
 

@@ -78,7 +78,7 @@ Legacy uploads (created before version 1.4) use MD5 hashing and continue to work
 
 ## Short Links
 
-An upload can have a short link, such as `https://plik.root.gg/s/k7m2x9qr`. It is easier to copy, but also easier to guess than the usual link: its ID has 8 characters instead of 16. If a server has 10,000 short links, somebody trying 1,000 IDs per second finds one in about a day.
+An upload can have a short link, such as `https://plik.example.com/s/k7m2x9qr`. It is easier to copy, but also easier to guess than the usual link: its ID has 8 characters instead of 16. If a server has 10,000 short links, somebody trying 1,000 IDs per second finds one in about a day.
 
 Short links are off by default. Protect the upload with a password if the files are private.
 
