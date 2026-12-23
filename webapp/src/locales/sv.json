@@ -74,6 +74,8 @@
         "passwordHelp": "Skydda uppladdningen med ett lösenord",
         "passwordPlaceholder": "Lösenord",
         "copyPassword": "Kopiera lösenord",
+        "shortLink": "Kort länk",
+        "shortLinkHelp": "Få en kort länk som är lätt att skriva av. Den är också lättare att gissa: lägg till ett lösenord om filerna är privata",
         "comment": "Kommentar",
         "commentHelp": "Lägg till ett Markdown-formaterat meddelande på nedladdningssidan",
         "extendTTL": "Förläng TTL vid åtkomst",

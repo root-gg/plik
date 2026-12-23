@@ -461,7 +461,7 @@ func TestUploadAskPassword(t *testing.T) {
 
 	browser := openDirectLink(t, config, "Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
 	require.Equal(t, http.StatusSeeOther, browser.Code)
-	require.Contains(t, browser.Header().Get("Location"), "/#/?download=%2Ffile%2Fupload%2Ffile%2Fname%3Fdl%3D1&id=")
+	require.Contains(t, browser.Header().Get("Location"), "&download=%2Ffile%2Fupload%2Ffile%2Fname%3Fdl%3D1")
 	require.Empty(t, browser.Header().Get("WWW-Authenticate"), "the browser would show its pop-up")
 
 	curl := openDirectLink(t, config, "Accept", "*/*")

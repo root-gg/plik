@@ -291,6 +291,20 @@ func (b *Backend) getMigrations() []*gormigrate.Migration {
 				b.log.Criticalf("Something went wrong. Please check database status manually")
 				return nil
 			},
+		}, {
+			ID: "0014-short-id",
+			Migrate: func(tx *gorm.DB) error {
+				type Upload struct {
+					ShortID *string `json:"shortId,omitempty" gorm:"size:16;uniqueIndex:idx_upload_short_id"`
+				}
+
+				b.log.Warning("Applying database migration 0014-short-id")
+				return b.setupTxForMigration(tx).AutoMigrate(&Upload{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				b.log.Criticalf("Something went wrong. Please check database status manually")
+				return nil
+			},
 		},
 	}
 

@@ -117,6 +117,7 @@ buildInfo, err := client.GetServerVersion()
 | `upload.DownloadZipArchive()` | Download all files as zip |
 | `upload.TTL` | Set TTL (seconds) |
 | `upload.OneShot` / `upload.Stream` / `upload.Removable` | Upload options |
+| `upload.ShortLink` | Get a short link: `GetURL()` of the upload and of its files then return it |
 
 ### File
 

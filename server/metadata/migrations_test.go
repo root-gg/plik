@@ -112,6 +112,7 @@ func generateTestData(t *testing.T, b *Backend) {
 	upload3.UploadToken = "UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX"
 	upload3.User = user.ID
 	upload3.Token = userToken.Token
+	upload3.ShortID = new("k7m2-x9qr")
 	file3 := upload3.NewFile()
 	file3.ID = "FILE3XXXXXXXXXXX"
 	file3.Name = "filename"

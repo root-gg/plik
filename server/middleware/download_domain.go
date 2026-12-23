@@ -3,6 +3,7 @@ package middleware
 import (
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/root-gg/plik/server/common"
@@ -44,7 +45,7 @@ func RestrictDownloadDomain(config *common.Configuration) func(http.Handler) htt
 				return
 			}
 
-			// File/stream/archive endpoints are allowed on the download domain
+			// File endpoints are allowed on the download domain
 			if isFileEndpoint(req.URL.Path) {
 				next.ServeHTTP(resp, req)
 				return
@@ -67,9 +68,12 @@ func RestrictDownloadDomain(config *common.Configuration) func(http.Handler) htt
 	}
 }
 
-// isFileEndpoint returns true if the path is a file, stream, or archive endpoint.
+var shortFileLinkRe = regexp.MustCompile("^/" + common.ShortIDPattern + "/")
+
+// isFileEndpoint returns true if the path is a file, stream, or archive endpoint, or the short link of a file.
 func isFileEndpoint(path string) bool {
 	return strings.HasPrefix(path, "/file/") ||
 		strings.HasPrefix(path, "/stream/") ||
-		strings.HasPrefix(path, "/archive/")
+		strings.HasPrefix(path, "/archive/") ||
+		shortFileLinkRe.MatchString(path)
 }

@@ -33,6 +33,7 @@ type CliConfig struct {
 	Stream    bool   // Block until remote user starts downloading (if available server side)
 	TTL       int    // Upload time-to-live in seconds (0 = server default)
 	ExtendTTL bool   // Extend expiration on access (if available server side)
+	ShortLink bool   // Get a short link, easier to copy but also easier to guess (if available server side)
 	Comments  string // Default upload comments (Markdown)
 
 	// --- Authentication ---
@@ -141,6 +142,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	configLine(w, fmt.Sprintf("Stream = %t", c.Stream), "Stream upload, blocks until download starts (if available server side)")
 	configLine(w, fmt.Sprintf("TTL = %d", c.TTL), "Upload time-to-live in seconds (0 = server default)")
 	configLine(w, fmt.Sprintf("ExtendTTL = %t", c.ExtendTTL), "Extend expiration on access (if available server side)")
+	configLine(w, fmt.Sprintf("ShortLink = %t", c.ShortLink), "Get a short link, easier to copy but also easier to guess (if available server side)")
 	configLine(w, fmt.Sprintf("Comments = %q", c.Comments), "Default upload comments (Markdown)")
 	fmt.Fprintln(w)
 
@@ -549,6 +551,7 @@ func (c *CliConfig) NewClient(name string) *plik.Client {
 	client.Removable = c.Removable
 	client.TTL = c.TTL
 	client.ExtendTTL = c.ExtendTTL
+	client.ShortLink = c.ShortLink
 	client.Comments = c.Comments
 	client.Login = c.Login
 	client.Password = c.Password
@@ -709,6 +712,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 		config.Removable = common.IsFeatureDefault(serverConfig.FeatureRemovable)
 		config.Stream = common.IsFeatureDefault(serverConfig.FeatureStream)
 		config.ExtendTTL = common.IsFeatureDefault(serverConfig.FeatureExtendTTL)
+		config.ShortLink = common.IsFeatureDefault(serverConfig.FeatureShortLink)
 
 		// Skip interactive login during first-run setup when --login is set,
 		// the --login handler in main() will perform the login flow.
@@ -875,6 +879,10 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 
 	if opts["--extend-ttl"].(bool) {
 		config.ExtendTTL = true
+	}
+
+	if opts["--short-link"].(bool) {
+		config.ShortLink = true
 	}
 
 	// Enable archive mode ?

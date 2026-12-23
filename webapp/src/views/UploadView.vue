@@ -3,6 +3,7 @@ import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { config, isFeatureEnabled, isFeatureForced, isFeatureDefaultOn } from '../config.js'
 import { createUpload } from '../api.js'
+import { getUploadRoute } from '../address.js'
 import { setToken } from '../tokenStore.js'
 import { setPendingFiles } from '../pendingUploadStore.js'
 import { generateRef, ttlToSeconds, secondsToTTL, humanReadableSize, isMarkdownFile } from '../utils.js'
@@ -52,6 +53,7 @@ const settings = reactive({
   password: '',
   commentEnabled: isFeatureDefaultOn('comments'),
   extendTTL: isFeatureDefaultOn('extend_ttl'),
+  shortLink: isFeatureDefaultOn('short_link'),
   e2eeEnabled: isFeatureDefaultOn('e2ee'),
   e2eePassphrase: '',
   // When both defaultTTL and maxTTL are 0 (no limit), default to "never expires" ON (opt-out)
@@ -220,6 +222,7 @@ function buildUploadParams() {
     stream: settings.stream,
     removable: settings.removable,
     extend_ttl: settings.extendTTL,
+    shortLink: settings.shortLink,
     ttl: settings.neverExpires ? -1 : ttlToSeconds(settings.ttlValue, settings.ttlUnit),
   }
 
@@ -248,6 +251,14 @@ function buildUploadParams() {
 
 const commentsRequired = computed(() => isFeatureForced('comments') && !commentText.value.trim())
 
+// Open the page of the new upload, which uploads its files
+function openUpload(upload, ...pending) {
+  const route = getUploadRoute(upload)
+  setPendingFiles(route.query.id, ...pending)
+  setToken(route.query.id, upload.uploadToken)
+  router.push(route)
+}
+
 // Shows what is missing, if anything
 function checkSettings() {
   uploadError.value = null
@@ -270,9 +281,7 @@ async function createEmptyUpload() {
     const upload = await createUpload(buildUploadParams())
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
     const password = settings.passwordEnabled ? settings.password : null
-    setPendingFiles(upload.id, [], passphrase, password)
-    setToken(upload.id, upload.uploadToken)
-    router.push({ path: '/', query: { id: upload.id } })
+    openUpload(upload, [], passphrase, password)
   } catch (err) {
     uploadError.value = err.status
       ? `${err.message} (HTTP ${err.status})`
@@ -299,11 +308,7 @@ async function doUpload() {
 
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
     const password = settings.passwordEnabled ? settings.password : null
-    setPendingFiles(upload.id, pendingFiles, passphrase, password)
-
-    // Navigate to download view — passphrase is carried via pendingUploadStore
-    setToken(upload.id, upload.uploadToken)
-    router.push({ path: '/', query: { id: upload.id } })
+    openUpload(upload, pendingFiles, passphrase, password)
   } catch (err) {
     uploadError.value = err.status
       ? `${err.message} (HTTP ${err.status})`

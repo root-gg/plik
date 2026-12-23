@@ -82,6 +82,16 @@ Passwords are hashed using **bcrypt(sha256(credentials))** before storage; the p
 Legacy uploads (created before version 1.4) use MD5 hashing and continue to work until they expire.
 :::
 
+## Short Links
+
+An upload can have a short link, such as `https://plik.example.com/k7m2-x9qr`. It is easier to copy, but also easier to guess than a long link. If a server has 10,000 short links, somebody trying 5,000 IDs per second finds one in about 6 hours.
+
+With `ShortLinkLength = 12`, it takes about 700 years. Use it on a public server, or with `FeatureShortLink = "forced"`, which gives every upload a short link.
+
+By default, an upload only gets a short link if its owner asks for one. Protect the upload with a password if the files are private.
+
+With `FeatureShortLink = "disabled"`, no new short link can be created. The existing ones work until their uploads expire.
+
 ## Archive Compression
 
 By default, archive downloads use `zip.Deflate` compression (`EnableArchiveCompression = true`). On public instances, consider disabling compression to reduce CPU load from archive generation.
@@ -152,7 +162,7 @@ If only `DownloadDomain` is set without `PlikDomain`, the UI/API restriction is 
 
 | Request type | Download domain behavior |
 |---|---|
-| File/stream/archive | ✅ Served normally |
+| File/stream/archive, and [short links](#short-links) of files | ✅ Served normally |
 | `/health` | ✅ Served normally (for load balancer probes) |
 | Everything else (UI, API) | 🔄 Redirect to `PlikDomain` |
 

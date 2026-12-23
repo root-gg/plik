@@ -9,7 +9,7 @@
 | Layer       | Tech                          |
 |-------------|-------------------------------|
 | Framework   | Vue 3 (Composition API, `<script setup>`) |
-| Router      | Vue Router 4, hash history (`#/`) |
+| Router      | Vue Router 5, hash addresses (`#/`) except short links |
 | i18n        | vue-i18n v11 (Composition API mode, `useI18n()` / global `$t()`) |
 | Styling     | Tailwind CSS v4 (via `@import "tailwindcss"`) with custom `@utility` and `@theme` blocks |
 | Code Editor | CodeMirror 6 (`@codemirror/language-data` for syntax, `@codemirror/theme-one-dark`) |
@@ -21,11 +21,12 @@
 
 ## Routing & URL Format
 
-All routes use hash-history (`#/`):
+The address of a page starts with `/#/`, except the page of an upload with a short link:
 
 | Route          | View            | Purpose                                   |
 |----------------|-----------------|-------------------------------------------|
 | `/#/`          | `RootView`      | Upload (no query) or Download (`?id=...`) |
+| `/k7m2-x9qr`   | `RootView`      | Download, for the router it is `/?id=k7m2-x9qr` |
 | `/#/login`     | `LoginView`     | Local + OAuth login                       |
 | `/#/home`      | `HomeView`      | User dashboard (uploads, tokens, account) |
 | `/#/admin`     | `AdminView`     | Admin panel (stats, users, all uploads)   |
@@ -36,6 +37,10 @@ All routes use hash-history (`#/`):
 Admin link (upload-level): `/#/?id=<uploadId>&uploadToken=<token>`
 Deep link to a specific file: `/#/?id=<uploadId>&file=<fileId>`
 Deep link to a media timestamp: `/#/?id=<uploadId>&file=<fileId>&t=<seconds>`
+
+With a short link, these options come after a `#`: `/k7m2-x9qr#file=<fileId>&t=<seconds>`. The server never sees what follows a `#`, so a short link can hold a passphrase or an upload token.
+
+`address.js` converts between the two (`toAddress()`, `toRoute()`) and builds every link to an upload page (`getUploadURL()`).
 
 `RootView.vue` checks `route.query.id` — if present, renders `DownloadView`; otherwise `UploadView`.
 
@@ -75,7 +80,7 @@ Filter/sort state is appended as query parameters (e.g. `/#/admin/users?provider
 
 **Sync strategy**: Tab changes use `router.push()` (creates history entries — back/forward works between tabs). Filter changes use `router.replace()` (avoids cluttering history with each filter tweak). Router constraints (`/:tab(stats|users|uploads)`) reject invalid tab segments.
 
-> **Gotcha**: The router uses `createWebHashHistory()`, so all URLs include `#/`. The `base` in `api.js` is computed from `window.location.origin + pathname` (without hash), so API calls go to the correct backend path.
+> **Gotcha**: Don't build a URL from `window.location.pathname`, it can be a short link. Use `base` from `address.js`.
 
 ### Auth Navigation Guard
 
@@ -303,12 +308,14 @@ The URL prefix changes based on whether the upload uses streaming:
 - Normal: `/file/...`
 - Streaming: `/stream/...`
 
+Links to the files of an upload with a short link use `/{shortID}/...` instead (except streamed files), see `getFileURL()` in `api.js`.
+
 ### Upload flow (UploadView → DownloadView)
 
 1. `buildUploadParams()` pre-populates files (with `reference` fields) so the server assigns IDs upfront
 2. `createUpload(params)` → server returns upload with `id`, `uploadToken`, and pre-created file entries (with IDs)
 3. `setPendingFiles(id, files, passphrase, password)` stashes files in the in-memory `pendingUploadStore` — file IDs are matched via `reference` (not array index)
-4. `setToken(id, token)`, then `router.push({ path: '/', query: { id } })` — **navigates immediately**
+4. `setToken(id, token)`, then `router.push(getUploadRoute(upload))` — **navigates immediately** (`id` is the short ID if there is one)
 5. DownloadView mounts, calls `consumePendingFiles(id)` to retrieve the stashed files
 6. Auto-starts `uploadPendingFiles()` — uploads files concurrently (max 5 at a time) with a worker pool
 7. Status updates are **local** (reactive mutations on `upload.value.files[i].status`) — no `fetchUpload()` during uploads to avoid UI flash
@@ -808,7 +815,7 @@ The `isTextFile()` utility in `utils.js` determines if a file can be viewed in t
 1. **Size**: Max 5 MB (`MAX_VIEWABLE_SIZE`)
 2. **MIME type**: `text/*` prefix only — the server detects MIME types via Go's `http.DetectContentType`, which returns `text/plain` for all text-like content (JS, JSON, Go, Python, etc.) and `application/octet-stream` for binary
 
-`FileRow.vue` uses this to conditionally show a "View" button on uploaded files in download mode. The View button is also hidden for one-shot (`isOneShot` prop) and streaming (`isStream` prop) uploads.
+`FileRow.vue` uses this to conditionally show a "View" button on uploaded files in download mode. The View button is also hidden for one-shot (`upload.oneShot`) and streaming (`upload.stream`) uploads.
 
 ### Charset-Aware Text Decoding
 
@@ -897,7 +904,7 @@ When an upload contains multiple viewable files (text, image, video, or audio), 
 
 The viewer state is synced bidirectionally with URL query parameters for sharing:
 
-- **`file=<fileId>`**: When a file viewer opens, `syncViewerToUrl()` adds `file=<fileId>` to the URL via `router.replace()`. When the viewer closes, the param is removed. On page load, if `file=` is in the URL, the corresponding file is auto-opened in the viewer.
+- **`file=<fileId>`**: When a file viewer opens, `syncViewerToUrl()` adds `file=<fileId>` to the URL via `router.replace()`, except for the only file of an upload, which opens by itself (unless the link has a time). When the viewer closes, the param is removed. On page load, if `file=` is in the URL, the corresponding file is auto-opened in the viewer.
 - **`t=<seconds>`**: On page load, if `t=` is present for a video/audio file, the media element seeks to that time once `loadedmetadata` fires and attempts autoplay. The `t=` param is preserved in the URL while viewing media but is **not** live-updated during playback.
 - **"Copy link at current time"** button appears in the viewer header for video/audio files — copies the full URL including `file=` and `t=` at the current playback position.
 - Uses `router.replace()` (not `push`) to avoid cluttering browser history. No `path` is specified in `router.replace()` calls so the app works under sub-paths.
@@ -920,6 +927,7 @@ Tests live in `src/__tests__/` and cover pure utility functions, config helpers,
 | File | Scope |
 |------|-------|
 | `utils.test.js` | All pure functions in `utils.js` (formatting, conversion, round-trips) |
+| `address.test.js` | Addresses of the pages, with and without a short link |
 | `config.test.js` | Feature flag helpers (`isFeatureEnabled`, `isFeatureForced`, `isFeatureDefaultOn`) |
 | `markdown.test.js` | Markdown rendering + XSS sanitization via DOMPurify |
 | `pendingUploadStore.test.js` | One-shot store semantics (set, consume, double-consume) |
@@ -954,6 +962,7 @@ Tests live in `webapp/e2e/` and cover core flows:
 | `streaming.spec.js` | Stream upload, URL path, hidden actions |
 | `customization.spec.js` | Runtime settings.json override, custom CSS/JS injection, white-label fallback |
 | `mermaid.spec.js` | Mermaid diagram rendering, source stashing, comment SVG, theme reactivity |
+| `short-link.spec.js` | Short links in the address bar, the Share box and the files |
 | `subpath.spec.js` | Subpath deployment (`Path=/sub`): asset loading, settings.json URL, theme/flag paths, upload/download, API URL scoping |
 | `language-picker.spec.js` | Language picker visibility, dropdown, localStorage, wildcards, flags |
 
@@ -961,7 +970,7 @@ Tests live in `webapp/e2e/` and cover core flows:
 
 > **Gotcha**: In the subpath project, `page.goto('./')` must be used instead of `page.goto('/')`. Playwright resolves `/` as an absolute path from the origin (`http://localhost:8586/`), ignoring the subpath in `baseURL`. The `'./'` form stays relative to the base.
 
-**Fixtures** (`e2e/fixtures.js`): `authenticatedPage` provides a pre-logged-in admin session; `withConfig(overrides)` intercepts `/config` API to test feature flags; `withVersion(overrides)` intercepts `/version` API for badge testing; `uploadTestFile()` creates a quick upload through the UI. Note: the `authenticatedPage` fixture uses `fetch('/auth/local/login')` with an absolute path — it works for the root-path project but not for `chromium-subpath`. The subpath spec has its own `loginAs()` helper that derives the API base from `window.location.pathname`, mirroring how `api.js` works in production.
+**Fixtures** (`e2e/fixtures.js`): `authenticatedPage` provides a pre-logged-in admin session; `withConfig(overrides)` intercepts `/config` API to test feature flags; `withVersion(overrides)` intercepts `/version` API for badge testing; `uploadTestFile()` creates a quick upload through the UI. Note: the `authenticatedPage` fixture uses `fetch('/auth/local/login')` with an absolute path — it works for the root-path project but not for `chromium-subpath`. The subpath spec has its own `loginAs()` helper that derives the API base from `window.location.pathname`.
 
 ---
 
@@ -1094,7 +1103,7 @@ Provides streaming encryption/decryption using the `age-encryption` npm package:
 
 ### Server Behavior for E2EE Uploads
 
-- **Browser redirect**: `GetFile` handler checks `common.IsPlikWebapp(req)` (via `X-ClientApp: web_client` header) — if the request is from the webapp and the upload has `E2EE != ""`, it redirects to `/#/?id=<uploadId>` so the webapp handles passphrase input and decryption
+- **Browser redirect**: `GetFile` handler checks `common.IsPlikWebapp(req)` (via `X-ClientApp: web_client` header) — if the request is from the webapp and the upload has `E2EE != ""`, it redirects to the page of the upload (`/#/?id=<uploadId>`, or its short link) so the webapp handles passphrase input and decryption
 - **Content-Type**: E2EE uploads are always served as `application/octet-stream` — content-type detection on encrypted bytes is meaningless
 - **CLI downloads**: Non-webapp requests get raw encrypted bytes directly (for piping to `age --decrypt`)
 

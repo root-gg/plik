@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -441,6 +442,7 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.AddFile)).Methods("POST")
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.RemoveFile)).Methods("DELETE")
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChainWithRedirect.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
+	router.Handle("/{uploadID:"+common.ShortIDPattern+"}/{filename}", tokenChainWithRedirect.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
 	router.Handle("/archive/{uploadID}/{filename}", tokenChainWithRedirect.Append(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload).Then(handlers.GetArchive)).Methods("HEAD", "GET", "OPTIONS")
 
 	router.Handle("/auth/google/login", authChain.Then(handlers.GoogleLogin)).Methods("GET")
@@ -491,6 +493,10 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 		// The name of the files in assets changes with their content, but not the name of the others ( index.html, themes,... )
 		webapp := common.NoDirListing(http.FileServer(http.Dir(ps.config.WebappDirectory)))
 		router.PathPrefix("/assets/").Handler(webapp)
+		// The webapp finds the short ID in the address
+		router.Handle("/{uploadID:"+common.ShortIDPattern+"}", common.NoCache(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+			http.ServeFile(resp, req, filepath.Join(ps.config.WebappDirectory, "index.html"))
+		}))).Methods("HEAD", "GET")
 		router.PathPrefix("/").Handler(common.NoCache(webapp))
 	}
 

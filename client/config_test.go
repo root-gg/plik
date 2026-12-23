@@ -27,6 +27,7 @@ func makeOpts() docopt.Opts {
 		"--stream":          false,
 		"--ttl":             nil,
 		"--extend-ttl":      false,
+		"--short-link":      false,
 		"--comments":        nil,
 		"-p":                false,
 		"--password":        nil,
@@ -176,6 +177,7 @@ func TestUnmarshalArgs_Flags(t *testing.T) {
 		{"--quiet", func(c *CliConfig) bool { return c.Quiet }, "Quiet"},
 		{"--debug", func(c *CliConfig) bool { return c.Debug }, "Debug"},
 		{"--extend-ttl", func(c *CliConfig) bool { return c.ExtendTTL }, "ExtendTTL"},
+		{"--short-link", func(c *CliConfig) bool { return c.ShortLink }, "ShortLink"},
 		{"--yes", func(c *CliConfig) bool { return c.Yes }, "Yes"},
 	}
 	for _, tt := range tests {

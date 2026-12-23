@@ -27,7 +27,6 @@ import {
     charsetFromContentType,
     lastDailyStats,
     MAX_VIEWABLE_SIZE,
-    getUploadUrl,
 } from '../utils.js'
 
 // ── humanReadableSize ──
@@ -666,15 +665,6 @@ describe('isViewableFile', () => {
 
     it('returns false for SVG files (content-type neutralized for security)', () => {
         expect(isViewableFile({ fileType: 'image/svg+xml' })).toBe(false)
-    })
-})
-
-// ── getUploadUrl ──
-
-describe('getUploadUrl', () => {
-    it('builds hash-based URL', () => {
-        const url = getUploadUrl({ id: 'abc123' })
-        expect(url).toContain('#/?id=abc123')
     })
 })
 

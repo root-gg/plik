@@ -757,7 +757,7 @@ func TestGetFileURL_NoDownloadDomain(t *testing.T) {
 	config.PlikDomain = "https://plik.root.gg"
 	err := config.Initialize()
 	require.NoError(t, err)
-	got := config.GetFileURL("upload1", "file1", "test.txt", false)
+	got := config.GetFileURL(&Upload{ID: "upload1"}, &File{ID: "file1", Name: "test.txt"})
 	require.Equal(t, "https://plik.root.gg/file/upload1/file1/test.txt", got)
 }
 
@@ -767,7 +767,7 @@ func TestGetFileURL_WithDownloadDomainAndPath(t *testing.T) {
 	config.Path = "/sub"
 	err := config.Initialize()
 	require.NoError(t, err)
-	got := config.GetFileURL("upload1", "file1", "test.txt", false)
+	got := config.GetFileURL(&Upload{ID: "upload1"}, &File{ID: "file1", Name: "test.txt"})
 	require.Equal(t, "https://dl.plik.root.gg/sub/file/upload1/file1/test.txt", got)
 }
 
@@ -777,8 +777,8 @@ func TestGetFileURL_StreamMode(t *testing.T) {
 	config.Path = "/sub"
 	err := config.Initialize()
 	require.NoError(t, err)
-	got := config.GetFileURL("upload1", "file1", "test.txt", true)
-	require.Equal(t, "https://dl.plik.root.gg/sub/stream/upload1/file1/test.txt", got)
+	got := config.GetFileURL(&Upload{ID: "upload1", ShortID: new("k7m2-x9qr"), Stream: true}, &File{ID: "file1", Name: "test.txt"})
+	require.Equal(t, "https://dl.plik.root.gg/sub/stream/upload1/file1/test.txt", got, "a streamed file should keep its long link")
 }
 
 func TestGetFileURL_SpecialCharsInName(t *testing.T) {
@@ -786,27 +786,6 @@ func TestGetFileURL_SpecialCharsInName(t *testing.T) {
 	config.PlikDomain = "https://plik.root.gg"
 	err := config.Initialize()
 	require.NoError(t, err)
-	got := config.GetFileURL("upload1", "file1", "my file (1).txt", false)
+	got := config.GetFileURL(&Upload{ID: "upload1"}, &File{ID: "file1", Name: "my file (1).txt"})
 	require.Equal(t, "https://plik.root.gg/file/upload1/file1/my%20file%20%281%29.txt", got)
-}
-
-// ── GetArchiveURL ──────────────────────────────────────────────────────────
-
-func TestGetArchiveURL_NoDownloadDomain(t *testing.T) {
-	config := NewConfiguration()
-	config.PlikDomain = "https://plik.root.gg"
-	err := config.Initialize()
-	require.NoError(t, err)
-	got := config.GetArchiveURL("upload1", "archive.zip")
-	require.Equal(t, "https://plik.root.gg/archive/upload1/archive.zip", got)
-}
-
-func TestGetArchiveURL_WithDownloadDomainAndPath(t *testing.T) {
-	config := NewConfiguration()
-	config.DownloadDomain = "https://dl.plik.root.gg"
-	config.Path = "/sub"
-	err := config.Initialize()
-	require.NoError(t, err)
-	got := config.GetArchiveURL("upload1", "archive.zip")
-	require.Equal(t, "https://dl.plik.root.gg/sub/archive/upload1/archive.zip", got)
 }

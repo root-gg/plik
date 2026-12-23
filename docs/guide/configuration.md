@@ -82,6 +82,8 @@ Features can be set to one of four states:
 | `FeatureComments` | `enabled` | Markdown comments on uploads |
 | `FeatureSetTTL` | `enabled` | Custom TTL setting |
 | `FeatureExtendTTL` | `disabled` | Extend TTL on each download |
+| `FeatureShortLink` | `enabled` | [Short links](./security#short-links) to an upload and its files |
+| `ShortLinkLength` | `8` | Characters in the ID of a short link: 8, or 12 which is [much harder to guess](./security#short-links) |
 | `FeatureClients` | `enabled` | Show CLI download button in UI (enable/disable only) |
 | `FeatureApiTokens` | `enabled` | API token creation, usage via `X-PlikToken` header, and CLI auth flow. When `disabled` + `FeatureAuthentication=forced`, `FeatureClients` is also auto-disabled (enable/disable only) |
 | `FeatureGithub` | `enabled` | Show source code link in UI |

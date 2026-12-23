@@ -226,7 +226,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 
 	if ctx.IsQuick() {
 		// Do our best to print the file url in the response.
-		fileURL := ctx.GetConfig().GetFileURL(upload.ID, file.ID, file.Name, upload.Stream)
+		fileURL := ctx.GetConfig().GetFileURL(upload, file)
 		_, _ = resp.Write([]byte(fileURL + "\n"))
 	} else {
 		common.WriteJSONResponse(resp, file)

@@ -74,6 +74,8 @@
         "passwordHelp": "Yüklemeyi parolayla koruyun",
         "passwordPlaceholder": "Parola",
         "copyPassword": "Parolayı kopyala",
+        "shortLink": "Kısa bağlantı",
+        "shortLinkHelp": "Elle yazması kolay, kısa bir bağlantı alın. Tahmin edilmesi de daha kolaydır: dosyalar özelse parola ekleyin",
         "comment": "Yorum",
         "commentHelp": "İndirme sayfasına Markdown biçiminde bir mesaj ekleyin",
         "extendTTL": "Erişildiğinde TTL'yi uzat",

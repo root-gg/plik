@@ -11,8 +11,9 @@ import {
     createUser as apiCreateUser, deleteUser as apiDeleteUser,
     updateUser, removeUpload, getVersion
 } from '../api.js'
+import { getUploadRoute } from '../address.js'
 import {
-    humanReadableSize, quotaLabel, ttlLabel, getUploadUrl,
+    humanReadableSize, quotaLabel, ttlLabel,
     buildEditForm, buildEditPayload,
     clampQuota, filterQuotaInput, defaultSizeHint, defaultTTLHint, TTL_UNITS,
 } from '../utils.js'
@@ -715,10 +716,10 @@ onMounted(async () => {
               <h3 class="text-sm text-surface-400 uppercase tracking-wider mb-4">{{ $t('adminView.mostDownloaded') }}</h3>
               <div class="space-y-2 text-sm">
                 <div v-for="upload in mostDownloaded" :key="upload.id" class="flex items-center gap-4">
-                  <a :href="getUploadUrl(upload)"
+                  <router-link :to="getUploadRoute(upload)"
                      class="font-mono text-accent-400 hover:text-accent-300 transition-colors shrink-0">
                     {{ upload.id }}
-                  </a>
+                  </router-link>
                   <span class="flex-1 min-w-0 truncate text-surface-300">{{ upload.files.map(file => file.fileName).join(', ') }}</span>
                   <DownloadCount :downloads="upload.downloads" />
                 </div>

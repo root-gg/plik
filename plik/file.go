@@ -202,7 +202,8 @@ func (file *File) Upload() (err error) {
 	return err
 }
 
-// GetURL returns the URL to download the file
+// GetURL returns the URL to download the file, a short link if the upload has one.
+// A streamed file keeps its long link: with several servers, its IDs tell which one has the stream.
 func (file *File) GetURL() (URL *url.URL, err error) {
 
 	// Get upload metadata
@@ -215,11 +216,6 @@ func (file *File) GetURL() (URL *url.URL, err error) {
 	fileMetadata := file.Metadata()
 	if fileMetadata == nil || fileMetadata.ID == "" {
 		return nil, fmt.Errorf("file has not been uploaded yet")
-	}
-
-	mode := "file"
-	if uploadMetadata.Stream {
-		mode = "stream"
 	}
 
 	var domain string
@@ -235,10 +231,7 @@ func (file *File) GetURL() (URL *url.URL, err error) {
 		domain = file.upload.client.URL
 	}
 
-	fileURL := fmt.Sprintf("%s/%s/%s/%s/%s", domain, mode, uploadMetadata.ID, fileMetadata.ID, url.PathEscape(fileMetadata.Name))
-
-	// Parse to get a nice escaped url
-	return url.Parse(fileURL)
+	return url.Parse(domain + uploadMetadata.GetFileURLPath(fileMetadata))
 }
 
 // WrapReader a convenient function to alter the content of the file on the file ( encrypt / display progress / ... )

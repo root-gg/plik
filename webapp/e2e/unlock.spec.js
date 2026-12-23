@@ -34,6 +34,17 @@ test('unlock starts the download of a direct link', async ({ request, page }) =>
     expect((await download).suggestedFilename()).toBe('sample.bin')
 })
 
+test('unlock starts the download of a short link', async ({ request, page }) => {
+    const { shortId } = await protectedUpload(request, { shortLink: true })
+    await page.goto(`/${shortId}/sample.bin?dl=1`)
+    await page.getByLabel('Password', { exact: true }).fill('example')
+    await expect(page).toHaveURL(new RegExp(`/${shortId}#download=`))
+    const download = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    expect((await download).suggestedFilename()).toBe('sample.bin')
+    await expect(page).toHaveURL(`/${shortId}`)
+})
+
 test('unlock ignores a resume URL for another upload', async ({ request, page }) => {
     const { id } = await protectedUpload(request)
     const other = await protectedUpload(request)

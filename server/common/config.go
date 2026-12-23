@@ -88,6 +88,8 @@ type Configuration struct {
 	FeatureGithub         string `json:"feature_github"`
 	FeatureText           string `json:"feature_text"`
 	FeatureE2EE           string `json:"feature_e2ee"`
+	FeatureShortLink      string `json:"feature_short_link"`
+	ShortLinkLength       int    `json:"-"`
 
 	// Deprecated Feature Flags
 	Authentication      bool `json:"authentication"`      // Deprecated: >1.3.6
@@ -153,6 +155,7 @@ func NewConfiguration() (config *Configuration) {
 	config.MaxFileSize = 10000000000 // 10GB
 	config.MaxUserSize = -1          // Default max size per user (-1 for unlimited)
 	config.MaxFilePerUpload = 1000
+	config.ShortLinkLength = 8
 
 	config.DefaultTTL = 2592000 // 30 days
 	config.MaxTTL = 2592000     // 30 days
@@ -540,30 +543,8 @@ func (config *Configuration) GetDownloadURL() *url.URL {
 }
 
 // GetFileURL returns the full download URL for a file.
-// When stream is true, uses the /stream/ endpoint instead of /file/.
-func (config *Configuration) GetFileURL(uploadID, fileID, fileName string, stream bool) string {
-	mode := "file"
-	if stream {
-		mode = "stream"
-	}
-	u := config.GetDownloadURL()
-	// Set Path (decoded) for correct URL semantics, and RawPath (encoded) so .String()
-	// emits exactly one level of percent-encoding (no double-encoding).
-	rawSuffix := fmt.Sprintf("/%s/%s/%s/%s", mode, uploadID, fileID, url.PathEscape(fileName))
-	decodedSuffix := fmt.Sprintf("/%s/%s/%s/%s", mode, uploadID, fileID, fileName)
-	u.RawPath = u.Path + rawSuffix
-	u.Path = u.Path + decodedSuffix
-	return u.String()
-}
-
-// GetArchiveURL returns the full download URL for an upload archive.
-func (config *Configuration) GetArchiveURL(uploadID, archiveName string) string {
-	u := config.GetDownloadURL()
-	rawSuffix := fmt.Sprintf("/archive/%s/%s", uploadID, url.PathEscape(archiveName))
-	decodedSuffix := fmt.Sprintf("/archive/%s/%s", uploadID, archiveName)
-	u.RawPath = u.Path + rawSuffix
-	u.Path = u.Path + decodedSuffix
-	return u.String()
+func (config *Configuration) GetFileURL(upload *Upload, file *File) string {
+	return config.GetDownloadURL().String() + upload.GetFileURLPath(file)
 }
 
 // GetTlsVersion is a helper to get the TLS version
@@ -642,6 +623,7 @@ func (config *Configuration) String() string {
 	str += fmt.Sprintf("Upload set TTL : %s\n", config.FeatureSetTTL)
 	str += fmt.Sprintf("Upload extend TTL : %s\n", config.FeatureExtendTTL)
 	str += fmt.Sprintf("E2E encryption : %s\n", config.FeatureE2EE)
+	str += fmt.Sprintf("Upload short link : %s\n", config.FeatureShortLink)
 	str += fmt.Sprintf("Delete account : %s\n", config.FeatureDeleteAccount)
 	str += fmt.Sprintf("Archive compression : %t\n", config.EnableArchiveCompression)
 

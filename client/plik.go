@@ -28,6 +28,7 @@ Upload Options:
   -S, --stream              Stream upload (blocks until receiver downloads)
   -t, --ttl TTL             Time before expiration (e.g. 30m, 24h, 7d)
   --extend-ttl              Extend expiration on each download
+  --short-link              Get a short link, easier to copy but also easier to guess
   -p                        Prompt for a password to protect the upload
   --password PASSWD         Protect upload with a password (or login:password)
   --comments COMMENT        Set upload comments (Markdown)

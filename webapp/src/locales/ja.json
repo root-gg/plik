@@ -74,6 +74,8 @@
         "passwordHelp": "パスワードでアップロードを保護します",
         "passwordPlaceholder": "パスワード",
         "copyPassword": "パスワードをコピー",
+        "shortLink": "短縮リンク",
+        "shortLinkHelp": "手で書き写しやすい短いリンクを取得します。推測もされやすくなるため、非公開のファイルにはパスワードを追加してください",
         "comment": "コメント",
         "commentHelp": "ダウンロードページに Markdown 形式のメッセージを追加します",
         "extendTTL": "アクセス時に TTL を延長",

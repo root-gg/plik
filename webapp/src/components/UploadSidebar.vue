@@ -110,6 +110,7 @@ const hasAnySettings = computed(() =>
   isFeatureEnabled('password') ||
   isFeatureEnabled('comments') ||
   isFeatureEnabled('extend_ttl') ||
+  isFeatureEnabled('short_link') ||
   isFeatureEnabled('set_ttl') ||
   isFeatureEnabled('e2ee')
 )
@@ -280,6 +281,28 @@ const hasAnySettings = computed(() =>
           </div>
         </div>
       </div>
+
+      <!-- Short link -->
+      <label v-if="isFeatureEnabled('short_link')"
+             class="flex items-center gap-1 py-1 cursor-pointer group">
+        <svg class="w-3.5 h-3.5 text-teal-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+        </svg>
+        <span class="flex-1 text-sm text-surface-200 group-hover:text-surface-100 transition-colors">
+          {{ $t('uploadSidebar.shortLink') }}
+        </span>
+        <button type="button"
+                class="toggle-switch shrink-0"
+                :data-active="settings.shortLink"
+                :disabled="isFeatureForced('short_link')"
+                @click="!isFeatureForced('short_link') && updateSetting('shortLink', !settings.shortLink)">
+          <span class="toggle-dot" />
+        </button>
+        <span class="setting-help-wrap relative shrink-0" @click.prevent.stop>
+          <span class="setting-help" tabindex="0" role="button" aria-label="Help">?</span>
+          <span class="setting-tooltip">{{ $t('uploadSidebar.shortLinkHelp') }}</span>
+        </span>
+      </label>
 
       <!-- Comment -->
       <label v-if="isFeatureEnabled('comments')"

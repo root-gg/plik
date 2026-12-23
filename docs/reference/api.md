@@ -32,6 +32,10 @@ Authentication: session cookie or `X-PlikToken` header.
 | `DELETE` | `/stream/{uploadID}/{fileID}/{filename}` | Cancel stream upload |
 | `GET`, `HEAD` | `/stream/{uploadID}/{fileID}/{filename}` | Stream download |
 | `GET`, `HEAD` | `/archive/{uploadID}/{filename}` | Download all files as zip |
+| `GET`, `HEAD` | `/{shortID}` | Upload page |
+| `GET`, `HEAD` | `/{shortID}/{filename}` | Download file |
+
+`{uploadID}` can be the ID of an upload or its short ID.
 
 ### GET /version
 
@@ -65,7 +69,8 @@ Public endpoint. All callers receive `version`, `clients`, and `releases`. Admin
     "login": "foo",
     "password": "bar",
     "comments": "optional markdown",
-    "e2ee": "age"
+    "e2ee": "age",
+    "shortLink": true
 }
 ```
 
@@ -74,6 +79,7 @@ Response:
 ```json
 {
     "id": "TczL35OTIb3InNr6",
+    "shortId": "k7m2-x9qr",
     "uploadToken": "50lGHbLEIrpJOl4uECddTI7pga...",
     "downloadDomain": "https://dl.example.com",
     "downloadURL": "https://dl.example.com/sub",
@@ -83,6 +89,8 @@ Response:
 
 `downloadDomain` — raw domain configured as `DownloadDomain`, kept for backward compatibility.
 `downloadURL` — fully-qualified base URL for file/archive links. Present when `PlikDomain` or `DownloadDomain` is configured. Uses `DownloadDomain + Path` when set, otherwise `PlikDomain + Path`. Absent when neither domain is configured — clients should fall back to the URL they used to reach the server.
+
+`shortId` — ID to use in the short links `/{shortID}` and `/{shortID}/{filename}`. Only present if the upload was created with `shortLink`, or if the server forces short links. Letter case doesn't matter.
 
 ### Add File (POST /file/{uploadID})
 

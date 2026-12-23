@@ -1,4 +1,5 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
+import { base, toAddress, toRoute } from './address.js'
 import { config } from './config.js'
 import { auth } from './authStore.js'
 import RootView from './views/RootView.vue'
@@ -58,8 +59,18 @@ const routes = [
     },
 ]
 
+const webHistory = createWebHistory(new URL(base).pathname)
+
 const router = createRouter({
-    history: createWebHashHistory(),
+    history: {
+        ...webHistory,
+        get location() { return toRoute(webHistory.location) },
+        get state() { return webHistory.state },
+        push: (route, data) => webHistory.push(toAddress(route), data),
+        replace: (route, data) => webHistory.replace(toAddress(route), data),
+        listen: callback => webHistory.listen((to, from, info) => callback(toRoute(to), toRoute(from), info)),
+        createHref: route => webHistory.createHref(toAddress(route)),
+    },
     routes,
 })
 

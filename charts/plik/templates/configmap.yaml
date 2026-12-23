@@ -58,6 +58,8 @@ data:
     FeatureApiTokens      = {{ .Values.plikd.FeatureApiTokens | quote }}
     FeatureGithub         = {{ .Values.plikd.FeatureGithub | quote }}
     FeatureText           = {{ .Values.plikd.FeatureText | quote }}
+    FeatureShortLink      = {{ .Values.plikd.FeatureShortLink | quote }}
+    ShortLinkLength       = {{ .Values.plikd.ShortLinkLength }}
 
     GoogleApiClientID   = {{ .Values.plikd.GoogleApiClientID | quote }}
     GoogleValidDomains  = {{ .Values.plikd.GoogleValidDomains | toJson }}

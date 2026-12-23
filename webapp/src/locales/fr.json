@@ -74,6 +74,8 @@
         "passwordHelp": "Protéger l'envoi avec un mot de passe",
         "passwordPlaceholder": "Mot de passe",
         "copyPassword": "Copier le mot de passe",
+        "shortLink": "Lien court",
+        "shortLinkHelp": "Obtenir un lien court, facile à recopier. Il est aussi plus facile à deviner : ajoutez un mot de passe si les fichiers sont privés",
         "comment": "Commentaire",
         "commentHelp": "Ajouter un message formaté en Markdown sur la page de téléchargement",
         "extendTTL": "Prolonger la durée à chaque accès",

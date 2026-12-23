@@ -17,6 +17,12 @@ Viewing a file on the download page is not counted.
 
 See [Download Counters](../reference/api#download-counters) for what counts as a download.
 
+## Short Links
+
+With the "Short link" option, the upload gets a short link such as `https://plik.example.com/k7m2-x9qr`. The page then shares short links to the upload and its files. The archive link and the links to streamed files stay long.
+
+A short link is easier to copy, but also [easier to guess](../guide/security#short-links).
+
 ## Password Protection
 
 With the "Password" option, visitors type the password once to see the upload and download its files. Their browser can then open it for 24 hours.

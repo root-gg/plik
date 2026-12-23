@@ -74,6 +74,8 @@
         "passwordHelp": "Proteger la subida con una contraseña",
         "passwordPlaceholder": "Contraseña",
         "copyPassword": "Copiar contraseña",
+        "shortLink": "Enlace corto",
+        "shortLinkHelp": "Obtener un enlace corto y fácil de copiar a mano. También es más fácil de adivinar: añada una contraseña si los archivos son privados",
         "comment": "Comentario",
         "commentHelp": "Añadir un mensaje con formato Markdown a la página de descarga",
         "extendTTL": "Extender TTL con acceso",

@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
-import { humanReadableSize, getUploadUrl, formatDate } from '../utils.js'
+import { humanReadableSize, formatDate } from '../utils.js'
 import { getFileURL } from '../api.js'
+import { getUploadRoute } from '../address.js'
 import { markdownFirstLine } from '../markdown.js'
 import DownloadCount from './DownloadCount.vue'
 import UploadBadges from './UploadBadges.vue'
@@ -22,10 +23,10 @@ const comment = computed(() => markdownFirstLine(props.upload.comments))
     <div class="flex flex-col lg:flex-row gap-4">
       <!-- Upload meta -->
       <div class="lg:w-1/3 min-w-0 text-sm space-y-1">
-        <a :href="getUploadUrl(upload)"
+        <router-link :to="getUploadRoute(upload)"
            class="font-mono text-accent-400 hover:text-accent-300 transition-colors">
           {{ upload.id }}
-        </a>
+        </router-link>
         <p v-if="comment" class="text-surface-200 truncate" :title="comment">{{ comment }}</p>
         <p class="text-surface-500">{{ $t('uploadCard.uploaded') }} {{ formatDate(upload.createdAt) }}</p>
         <p class="text-surface-500">{{ $t('uploadCard.expires') }} {{ upload.expireAt ? formatDate(upload.expireAt) : $t('common.never') }}</p>
@@ -69,7 +70,7 @@ const comment = computed(() => markdownFirstLine(props.upload.comments))
                   :title="$t('fileRow.deleted')">d</span>
             <!-- File name: link for uploaded, strikethrough for deleted/removed, plain otherwise -->
             <a v-if="file.status === 'uploaded'"
-               :href="getFileURL(upload.id, file.id, file.fileName, upload.stream)"
+               :href="getFileURL(upload, file)"
                class="text-surface-300 hover:text-accent-400 transition-colors truncate">
               {{ file.fileName }}
             </a>
