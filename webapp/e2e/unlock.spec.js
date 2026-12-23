@@ -1,14 +1,13 @@
 import { test, expect, protectedUpload } from './fixtures.js'
 
-test('unlock accepts a custom login and only opens that upload', async ({ request, page }) => {
+test('unlock only needs the password, whatever the login, and only opens that upload', async ({ request, page }) => {
     const first = await protectedUpload(request, 'custom')
     const second = await protectedUpload(request, 'custom')
     await page.goto(`./#/?id=${first.id}`)
-    await page.getByLabel('Password', { exact: true }).fill('example')
+    await page.getByLabel('Password', { exact: true }).fill('incorrect')
     await page.getByRole('button', { name: 'Unlock' }).click()
     await expect(page.getByRole('alert')).toHaveText('Invalid credentials')
-    await page.getByRole('checkbox', { name: 'I also received a login' }).check()
-    await page.getByLabel('Login', { exact: true }).fill('custom')
+    await page.getByLabel('Password', { exact: true }).fill('example')
     await page.getByRole('button', { name: 'Unlock' }).click()
     await expect(page.getByText('sample.bin').first()).toBeVisible()
     await page.reload()
@@ -18,8 +17,8 @@ test('unlock accepts a custom login and only opens that upload', async ({ reques
 })
 
 test('unlock ignores a resume URL for another upload', async ({ request, page }) => {
-    const { id } = await protectedUpload(request, 'plik')
-    const other = await protectedUpload(request, 'plik')
+    const { id } = await protectedUpload(request)
+    const other = await protectedUpload(request)
     const target = `/file/${other.id}/${other.file.id}/sample.bin`
     await page.goto(`./#/?id=${id}&download=${encodeURIComponent(target)}`)
     await page.getByLabel('Password', { exact: true }).fill('example')
@@ -30,12 +29,11 @@ test('unlock ignores a resume URL for another upload', async ({ request, page })
 
 test('unlock form follows the active theme after an incorrect password', async ({ request, page, withThemes }) => {
     await withThemes(['*'])
-    const { id } = await protectedUpload(request, 'plik')
+    const { id } = await protectedUpload(request)
     await page.goto(`./#/?id=${id}`)
     await page.getByLabel('Password', { exact: true }).fill('incorrect')
     await page.getByRole('button', { name: 'Unlock' }).click()
     await expect(page.getByRole('alert')).toBeVisible()
-    await page.getByRole('checkbox').check()
 
     await page.locator('#theme-picker-toggle').click()
     const themes = await page.locator('[id^="theme-option-"]').evaluateAll(options =>
@@ -52,42 +50,35 @@ test('unlock form follows the active theme after an incorrect password', async (
                 probe.style.color = `var(--color-${name})`
                 return getComputedStyle(probe).color
             }
-            const result = { accent: color('accent-500'), danger: color('danger-500'), text: color('surface-100') }
+            const result = { danger: color('danger-500'), text: color('surface-100') }
             probe.remove()
             return result
         })
-        await expect(page.getByRole('checkbox')).toHaveCSS('accent-color', colors.accent)
         await expect(page.getByRole('alert')).toHaveCSS('border-inline-start-color', colors.danger)
         await expect(page.getByRole('alert')).toHaveCSS('color', colors.text)
-        await expect(page.getByLabel('Login', { exact: true })).toBeVisible()
         await page.locator('#theme-picker-toggle').click()
     }
 })
 
-for (const feature_password of ['enabled', 'default']) {
-    test(`unlock only needs the password of an upload created in the web app (password ${feature_password})`, async ({ page, browser, withConfig }) => {
-        await withConfig({ feature_password })
-        await page.goto('/')
-        if (feature_password === 'enabled') {
-            await page.locator('label').filter({ hasText: /^\s*Password/ }).locator('.toggle-switch').click()
-        }
-        await page.getByPlaceholder('Password', { exact: true }).fill('example')
-        await page.locator('input[type="file"]').setInputFiles({
-            name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('sample'),
-        })
-        await page.getByRole('button', { name: 'Upload', exact: true }).click()
-        await page.waitForURL(/[?&]id=/)
-
-        // Another browser, without the upload token
-        const context = await browser.newContext()
-        const visitor = await context.newPage()
-        await visitor.goto(page.url())
-        await visitor.getByLabel('Password', { exact: true }).fill('example')
-        await visitor.getByRole('button', { name: 'Unlock' }).click()
-        await expect(visitor.getByText('sample.txt').first()).toBeVisible()
-        await context.close()
+test('unlock opens an upload created in the web app', async ({ page, browser }) => {
+    await page.goto('/')
+    await page.locator('label').filter({ hasText: /^\s*Password/ }).locator('.toggle-switch').click()
+    await page.getByPlaceholder('Password', { exact: true }).fill('example')
+    await page.locator('input[type="file"]').setInputFiles({
+        name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('sample'),
     })
-}
+    await page.getByRole('button', { name: 'Upload', exact: true }).click()
+    await page.waitForURL(/[?&]id=/)
+
+    // Another browser, without the upload token
+    const context = await browser.newContext()
+    const visitor = await context.newPage()
+    await visitor.goto(page.url())
+    await visitor.getByLabel('Password', { exact: true }).fill('example')
+    await visitor.getByRole('button', { name: 'Unlock' }).click()
+    await expect(visitor.getByText('sample.txt').first()).toBeVisible()
+    await context.close()
+})
 
 test('unlock does not ask the uploader for the password', async ({ page }) => {
     // The browser asks for the password when a response has this header

@@ -70,8 +70,7 @@
         "passphraseEmpty": "La passphrase ne peut pas être vide",
         "copyPassphrase": "Copier la passphrase",
         "password": "Mot de passe",
-        "passwordHelp": "Protéger l'envoi avec des identifiants d'authentification HTTP basique",
-        "loginPlaceholder": "Identifiant",
+        "passwordHelp": "Protéger l'envoi avec un mot de passe",
         "passwordPlaceholder": "Mot de passe",
         "copyPassword": "Copier le mot de passe",
         "comment": "Commentaire",
@@ -108,8 +107,6 @@
         "deleteUpload": "Supprimer l'envoi",
         "shareFailed": "Échec du partage",
         "shareTitle": "Téléversement Plik",
-        "credentials": "Identifiants",
-        "login": "Identifiant",
         "password": "Mot de passe"
     },
     "dailyStats": {
@@ -159,7 +156,7 @@
         "creatingUpload": "Création de l'envoi...",
         "commentRequired": "Un commentaire est requis",
         "e2eePassphraseEmpty": "Le chiffrement E2EE est activé mais la passphrase est vide",
-        "passwordCredentialsIncomplete": "La protection par mot de passe est activée — l'identifiant et le mot de passe sont requis",
+        "passwordEmpty": "La protection par mot de passe est activée mais le mot de passe est vide",
         "failedToCreateUpload": "Échec de la création de l'envoi",
         "textUpload": "Envoi de texte",
         "filename": "Nom du fichier",
@@ -172,7 +169,6 @@
     "downloadView": {
         "protectedUpload": "Envoi protégé par mot de passe",
         "unlock": "Déverrouiller",
-        "customLogin": "J’ai aussi reçu un identifiant",
         "loadingUpload": "Chargement de l'envoi...",
         "comment": "Commentaire",
         "e2eeIndicator": "Chiffrement de bout en bout avec {link}",

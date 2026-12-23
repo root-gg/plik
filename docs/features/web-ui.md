@@ -17,6 +17,14 @@ Viewing a file on the download page is not counted.
 
 See [Download Counters](../reference/api#download-counters) for what counts as a download.
 
+## Password Protection
+
+With the "Password" option, visitors type the password once to see the upload and download its files. Their browser can then open it for 24 hours, or until the upload expires.
+
+The uploader doesn't have to type it in the browser used for the upload.
+
+See [Upload Password Protection](../guide/security#upload-password-protection) for how it works.
+
 ## Server Statistics
 
 The Stats page of the admin section shows:

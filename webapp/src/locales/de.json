@@ -70,8 +70,7 @@
         "passphraseEmpty": "Die Passphrase darf nicht leer sein",
         "copyPassphrase": "Passphrase kopieren",
         "password": "Passwort",
-        "passwordHelp": "Den Upload mit HTTP-Basisauthentifizierung schützen",
-        "loginPlaceholder": "Benutzername",
+        "passwordHelp": "Den Upload mit einem Passwort schützen",
         "passwordPlaceholder": "Passwort",
         "copyPassword": "Passwort kopieren",
         "comment": "Kommentar",
@@ -108,8 +107,6 @@
         "deleteUpload": "Upload löschen",
         "shareFailed": "Teilen fehlgeschlagen",
         "shareTitle": "Plik-Upload",
-        "credentials": "Zugangsdaten",
-        "login": "Benutzername",
         "password": "Passwort"
     },
     "dailyStats": {
@@ -159,7 +156,7 @@
         "creatingUpload": "Upload wird erstellt...",
         "commentRequired": "Ein Kommentar ist erforderlich",
         "e2eePassphraseEmpty": "E2EE ist aktiviert, aber die Passphrase ist leer",
-        "passwordCredentialsIncomplete": "Passwortschutz ist aktiv – Benutzername und Passwort sind erforderlich",
+        "passwordEmpty": "Passwortschutz ist aktiv, aber das Passwort ist leer",
         "failedToCreateUpload": "Upload konnte nicht erstellt werden",
         "textUpload": "Text-Upload",
         "filename": "Dateiname",
@@ -172,7 +169,6 @@
     "downloadView": {
         "protectedUpload": "Passwortgeschützter Upload",
         "unlock": "Entsperren",
-        "customLogin": "Ich habe auch einen Benutzernamen erhalten",
         "loadingUpload": "Upload wird geladen...",
         "comment": "Kommentar",
         "e2eeIndicator": "Ende-zu-Ende verschlüsselt mit {link}",

@@ -70,8 +70,7 @@
         "passphraseEmpty": "Passordfrasen kan ikkje vera tom",
         "copyPassphrase": "Kopier passordfrase",
         "password": "Passord",
-        "passwordHelp": "Vern opplastinga med innloggingsopplysningar for HTTP Basic Authentication",
-        "loginPlaceholder": "Brukarnamn",
+        "passwordHelp": "Vern opplastinga med eit passord",
         "passwordPlaceholder": "Passord",
         "copyPassword": "Kopier passord",
         "comment": "Kommentar",
@@ -108,8 +107,6 @@
         "deleteUpload": "Slett opplasting",
         "shareFailed": "Delinga mislukkast",
         "shareTitle": "Del",
-        "credentials": "Innloggingsopplysningar",
-        "login": "Brukarnamn",
         "password": "Passord"
     },
     "dailyStats": {
@@ -159,7 +156,7 @@
         "creatingUpload": "Opprettar opplasting...",
         "commentRequired": "Kommentar er påkravd",
         "e2eePassphraseEmpty": "E2EE er aktivert, men passordfrasen er tom",
-        "passwordCredentialsIncomplete": "Passord er aktivert — både brukarnamn og passord er påkravde",
+        "passwordEmpty": "Passord er aktivert, men passordet er tomt",
         "failedToCreateUpload": "Kunne ikkje oppretta opplasting",
         "textUpload": "Tekstopplasting",
         "filename": "Filnamn",
@@ -172,7 +169,6 @@
     "downloadView": {
         "protectedUpload": "Passordverna opplasting",
         "unlock": "Lås opp",
-        "customLogin": "Eg fekk òg eit brukarnamn",
         "loadingUpload": "Lastar opplasting...",
         "comment": "Kommentar",
         "e2eeIndicator": "Ende-til-ende-kryptert med {link}",

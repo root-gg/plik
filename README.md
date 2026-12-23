@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/9185798a-ab1a-41db-843b-4ef8833f4e41
 - ⏱️ Configurable TTL with auto-cleanup
 - 💣 OneShot downloads (file deleted after first download)
 - ⚡ Stream mode (uploader → downloader, nothing stored)
-- 🔐 Password-protected uploads (BasicAuth)
+- 🔐 Password-protected uploads
 - 🔒 End-to-end encryption with [Age](https://age-encryption.org/) (CLI ↔ Web interoperable)
 - 🖼️ File preview with syntax highlighting, Markdown rendering, Mermaid diagrams and media player
 - 📦 Archive directly from CLI/Web

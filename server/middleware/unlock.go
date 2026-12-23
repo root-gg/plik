@@ -67,16 +67,13 @@ func UnlockCredentials(ctx *context.Context, next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		var form struct{ Login, Password string }
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&form) != nil || form.Password == "" || strings.Contains(form.Login, ":") {
+		var form struct{ Password string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&form) != nil || form.Password == "" {
 			http.Error(w, "Invalid input", http.StatusBadRequest)
 			return
 		}
-		if form.Login == "" {
-			form.Login = "plik"
-		}
 		check := r.Clone(r.Context())
-		check.SetBasicAuth(form.Login, form.Password)
+		check.SetBasicAuth("plik", form.Password)
 		next.ServeHTTP(w, check)
 	})
 }

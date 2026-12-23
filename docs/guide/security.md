@@ -63,9 +63,9 @@ When `AssumeHTTPS` is enabled, session cookies have the `Secure` flag and can **
 
 ## Upload Password Protection
 
-When `FeaturePassword` is enabled, uploads can be protected with a login/password pair. The CLI and API use HTTP Basic authentication.
+When `FeaturePassword` is enabled, uploads can be protected with a password. The CLI and API use HTTP Basic authentication, with any login.
 
-When the web app and files share a host, an upload can be unlocked with its password on the download page. The form assumes the default login (`plik`). If the sender supplied a login, select **I also received a login** and enter it along with the password. Direct download links resume once the upload is unlocked.
+When the web app and files share a host, an upload can be unlocked with its password on the download page. Direct download links resume once the upload is unlocked.
 
 The browser receives an HttpOnly cookie (`plik-unlock-<upload ID>`) for read access to that upload. The uploader's browser gets it too, without typing the password. It expires after 24 hours or when the upload expires, whichever comes first. Use HTTPS and set `AssumeHTTPS` behind a TLS-terminating proxy so the cookie is marked Secure. Servers without the web interface or with a separate download domain continue to use HTTP Basic authentication.
 
@@ -127,6 +127,7 @@ Setting `PlikDomain` alone does **not** enforce any domain check on file downloa
 - File/archive download requests are rejected unless the `Host` header matches the download domain (or an alias)
 - Non-file requests (webapp UI, API) on the download domain are **blocked** when `PlikDomain` is also set (see below)
 - The computed `downloadURL` field (returned in `/config` and upload API responses) equals `DownloadDomain + Path`
+- Browsers ask for the password of a [protected upload](#upload-password-protection) in their own pop-up, not in the form of the web app
 
 
 **`DownloadDomainAlias`** — Additional hostnames accepted for file downloads. Useful when:

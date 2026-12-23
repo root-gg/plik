@@ -4,11 +4,8 @@ import (
 	"crypto/subtle"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/gorilla/mux"
-
-	"github.com/root-gg/utils"
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
@@ -99,42 +96,15 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 
 		// Handle basic auth if upload is password protected
 		if upload.ProtectedByPassword && !upload.IsAdmin && !isUnlocked(ctx, req, upload) {
-			if req.Header.Get("Authorization") == "" {
-				forbidden("missing Authorization header")
+			// The password is enough: any login is accepted, as recipients rarely know it
+			_, password, ok := req.BasicAuth()
+			if !ok {
+				forbidden("missing or invalid Authorization header")
 				return
 			}
-
-			// Basic auth Authorization header must be set to
-			// "Basic base64("login:password")". Only the md5sum
-			// of the base64 string is saved in the upload metadata
-			auth := strings.Split(req.Header.Get("Authorization"), " ")
-			if len(auth) != 2 {
-				forbidden("invalid Authorization header")
+			if !common.CheckUploadPassword(upload, password) {
+				forbidden("invalid credentials")
 				return
-			}
-			if auth[0] != "Basic" {
-				forbidden("invalid http authorization scheme")
-				return
-			}
-			b64Creds := auth[1]
-			if strings.HasPrefix(upload.Password, "$2") {
-				// bcrypt(sha256) hash (new uploads)
-				if !common.CheckUploadPassword(b64Creds, upload.Password) {
-					forbidden("invalid credentials")
-					return
-				}
-			} else {
-				// Legacy MD5 hash (old uploads, will expire naturally)
-				var md5sum string
-				md5sum, err = utils.Md5sum(b64Creds)
-				if err != nil {
-					forbidden("unable to hash credentials")
-					return
-				}
-				if md5sum != upload.Password {
-					forbidden("invalid credentials")
-					return
-				}
 			}
 		}
 

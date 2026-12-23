@@ -14,7 +14,6 @@ describe('pendingUploadStore', () => {
         expect(result).not.toBeNull()
         expect(result.files).toEqual(files)
         expect(result.passphrase).toBeNull()
-        expect(result.login).toBeNull()
         expect(result.password).toBeNull()
     })
 
@@ -50,11 +49,10 @@ describe('pendingUploadStore', () => {
         expect(result.files[0].fileName).toBe('new.txt')
     })
 
-    it('stores login and password when provided', () => {
-        setPendingFiles('upload5', [], null, 'myuser', 's3cret')
+    it('stores password when provided', () => {
+        setPendingFiles('upload5', [], null, 's3cret')
 
         const result = consumePendingFiles('upload5')
-        expect(result.login).toBe('myuser')
         expect(result.password).toBe('s3cret')
     })
 })

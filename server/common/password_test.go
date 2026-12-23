@@ -15,27 +15,13 @@ func TestHashUploadPassword(t *testing.T) {
 }
 
 func TestCheckUploadPassword(t *testing.T) {
-	hash, err := HashUploadPassword("login", "password")
-	require.NoError(t, err)
-
-	b64 := EncodeAuthBasicHeader("login", "password")
-
-	// Correct credentials
-	require.True(t, CheckUploadPassword(b64, hash))
-
-	// Wrong credentials
-	wrongB64 := EncodeAuthBasicHeader("login", "wrong")
-	require.False(t, CheckUploadPassword(wrongB64, hash))
-}
-
-func TestHashUploadPasswordLongCredentials(t *testing.T) {
 	// 128-char login and password should work (bcrypt's 72-byte limit is removed by SHA-256 pre-hash)
-	longLogin := strings.Repeat("a", 128)
-	longPass := strings.Repeat("b", 128)
+	for _, c := range [][2]string{{"login", "password"}, {strings.Repeat("a", 128), strings.Repeat("b", 128)}} {
+		hash, err := HashUploadPassword(c[0], c[1])
+		require.NoError(t, err)
 
-	hash, err := HashUploadPassword(longLogin, longPass)
-	require.NoError(t, err)
-
-	b64 := EncodeAuthBasicHeader(longLogin, longPass)
-	require.True(t, CheckUploadPassword(b64, hash))
+		upload := &Upload{Login: c[0], Password: hash}
+		require.True(t, CheckUploadPassword(upload, c[1]))
+		require.False(t, CheckUploadPassword(upload, c[1]+"x"))
+	}
 }

@@ -17,7 +17,7 @@ func TestUnlock(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.SetAuthenticator(&common.SessionAuthenticator{SignatureKey: "test-key"})
 	ctx.GetConfig().AssumeHTTPS = true
-	u := &common.Upload{ProtectedByPassword: true}
+	u := &common.Upload{ProtectedByPassword: true, Login: "plik"}
 	u.InitializeForTests()
 	u.UploadToken = "upload-token"
 	var err error

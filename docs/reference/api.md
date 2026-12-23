@@ -89,7 +89,7 @@ Send as `multipart/form-data` with `file` field. The `X-UploadToken` header is r
 
 ### Download File
 
-The upload token is not required for public uploads. For password-protected uploads, provide HTTP Basic auth with the upload's login/password.
+The upload token is not required for public uploads. For password-protected uploads, provide HTTP Basic auth with the upload's password. Any login works: `curl -u :password`.
 
 HTTP Range requests (`Range` header) are supported on file downloads, allowing partial content retrieval (206 responses).
 
@@ -113,8 +113,8 @@ An archive download counts as one download of each of its files. These are not c
 For the web app only: API clients should keep sending HTTP Basic credentials.
 
 - **When:** a request with `X-ClientApp: web_client` got a `401` with `X-Plik-Password: required`
-- **Request:** the same `X-ClientApp` header, from the same origin, with either a JSON body containing `login` (default: `plik`) and `password`, or an `X-UploadToken` header
-- **Response:** `204` and the `plik-unlock-{uploadID}` cookie, which allows `GET` and `HEAD` on this upload for 24 hours or until the upload expires; `401` if the credentials are wrong; `403` if the upload has no password or the server has a separate download domain
+- **Request:** the same `X-ClientApp` header, from the same origin, with either a JSON body containing `password`, or an `X-UploadToken` header
+- **Response:** `204` and the `plik-unlock-{uploadID}` cookie, which allows `GET` and `HEAD` on this upload for 24 hours or until the upload expires; `401` if the password or token is wrong; `403` if the upload has no password or the server has a separate download domain
 
 ### GET /config — Selected Response Fields
 

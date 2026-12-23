@@ -70,8 +70,7 @@
         "passphraseEmpty": "Passphrase nie może być puste",
         "copyPassphrase": "Kopiuj passphrase",
         "password": "Hasło",
-        "passwordHelp": "Chroń wysyłkę za pomocą uwierzytelniania HTTP Basic",
-        "loginPlaceholder": "Login",
+        "passwordHelp": "Chroń wysyłkę hasłem",
         "passwordPlaceholder": "Hasło",
         "copyPassword": "Kopiuj hasło",
         "comment": "Komentarz",
@@ -108,8 +107,6 @@
         "deleteUpload": "Usuń wysyłkę",
         "shareFailed": "Udostępnianie nie powiodło się",
         "shareTitle": "Przesyłanie Plik",
-        "credentials": "Dane logowania",
-        "login": "Login",
         "password": "Hasło"
     },
     "dailyStats": {
@@ -159,7 +156,7 @@
         "creatingUpload": "Tworzenie wysyłki...",
         "commentRequired": "Komentarz jest wymagany",
         "e2eePassphraseEmpty": "Szyfrowanie E2EE jest włączone, ale passphrase jest puste",
-        "passwordCredentialsIncomplete": "Ochrona hasłem jest włączona — login i hasło są wymagane",
+        "passwordEmpty": "Ochrona hasłem jest włączona, ale hasło jest puste",
         "failedToCreateUpload": "Nie udało się utworzyć wysyłki",
         "textUpload": "Wysyłka tekstu",
         "filename": "Nazwa pliku",
@@ -172,7 +169,6 @@
     "downloadView": {
         "protectedUpload": "Przesyłka chroniona hasłem",
         "unlock": "Odblokuj",
-        "customLogin": "Mam też nazwę użytkownika",
         "loadingUpload": "Ładowanie wysyłki...",
         "comment": "Komentarz",
         "e2eeIndicator": "Szyfrowanie end-to-end z {link}",

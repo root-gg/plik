@@ -49,7 +49,6 @@ const settings = reactive({
   stream: isFeatureDefaultOn('stream'),
   removable: isFeatureDefaultOn('removable'),
   passwordEnabled: isFeatureDefaultOn('password'),
-  login: 'plik',
   password: '',
   commentEnabled: isFeatureDefaultOn('comments'),
   extendTTL: isFeatureDefaultOn('extend_ttl'),
@@ -221,8 +220,7 @@ function buildUploadParams() {
     ttl: settings.neverExpires ? -1 : ttlToSeconds(settings.ttlValue, settings.ttlUnit),
   }
 
-  if (settings.passwordEnabled && settings.login && settings.password) {
-    params.login = settings.login
+  if (settings.passwordEnabled && settings.password) {
     params.password = settings.password
   }
 
@@ -286,8 +284,8 @@ async function doUpload() {
     uploadError.value = $t('uploadView.e2eePassphraseEmpty')
     return
   }
-  if (settings.passwordEnabled && (!settings.login.trim() || !settings.password.trim())) {
-    uploadError.value = $t('uploadView.passwordCredentialsIncomplete')
+  if (settings.passwordEnabled && !settings.password.trim()) {
+    uploadError.value = $t('uploadView.passwordEmpty')
     return
   }
 
@@ -298,11 +296,6 @@ async function doUpload() {
     const params = buildUploadParams()
     const upload = await createUpload(params)
 
-    // Shown in the share card if a password was set (both fields required — validated above)
-    const hasCredentials = settings.passwordEnabled && settings.login && settings.password
-    const rawLogin = hasCredentials ? settings.login : null
-    const rawPassword = hasCredentials ? settings.password : null
-
     // Stash files for DownloadView to pick up, encrypt if E2EE is enabled, and upload
     const pendingFiles = files.value.map(f => ({
       ...f,
@@ -310,7 +303,8 @@ async function doUpload() {
     }))
 
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
-    setPendingFiles(upload.id, pendingFiles, passphrase, rawLogin, rawPassword)
+    const password = settings.passwordEnabled ? settings.password : null
+    setPendingFiles(upload.id, pendingFiles, passphrase, password)
 
     // Navigate to download view — passphrase is carried via pendingUploadStore
     setToken(upload.id, upload.uploadToken)

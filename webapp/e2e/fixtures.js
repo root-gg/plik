@@ -233,7 +233,7 @@ export async function uploadTestFile(page, filename = 'test.txt', content = 'hel
     return page.url()
 }
 
-export async function protectedUpload(request, login) {
+export async function protectedUpload(request, login = 'plik') {
     const response = await request.post('./upload', { data: { login, password: 'example' } })
     expect(response.ok()).toBeTruthy()
     const { id, uploadToken } = await response.json()

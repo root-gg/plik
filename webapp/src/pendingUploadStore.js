@@ -1,9 +1,9 @@
 // In-memory store to pass initial files from UploadView → DownloadView across navigation
-// Files + passphrase + login and password are stashed after createUpload(), consumed once by DownloadView on mount
+// Files + passphrase + password are stashed after createUpload(), consumed once by DownloadView on mount
 const pending = new Map()
 
-export function setPendingFiles(uploadId, files, passphrase = null, login = null, password = null) {
-    pending.set(uploadId, { files, passphrase, login, password })
+export function setPendingFiles(uploadId, files, passphrase = null, password = null) {
+    pending.set(uploadId, { files, passphrase, password })
 }
 
 export function consumePendingFiles(uploadId) {

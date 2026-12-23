@@ -212,7 +212,7 @@ test.describe('Subpath — upload and download', () => {
 })
 
 test('unlock resumes a direct download under a subpath', async ({ page, request }) => {
-    const { id, file } = await protectedUpload(request, 'plik')
+    const { id, file } = await protectedUpload(request)
     await page.goto(`./file/${id}/${file.id}/sample.bin?dl=1`)
     await page.getByLabel('Password', { exact: true }).fill('example')
     const download = page.waitForEvent('download', { timeout: 5000 })

@@ -70,8 +70,7 @@
         "passphraseEmpty": "De passphrase mag niet leeg zijn",
         "copyPassphrase": "Passphrase kopiëren",
         "password": "Wachtwoord",
-        "passwordHelp": "Bescherm de upload met HTTP-basisauthenticatiegegevens",
-        "loginPlaceholder": "Gebruikersnaam",
+        "passwordHelp": "Bescherm de upload met een wachtwoord",
         "passwordPlaceholder": "Wachtwoord",
         "copyPassword": "Wachtwoord kopiëren",
         "comment": "Opmerking",
@@ -108,8 +107,6 @@
         "deleteUpload": "Upload verwijderen",
         "shareFailed": "Delen mislukt",
         "shareTitle": "Plik-upload",
-        "credentials": "Inloggegevens",
-        "login": "Gebruikersnaam",
         "password": "Wachtwoord"
     },
     "dailyStats": {
@@ -159,7 +156,7 @@
         "creatingUpload": "Upload aanmaken...",
         "commentRequired": "Een opmerking is vereist",
         "e2eePassphraseEmpty": "E2EE is ingeschakeld maar de passphrase is leeg",
-        "passwordCredentialsIncomplete": "Wachtwoordbeveiliging is ingeschakeld — gebruikersnaam en wachtwoord zijn verplicht",
+        "passwordEmpty": "Wachtwoordbeveiliging is ingeschakeld maar het wachtwoord is leeg",
         "failedToCreateUpload": "Kon upload niet aanmaken",
         "textUpload": "Tekst-upload",
         "filename": "Bestandsnaam",
@@ -172,7 +169,6 @@
     "downloadView": {
         "protectedUpload": "Upload met wachtwoord",
         "unlock": "Openen",
-        "customLogin": "Ik kreeg ook een gebruikersnaam",
         "loadingUpload": "Upload laden...",
         "comment": "Opmerking",
         "e2eeIndicator": "End-to-end versleuteld met {link}",

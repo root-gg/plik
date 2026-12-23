@@ -391,7 +391,7 @@ func TestUploadPasswordInvalidPassword(t *testing.T) {
 	}
 	req = mux.SetURLVars(req, vars)
 
-	req.Header.Set("Authorization", "Basic invalid_creds")
+	req.SetBasicAuth("login", "invalid password")
 
 	rr := ctx.NewRecorder(req)
 	Upload(ctx, common.DummyHandler).ServeHTTP(rr, req)
@@ -409,7 +409,6 @@ func TestUploadPassword(t *testing.T) {
 	upload.InitializeForTests()
 
 	// Hash credentials with bcrypt(sha256) (new upload path)
-	b64str := base64.StdEncoding.EncodeToString([]byte("login:password"))
 	var err error
 	upload.Password, err = common.HashUploadPassword("login", "password")
 	require.NoError(t, err, "unable to hash upload credentials")
@@ -426,7 +425,8 @@ func TestUploadPassword(t *testing.T) {
 	}
 	req = mux.SetURLVars(req, vars)
 
-	req.Header.Add("Authorization", "Basic "+b64str)
+	// The password is enough, whatever the login
+	req.SetBasicAuth("another login", "password")
 
 	rr := ctx.NewRecorder(req)
 	Upload(ctx, common.DummyHandler).ServeHTTP(rr, req)
@@ -463,7 +463,8 @@ func TestUploadPasswordLegacyMD5(t *testing.T) {
 	}
 	req = mux.SetURLVars(req, vars)
 
-	req.Header.Add("Authorization", "Basic "+b64str)
+	// The password is enough, whatever the login
+	req.SetBasicAuth("another login", "password")
 
 	rr := ctx.NewRecorder(req)
 	Upload(ctx, common.DummyHandler).ServeHTTP(rr, req)

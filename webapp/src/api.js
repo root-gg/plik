@@ -244,9 +244,9 @@ export function createUpload(params) {
  * Get the cookie that lets the browser read a protected upload,
  * with its password or with the upload token.
  */
-export function unlockUpload(id, { login, password, uploadToken }) {
+export function unlockUpload(id, { password, uploadToken }) {
     const headers = uploadToken ? { 'X-UploadToken': uploadToken } : {}
-    return apiCall(`${base}/upload/${encodeURIComponent(id)}/unlock`, 'POST', { login, password }, headers)
+    return apiCall(`${base}/upload/${encodeURIComponent(id)}/unlock`, 'POST', { password }, headers)
 }
 
 export function getUpload(id, uploadToken) {
