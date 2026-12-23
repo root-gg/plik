@@ -4,6 +4,7 @@
 
 import { reactive } from 'vue'
 import { login as apiLogin, logout as apiLogout, getUser, setImpersonateUser } from './api.js'
+import { isFeatureEnabled } from './config.js'
 import { syncThemeFromUser, syncLanguageFromUser } from './settings.js'
 import i18n from './i18n.js'
 
@@ -18,8 +19,11 @@ export const auth = reactive({
 /**
  * Check existing session on page load.
  * If a valid plik-session cookie exists, /me returns the user.
+ * Must run after loadConfig(): there is no session when authentication is disabled.
  */
 export async function checkSession() {
+    if (!isFeatureEnabled('authentication')) return
+
     auth.loading = true
     auth.error = null
     try {

@@ -501,7 +501,32 @@ test.describe('Header feature flags', () => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')
 
+        await expect(page.getByText('Create empty upload')).toBeVisible()
         await expect(page.getByText('Paste text')).not.toBeVisible()
+        await expect(page.getByText('·', { exact: true })).not.toBeVisible()
+    })
+
+    test('no leftovers when the optional features are disabled', async ({ page, withConfig }) => {
+        const errors = []
+        const sessionChecks = []
+        page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
+        page.on('request', req => { if (new URL(req.url()).pathname === '/me') sessionChecks.push(req.url()) })
+
+        await withConfig({
+            feature_authentication: 'disabled',
+            feature_clients: 'disabled',
+            feature_github: 'disabled',
+            feature_text: 'disabled',
+        })
+        await page.goto('/')
+        await page.waitForLoadState('networkidle')
+
+        // The menu starts with the theme picker, without a separator before it
+        const firstVisible = page.locator('header nav > *').filter({ visible: true }).first()
+        await expect(firstVisible).toContainText('Theme')
+
+        expect(sessionChecks).toEqual([])
+        expect(errors).toEqual([])
     })
 })
 
