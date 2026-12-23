@@ -46,9 +46,6 @@ function jsonValue() {
 function qecho(){
     if [ "$QUIET" == false ]; then echo "$@"; fi
 }
-function generatePassphrase() {
-    < /dev/urandom tr -dc A-Za-z0-9 | head -c${1:-32};echo;
-}
 function setTtl() {
     # $(( )) runs the commands of its value
     if [[ ! "$1" =~ ^-?[0-9]+[mhd]?$ ]]; then
@@ -56,7 +53,7 @@ function setTtl() {
         exit 1
     fi
     unit="${1: -1}"
-    value="${1:: -1}"
+    value="${1%?}"
     case "$unit" in
         "m") TTL=$(( value * 60 ));;
         "h") TTL=$(( value * 3600 ));;
@@ -67,7 +64,7 @@ function setTtl() {
 }
 
 function urlencode() {
-    local LANG=C
+    local LC_ALL=C # one byte at a time
     local string="$1"
     local length=${#string}
     local encoded=""
@@ -77,7 +74,9 @@ function urlencode() {
         c=${string:$i:1}
         case "$c" in
             [a-zA-Z0-9.~_\-/:]) encoded+="$c" ;;
-            *) printf -v hex '%%%02X' "'$c"; encoded+="$hex" ;;
+            *) printf -v hex '%d' "'$c"
+               printf -v hex '%%%02X' "$((hex & 255))" # the byte is negative on macOS
+               encoded+="$hex" ;;
         esac
     done
     echo "$encoded"
@@ -283,7 +282,8 @@ if [ "$ARCHIVE" == true ]; then
 fi
 
 if [ "$SECURE" == true ] && [ "$PASSPHRASE" == "" ]; then
-    PASSPHRASE=$(generatePassphrase)
+    PASSPHRASE=$(openssl rand -hex 16)
+    echo "Passphrase : $PASSPHRASE" >&2
 fi
 
 
