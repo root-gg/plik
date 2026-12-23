@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, fetchFile } from '../api.js'
+import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
 import { encryptFile, decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
@@ -86,20 +86,8 @@ const mediaCurrentTime = ref(0) // reactive tracker for share URL
 const isDeepLinked = ref(false) // true when viewer was opened from URL params (for autoplay)
 const isViewingMarkdown = computed(() => viewingFile.value && isMarkdownFile(viewingFile.value))
 const isViewingImage = computed(() => viewingFile.value && isImageFile(viewingFile.value))
-const viewingImageUrl = computed(() => {
-  if (!isViewingImage.value) return ''
-  return getFileURL(props.id, viewingFile.value.id, viewingFile.value.fileName, upload.value?.stream)
-})
 const isViewingVideo = computed(() => viewingFile.value && isVideoFile(viewingFile.value))
-const viewingVideoUrl = computed(() => {
-  if (!isViewingVideo.value) return ''
-  return getFileURL(props.id, viewingFile.value.id, viewingFile.value.fileName, upload.value?.stream)
-})
 const isViewingAudio = computed(() => viewingFile.value && isAudioFile(viewingFile.value))
-const viewingAudioUrl = computed(() => {
-  if (!isViewingAudio.value) return ''
-  return getFileURL(props.id, viewingFile.value.id, viewingFile.value.fileName, upload.value?.stream)
-})
 const renderedFileContent = computed(() => {
   if (!isViewingMarkdown.value || viewerTab.value !== 'preview') return ''
   if (!viewingContent.value) return ''
@@ -132,7 +120,7 @@ async function viewFile(file) {
 
   viewingLoading.value = true
   try {
-    const resp = await fetchFile(upload.value, file)
+    const resp = await fetchFile(upload.value, getPreviewURL(upload.value, file))
     // Decode using the charset from the Content-Type header (e.g. "text/plain; charset=utf-16be").
     // resp.text() always assumes UTF-8, which garbles non-UTF-8 files.
     const encoding = charsetFromContentType(resp.headers.get('Content-Type'))
@@ -600,7 +588,7 @@ async function decryptAndDownload(file) {
 
   isDecrypting.value = true
   try {
-    const resp = await fetchFile(upload.value, file)
+    const resp = await fetchFile(upload.value, getFileURL(props.id, file.id, file.fileName, upload.value.stream))
     const blob = await decryptStream(resp.body, e2eePassphrase.value)
     // Trigger browser download
     const a = document.createElement('a')
@@ -890,14 +878,14 @@ watch(activeFiles, (files) => {
             </div>
             <div v-else-if="viewingError" class="p-4 text-sm text-danger-500">{{ viewingError }}</div>
             <div v-else-if="isViewingImage" class="p-4 flex items-center justify-center bg-surface-900/50">
-              <img :src="viewingImageUrl"
+              <img :src="getPreviewURL(upload, viewingFile)"
                    :alt="viewingFile.fileName"
                    class="max-w-full max-h-[70vh] object-contain rounded" />
             </div>
             <div v-else-if="isViewingVideo" class="p-4 flex items-center justify-center bg-surface-900/50">
               <video
                      :key="viewingFile.id"
-                     :src="viewingVideoUrl"
+                     :src="getPreviewURL(upload, viewingFile)"
                      controls
                      preload="metadata"
                      class="max-w-full max-h-[70vh] rounded"
@@ -907,7 +895,7 @@ watch(activeFiles, (files) => {
             <div v-else-if="isViewingAudio" class="p-4 flex items-center justify-center bg-surface-900/50">
               <audio
                      :key="viewingFile.id"
-                     :src="viewingAudioUrl"
+                     :src="getPreviewURL(upload, viewingFile)"
                      controls
                      preload="metadata"
                      class="w-full max-w-lg"

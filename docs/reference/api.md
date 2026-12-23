@@ -103,7 +103,7 @@ Files in upload responses have two more fields when the caller is an admin of th
 
 An archive download counts as one download of each of its files. These are not counted:
 
-- downloads by an admin of the upload (session, or `X-UploadToken` / `X-PlikToken` header). Browsers don't send the session to a separate `DownloadDomain`
+- previews on the download page of the web app (`preview` query parameter)
 - [link preview bots](../guide/security#link-preview-bot-protection)
 - `HEAD` and `Range` requests, so resuming a download or playing a video or an audio file in the browser adds nothing
 
