@@ -11,6 +11,10 @@ const showThemePicker = computed(() => getAvailableThemes().length > 1)
 const showLanguagePicker = computed(() => getAvailableLanguages().length > 1)
 
 const route = useRoute()
+
+// The Upload link does nothing on the page it leads to
+const showUploadLink = computed(() => route.fullPath !== '/')
+
 const mobileOpen = ref(false)
 
 // Close mobile menu on navigation
@@ -39,7 +43,7 @@ watch(() => route.fullPath, () => { mobileOpen.value = false })
 
       <!-- Nav Links (desktop) -->
       <nav class="hidden lg:flex items-center gap-1">
-        <router-link to="/" class="btn-ghost text-sm">
+        <router-link v-if="showUploadLink" to="/" class="btn-ghost text-sm">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -82,14 +86,14 @@ watch(() => route.fullPath, () => { mobileOpen.value = false })
 
         <!-- Separator + Theme picker -->
         <template v-if="showThemePicker">
-          <div class="w-px h-5 bg-surface-700/50 mx-0.5"></div>
+          <div class="w-px h-5 bg-surface-700/50 mx-0.5 first:hidden"></div>
           <ThemePicker>
             <span>{{ $t('header.theme') }}</span>
           </ThemePicker>
         </template>
 
         <template v-if="showLanguagePicker">
-          <div class="w-px h-5 bg-surface-700/50 mx-0.5"></div>
+          <div class="w-px h-5 bg-surface-700/50 mx-0.5 first:hidden"></div>
           <LanguagePicker>
             <span>{{ $t('header.language') }}</span>
           </LanguagePicker>
@@ -97,7 +101,7 @@ watch(() => route.fullPath, () => { mobileOpen.value = false })
 
         <!-- Separator before auth -->
         <div v-if="isFeatureEnabled('authentication')"
-             class="w-px h-5 bg-surface-700/50 mx-0.5"></div>
+             class="w-px h-5 bg-surface-700/50 mx-0.5 first:hidden"></div>
 
         <!-- Logged in: Username link -->
         <router-link v-if="auth.user"
@@ -153,7 +157,8 @@ watch(() => route.fullPath, () => { mobileOpen.value = false })
     <nav v-if="mobileOpen"
          class="lg:hidden border-t border-surface-700/50 bg-surface-900/95 backdrop-blur-md animate-fade-in">
       <div class="px-4 py-3 space-y-1">
-        <router-link to="/"
+        <router-link v-if="showUploadLink"
+                     to="/"
                      class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-200
                             hover:bg-surface-700/50 hover:text-surface-100 transition-colors">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -201,7 +206,7 @@ watch(() => route.fullPath, () => { mobileOpen.value = false })
 
         <!-- Theme separator + picker (mobile) -->
         <template v-if="showThemePicker">
-          <div class="border-t border-surface-700/50 my-1"></div>
+          <div class="border-t border-surface-700/50 my-1 first:hidden"></div>
           <ThemePicker
               button-class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-200
                             hover:bg-surface-700/50 hover:text-surface-100 transition-colors w-full">
@@ -211,14 +216,14 @@ watch(() => route.fullPath, () => { mobileOpen.value = false })
 
         <!-- Language picker (mobile) -->
         <template v-if="showLanguagePicker">
-          <div class="border-t border-surface-700/50 my-1"></div>
+          <div class="border-t border-surface-700/50 my-1 first:hidden"></div>
           <LanguagePicker
               button-class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-200
                             hover:bg-surface-700/50 hover:text-surface-100 transition-colors w-full">
             <span>{{ $t('header.language') }}</span>
           </LanguagePicker>
         </template>
-        <div v-if="isFeatureEnabled('authentication')" class="border-t border-surface-700/50 my-1"></div>
+        <div v-if="isFeatureEnabled('authentication')" class="border-t border-surface-700/50 my-1 first:hidden"></div>
 
         <router-link v-if="auth.user"
                      to="/home"

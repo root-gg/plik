@@ -5,8 +5,33 @@ test.describe('Navigation and routing', () => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')
 
-        // The Upload link should be visible in the nav bar (it's a nav link, not a button)
-        await expect(page.getByRole('link', { name: 'Upload', exact: true })).toBeVisible()
+        await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()
+    })
+
+    test('Upload link leads back to the upload page, and is hidden there', async ({ page }) => {
+        const uploadLink = page.getByRole('link', { name: 'Upload', exact: true })
+
+        for (const path of ['/#/clients', '/#/?id=nonexistent123', '/#/?err=oops']) {
+            await page.goto(path)
+            await uploadLink.click()
+            await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()
+            await expect(uploadLink).toBeHidden()
+        }
+    })
+
+    test('Upload link in the mobile menu is hidden on the upload page', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        const uploadLink = page.getByRole('link', { name: 'Upload', exact: true })
+        const menuButton = page.locator('header button.btn-ghost.p-2')
+
+        await page.goto('/#/clients')
+        await menuButton.click()
+        await uploadLink.click()
+        await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()
+
+        await menuButton.click()
+        await expect(page.locator('header').getByRole('link', { name: 'CLI', exact: true })).toBeVisible()
+        await expect(uploadLink).toBeHidden()
     })
 
     test('invalid upload ID shows error', async ({ page }) => {
