@@ -25,7 +25,7 @@ const envPrefix = "PLIKD_"
 
 // Bounds for UploadIDLength, which is the only secret on anonymous uploads.
 const (
-	MinUploadIDLength = 6   // Lower possible bound: 3 (below 3 breaks file backend)
+	MinUploadIDLength = 8   // Lower possible bound: 3 (below 3 breaks file backend)
 	MaxUploadIDLength = 128 // Upper possible bound: 192 (MySQL key length limit)
 )
 
