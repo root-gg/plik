@@ -1410,6 +1410,35 @@ OneShot = true
 	require.True(t, loaded.OneShot)
 }
 
+func TestSaveToken_ReplacesLiteralStringToken(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, ".plikrc")
+
+	original := `URL = "https://plik.root.gg"
+Token = 'old-token'
+
+[Profiles.work]
+URL = "https://plik.work.corp"
+Token = 'work-token'
+`
+	err := os.WriteFile(path, []byte(original), 0600)
+	require.NoError(t, err)
+
+	err = saveToken(&CliConfig{ConfigPath: path}, "new-top-level-token")
+	require.NoError(t, err)
+
+	err = saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}}, "new-work-token")
+	require.NoError(t, err)
+
+	loaded, err := LoadConfigFromFile(path, "")
+	require.NoError(t, err)
+	require.Equal(t, "new-top-level-token", loaded.Token)
+
+	loaded, err = LoadConfigFromFile(path, "work")
+	require.NoError(t, err)
+	require.Equal(t, "new-work-token", loaded.Token)
+}
+
 func TestDefaultProfile_ResolutionPrecedence(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")

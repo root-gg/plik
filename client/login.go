@@ -189,7 +189,7 @@ func saveToken(cfg *CliConfig, token string) error {
 
 // tokenLineRe matches a TOML Token assignment, regardless of whitespace or
 // inline comments:  Token = "value"  # optional comment
-var tokenLineRe = regexp.MustCompile(`^(\s*)Token\s*=\s*"[^"]*"(.*)$`)
+var tokenLineRe = regexp.MustCompile(`^(\s*)Token\s*=\s*(?:"[^"]*"|'[^']*')(.*)$`)
 
 // sectionHeaderRe matches a TOML table header like [Profiles.work] or [ArchiveOptions].
 var sectionHeaderRe = regexp.MustCompile(`^\s*\[`)
