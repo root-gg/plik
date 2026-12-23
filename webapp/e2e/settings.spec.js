@@ -101,6 +101,19 @@ test.describe('Upload settings', () => {
         await expect(page.getByText('Password is enabled but empty')).toBeVisible({ timeout: 3_000 })
     })
 
+    test('empty upload keeps the password, and needs one', async ({ page }) => {
+        await page.goto('/')
+        await page.locator('label').filter({ hasText: /^\s*Password/ }).locator('.toggle-switch').click()
+        await page.getByPlaceholder('Password').fill('')
+        await page.getByRole('button', { name: 'Create empty upload' }).click()
+        await expect(page.getByText('Password is enabled but empty')).toBeVisible()
+
+        await page.getByPlaceholder('Password').fill('example')
+        await page.getByRole('button', { name: 'Create empty upload' }).click()
+        await page.waitForURL(/[?&]id=/)
+        await expect(page.getByText('example', { exact: true })).toBeVisible()
+    })
+
     test('password-protected upload shows the password in share card for the uploader', async ({ page }) => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')

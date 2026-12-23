@@ -1,8 +1,8 @@
 import { test, expect, protectedUpload } from './fixtures.js'
 
 test('unlock only needs the password, whatever the login, and only opens that upload', async ({ request, page }) => {
-    const first = await protectedUpload(request, 'custom')
-    const second = await protectedUpload(request, 'custom')
+    const first = await protectedUpload(request, { login: 'custom' })
+    const second = await protectedUpload(request, { login: 'custom' })
     await page.goto(`./#/?id=${first.id}`)
     await page.getByLabel('Password', { exact: true }).fill('incorrect')
     await page.getByRole('button', { name: 'Unlock' }).click()
@@ -25,6 +25,17 @@ test('unlock ignores a resume URL for another upload', async ({ request, page })
     await page.getByRole('button', { name: 'Unlock' }).click()
     await expect(page.getByText('sample.bin').first()).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`[?]id=${id}&`))
+})
+
+test('unlock lets a visitor remove a file from a removable upload', async ({ request, page }) => {
+    const { id } = await protectedUpload(request, { removable: true })
+    await page.goto(`./#/?id=${id}`)
+    await page.getByLabel('Password', { exact: true }).fill('example')
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    await page.getByTitle('Remove file').first().click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.getByTitle('Remove file')).toHaveCount(0)
+    await expect(page.getByText('sample.bin').first()).toBeVisible() // Listed as removed, and no password form
 })
 
 test('unlock form follows the active theme after an incorrect password', async ({ request, page, withThemes }) => {

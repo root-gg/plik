@@ -94,6 +94,11 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 			ctx.Fail(message, nil, http.StatusUnauthorized)
 		}
 
+		if upload.ProtectedByPassword {
+			// Or a CDN could serve the files without the password
+			resp.Header().Set("Cache-Control", "private")
+		}
+
 		// Handle basic auth if upload is password protected
 		if upload.ProtectedByPassword && !upload.IsAdmin && !isUnlocked(ctx, req, upload) {
 			// The password is enough: any login is accepted, as recipients rarely know it

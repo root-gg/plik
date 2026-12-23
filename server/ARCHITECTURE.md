@@ -202,7 +202,7 @@ Each middleware is a function that takes a `context.Context` and optionally call
 | `source_ip.go` | `SourceIP` | Extract client IP (supports `X-Forwarded-For` header) |
 | `authenticate.go` | `Authenticate(acceptToken)` | Parse session cookie / X-PlikToken header → set user/token |
 | `impersonate.go` | `Impersonate` | Admin impersonation support |
-| `unlock.go` | `UnlockCredentials`, `Unlock` | Check the password or the upload token via `Upload` on a route without owner authentication. Sign a per-upload GET/HEAD cookie using the shared metadata key, including when account login is disabled. |
+| `unlock.go` | `UnlockCredentials`, `Unlock` | Check the password or the upload token via `Upload` on a route without owner authentication. Sign a per-upload cookie using the shared metadata key, including when account login is disabled. |
 | `upload.go` | `Upload` | Resolve `{uploadID}` → load upload + check auth |
 | `file.go` | `File` | Resolve `{fileID}` → load file from upload |
 | `create_upload.go` | `CreateUpload` | Parse upload creation params for quick upload |

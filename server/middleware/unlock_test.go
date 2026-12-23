@@ -40,7 +40,7 @@ func TestUnlock(t *testing.T) {
 				r.Header.Set("X-UploadToken", body)
 			}
 		} else if mode == "navigate" {
-			r.Header.Set("Sec-Fetch-Mode", "navigate")
+			r.Header.Set("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
 		}
 		rr := ctx.NewRecorder(r)
 		h := Upload(ctx, common.DummyHandler)
@@ -81,10 +81,13 @@ func TestUnlock(t *testing.T) {
 	require.True(t, c.HttpOnly && c.Secure && c.SameSite == http.SameSiteLaxMode)
 	require.True(t, c.Expires.After(time.Now()) && !c.Expires.After(time.Now().Add(unlockLifetime)))
 	for _, route := range []string{file, "/archive/" + u.ID + "/archive.zip", "/upload"} {
-		require.Equal(t, 200, request("GET", route, "web", "", c).Code)
+		opened := request("GET", route, "web", "", c)
+		require.Equal(t, 200, opened.Code)
+		require.Equal(t, "private", opened.Header().Get("Cache-Control"))
 		require.False(t, ctx.GetUpload().IsAdmin)
 	}
-	require.Equal(t, 401, request("DELETE", "/upload", "web", "", c).Code)
+	require.Equal(t, 200, request("DELETE", "/upload", "web", "", c).Code)
+	require.Equal(t, 401, request("POST", "/unlock", "web", `{"password":"wrong"}`, c).Code)
 	require.Equal(t, 200, request("HEAD", file, "web", "", c).Code)
 	require.Equal(t, 401, request("POST", file, "web", "", c).Code)
 	ctx.SetAuthenticator(&common.SessionAuthenticator{SignatureKey: "another-key"})
@@ -104,6 +107,26 @@ func TestUnlock(t *testing.T) {
 	require.WithinDuration(t, expireAt, short[0].Expires, time.Second)
 	c.Value += "x"
 	require.Equal(t, 401, request("GET", file, "web", "", c).Code)
+}
+
+// The browser sends the login of a proxy to Plik too
+func TestUnlockBehindProxyWithLogin(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	ctx.SetAuthenticator(&common.SessionAuthenticator{SignatureKey: "test-key"})
+	u := &common.Upload{ProtectedByPassword: true}
+	u.InitializeForTests()
+	require.NoError(t, ctx.GetMetadataBackend().CreateUpload(u))
+	rr := httptest.NewRecorder()
+	ctx.SetUpload(u)
+	Unlock(ctx, rr, httptest.NewRequest("POST", "/unlock", nil))
+
+	r := httptest.NewRequest("GET", "/upload", nil)
+	r = mux.SetURLVars(r, map[string]string{"uploadID": u.ID})
+	r.AddCookie(rr.Result().Cookies()[0])
+	r.SetBasicAuth("proxy", "login")
+	rr = ctx.NewRecorder(r)
+	Upload(ctx, common.DummyHandler).ServeHTTP(rr, r)
+	require.Equal(t, 200, rr.Code)
 }
 
 func TestUnlockCookieBoundToUploadAndDeadline(t *testing.T) {

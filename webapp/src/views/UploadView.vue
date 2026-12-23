@@ -245,24 +245,29 @@ function buildUploadParams() {
 
 const commentsRequired = computed(() => isFeatureForced('comments') && !commentText.value.trim())
 
-async function createEmptyUpload() {
-  if (isUploading.value) return
+// Shows what is missing, if anything
+function checkSettings() {
+  uploadError.value = null
   if (commentsRequired.value) {
     uploadError.value = $t('uploadView.commentRequired')
-    return
-  }
-  if (settings.e2eeEnabled && !settings.e2eePassphrase.trim()) {
+  } else if (settings.e2eeEnabled && !settings.e2eePassphrase.trim()) {
     uploadError.value = $t('uploadView.e2eePassphraseEmpty')
-    return
+  } else if (settings.passwordEnabled && !settings.password.trim()) {
+    uploadError.value = $t('uploadView.passwordEmpty')
   }
+  return !uploadError.value
+}
+
+async function createEmptyUpload() {
+  if (isUploading.value || !checkSettings()) return
 
   isUploading.value = true
-  uploadError.value = null
 
   try {
     const upload = await createUpload(buildUploadParams())
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
-    setPendingFiles(upload.id, [], passphrase)
+    const password = settings.passwordEnabled ? settings.password : null
+    setPendingFiles(upload.id, [], passphrase, password)
     setToken(upload.id, upload.uploadToken)
     router.push({ path: '/', query: { id: upload.id } })
   } catch (err) {
@@ -275,22 +280,9 @@ async function createEmptyUpload() {
 }
 
 async function doUpload() {
-  if (!hasFiles.value || isUploading.value) return
-  if (commentsRequired.value) {
-    uploadError.value = $t('uploadView.commentRequired')
-    return
-  }
-  if (settings.e2eeEnabled && !settings.e2eePassphrase.trim()) {
-    uploadError.value = $t('uploadView.e2eePassphraseEmpty')
-    return
-  }
-  if (settings.passwordEnabled && !settings.password.trim()) {
-    uploadError.value = $t('uploadView.passwordEmpty')
-    return
-  }
+  if (!hasFiles.value || isUploading.value || !checkSettings()) return
 
   isUploading.value = true
-  uploadError.value = null
 
   try {
     const params = buildUploadParams()

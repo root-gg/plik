@@ -41,7 +41,8 @@ func unlockSignature(ctx *context.Context, u *common.Upload, deadline string) st
 }
 
 func isUnlocked(ctx *context.Context, r *http.Request, u *common.Upload) bool {
-	if (r.Method != http.MethodGet && r.Method != http.MethodHead) || !supportsUnlock(ctx) || r.Header.Get("Authorization") != "" {
+	// Not for POST: getting a new cookie takes the password
+	if r.Method == http.MethodPost || !supportsUnlock(ctx) {
 		return false
 	}
 	c, err := r.Cookie(unlockCookieName(u))
@@ -114,7 +115,8 @@ func browserChallenge(ctx *context.Context, w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Password required", http.StatusUnauthorized)
 		return true
 	}
-	if r.Method != http.MethodGet || r.Header.Get("Sec-Fetch-Mode") != "navigate" {
+	// Only browsers opening a page accept HTML, curl and wget don't ask for it
+	if r.Method != http.MethodGet || !strings.Contains(r.Header.Get("Accept"), "text/html") {
 		return false
 	}
 	q := url.Values{"id": {u.ID}}

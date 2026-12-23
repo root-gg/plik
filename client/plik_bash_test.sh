@@ -260,8 +260,8 @@ echo ""
 echo "Password:"
 echo "protected" > "$TMPDIR/password.txt"
 PW_CMD=$(bash "$PLIK_SH" -u "$PLIK_URL" -L secret "$TMPDIR/password.txt" | grep "^curl" | sed "s/ > .*$//")
-assert_contains "command asks for the password" "curl -s -u plik '" "$PW_CMD"
-assert_eq "download with the password works" "protected" "$(eval "${PW_CMD/-u plik/-u plik:secret}" 2>/dev/null)"
+assert_contains "command asks for the password" "curl -s -u 'plik' '" "$PW_CMD"
+assert_eq "download with the password works" "protected" "$(eval "${PW_CMD/\'plik\'/plik:secret}" 2>/dev/null)"
 
 # -- oneshot --
 echo ""

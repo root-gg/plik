@@ -67,7 +67,7 @@ When `FeaturePassword` is enabled, uploads can be protected with a password. The
 
 When the web app and files share a host, an upload can be unlocked with its password on the download page. Direct download links resume once the upload is unlocked.
 
-The browser receives an HttpOnly cookie (`plik-unlock-<upload ID>`) for read access to that upload. The uploader's browser gets it too, without typing the password. It expires after 24 hours or when the upload expires, whichever comes first. Use HTTPS and set `AssumeHTTPS` behind a TLS-terminating proxy so the cookie is marked Secure. Servers without the web interface or with a separate download domain continue to use HTTP Basic authentication.
+The browser receives an HttpOnly cookie (`plik-unlock-<upload ID>`) that gives the same access as the password. The uploader's browser gets it too, without typing the password. It expires after 24 hours or when the upload expires, whichever comes first. Use HTTPS and set `AssumeHTTPS` behind a TLS-terminating proxy so the cookie is marked Secure. Servers without the web interface or with a separate download domain continue to use HTTP Basic authentication.
 
 Passwords are hashed using **bcrypt(sha256(credentials))** before storage; the plaintext is never persisted. The SHA-256 pre-hash ensures credentials of any length are securely handled within bcrypt's input constraints.
 

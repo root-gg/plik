@@ -297,12 +297,12 @@ func (cli *PlikCLI) getFileCommand(file *plik.File) (command string, err error) 
 	case "wget":
 		command += "wget -q -O-"
 		if cli.Config.Password != "" {
-			command += fmt.Sprintf(" --user %s --ask-password", login)
+			command += fmt.Sprintf(" --user '%s' --ask-password", login)
 		}
 	case "curl":
 		command += "curl -s"
 		if cli.Config.Password != "" {
-			command += fmt.Sprintf(" -u %s", login)
+			command += fmt.Sprintf(" -u '%s'", login)
 		}
 	default:
 		command += cli.Config.DownloadBinary

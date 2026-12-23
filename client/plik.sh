@@ -310,7 +310,7 @@ do
     COMMAND="curl -s"
     if [ "$PASSWORD" != "" ]; then
         # curl asks for the password
-        COMMAND+=" -u $LOGIN"
+        COMMAND+=" -u '$LOGIN'"
     fi
     COMMAND+=" '$ENCODED_URL'"
 

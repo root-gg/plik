@@ -290,7 +290,7 @@ When processing a request, limits are resolved via the custom `Context`:
 ### Unlock Cookie (per password-protected upload)
 1. The web app sends the upload password, or the upload token, to `POST /upload/{uploadID}/unlock`
 2. Server sets the `plik-unlock-{uploadID}` cookie, signed with the same server-generated key as the session cookie
-3. The cookie only allows `GET` and `HEAD` on this upload, for 24 hours or until the upload expires
+3. The cookie gives the same access as the password, for 24 hours or until the upload expires
 4. CLI and API clients, and servers with a separate download domain, use HTTP Basic authentication instead
 
 ### Upload Token (per-upload)

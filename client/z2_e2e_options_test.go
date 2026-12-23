@@ -129,12 +129,12 @@ func TestCLI_Password(t *testing.T) {
 
 	result := runCLI(t, config, map[string]any{
 		"FILE":       []string{dir + "/FILE1"},
-		"--password": "foo:bar",
+		"--password": "foo bar:baz",
 	})
 
-	meta := getUploadMetadataAuth(t, result.Stdout, "foo", "bar")
+	meta := getUploadMetadataAuth(t, result.Stdout, "foo bar", "baz")
 	require.Equal(t, true, meta["protectedByPassword"], "protectedByPassword should be true")
-	require.Contains(t, result.Stdout, `curl -s -u foo "`, "the printed command should ask for the password")
+	require.Contains(t, result.Stdout, `curl -s -u 'foo bar' "`, "the printed command should ask for the password")
 }
 
 func TestCLI_Comments(t *testing.T) {
