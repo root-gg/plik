@@ -1033,7 +1033,9 @@ For full details on the Docker multi-stage build and release packaging, see [rel
 
 13. **Filenames are capped at 1024 characters** — enforced in `UploadView.addFiles()`, `FileRow.onNameInput/onNameKeydown/onNamePaste`. The server also validates this, so both layers must agree.
 
-14. **E2EE passphrase is never stored server-side** — it lives only in the `pendingUploadStore` (for same-session navigation) and optionally in the URL fragment (via the share toggle). If the user loses the passphrase, decryption is impossible.
+14. **File names are unique within an upload** — `UploadView.addFiles()` and `DownloadView.onFilesSelected()` refuse a name already in the list. Renaming is only checked by the server, whose 400 is shown on the upload page.
+
+15. **E2EE passphrase is never stored server-side** — it lives only in the `pendingUploadStore` (for same-session navigation) and optionally in the URL fragment (via the share toggle). If the user loses the passphrase, decryption is impossible.
 
 ---
 

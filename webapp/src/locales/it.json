@@ -24,6 +24,7 @@
         "view": "Visualizza",
         "decrypt": "Decifra",
         "add": "Aggiungi",
+        "fileNameTaken": "Un file chiamato \"{name}\" è già in questo caricamento",
         "nothingToPreview": "Niente da visualizzare",
         "preview": "Anteprima",
         "code": "Codice",

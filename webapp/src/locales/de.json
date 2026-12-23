@@ -24,6 +24,7 @@
         "view": "Ansehen",
         "decrypt": "Entschlüsseln",
         "add": "Hinzufügen",
+        "fileNameTaken": "Eine Datei mit dem Namen \"{name}\" ist bereits in diesem Upload",
         "nothingToPreview": "Keine Vorschau verfügbar",
         "preview": "Vorschau",
         "code": "Code",

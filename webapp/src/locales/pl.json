@@ -24,6 +24,7 @@
         "view": "Podgląd",
         "decrypt": "Odszyfruj",
         "add": "Dodaj",
+        "fileNameTaken": "Plik o nazwie \"{name}\" jest już w tej wysyłce",
         "nothingToPreview": "Brak podglądu",
         "preview": "Podgląd",
         "code": "Kod",
