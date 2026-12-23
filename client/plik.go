@@ -48,12 +48,11 @@ Archive Options:
 Encryption Options:
   -s                        Encrypt files using default settings from ~/.plikrc
   --not-secure              Disable encryption even if enabled in ~/.plikrc
-  --secure MODE             Encrypt files with backend (age | openssl | pgp, default: age)
+  --secure MODE             Encrypt files with backend (age | openssl, default: age)
   --passphrase PASSPHRASE   [age|openssl] Encryption passphrase (use '-' to prompt)
   --recipient RECIPIENT     [age] @github_user, ssh://host, URL, key, or age1...
-                            [pgp] Recipient name or email
   --cipher CIPHER           [openssl] Cipher algorithm (default: aes-256-cbc)
-  --secure-options OPTIONS  [openssl|pgp] Additional command line options
+  --secure-options OPTIONS  [openssl] Additional command line options
 
 Output Options:
   -q, --quiet               Suppress progress and non-essential output

@@ -68,12 +68,11 @@ Archive Options:
 Encryption Options:
   -s                        Encrypt files using default settings from ~/.plikrc
   --not-secure              Disable encryption even if enabled in ~/.plikrc
-  --secure MODE             Encrypt files with backend (age | openssl | pgp, default: age)
+  --secure MODE             Encrypt files with backend (age | openssl, default: age)
   --passphrase PASSPHRASE   [age|openssl] Encryption passphrase (use '-' to prompt)
   --recipient RECIPIENT     [age] @github_user, ssh://host, URL, key, or age1...
-                            [pgp] Recipient name or email
   --cipher CIPHER           [openssl] Cipher algorithm (default: aes-256-cbc)
-  --secure-options OPTIONS  [openssl|pgp] Additional command line options
+  --secure-options OPTIONS  [openssl] Additional command line options
 
 Output Options:
   -q, --quiet               Suppress progress and non-essential output
@@ -255,7 +254,7 @@ ArchiveMethod = "tar"           # Archive backend (tar | zip)
 
 # --- Encryption ---
 Secure = false                  # Encrypt files before upload
-SecureMethod = "age"            # Crypto backend (age | openssl | pgp)
+SecureMethod = "age"            # Crypto backend (age | openssl)
 
 # --- Output ---
 Debug = false                   # Verbose debug output
@@ -277,11 +276,9 @@ DefaultProfile = ""             # Default profile to use (can also be set via PL
 # [SecureOptions]
 #   Passphrase = ""             # [age|openssl] Encryption passphrase (auto-generated if omitted)
 #   Recipient = ""              # [age] @github_user, ssh://host, URL, ssh key, or age1...
-#                               # [pgp] Name or email to search in keyring
 #   Cipher = ""                 # [openssl] Cipher (default: aes-256-cbc)
 #   Options = "-md sha512 -pbkdf2 -iter 120000"  # [openssl] Additional command line options
 #   Openssl = ""                # [openssl] Path to openssl binary (default: /usr/bin/openssl)
-#   Keyring = ""                # [pgp] Path to GnuPG keyring (default: $GNUPGHOME/pubring.gpg or ~/.gnupg/pubring.gpg)
 
 # --- Profiles ---
 # Named profiles let you maintain different configurations
@@ -321,11 +318,9 @@ The `[SecureOptions]` table configures encryption backend-specific settings. Ava
 |-----|---------|-------------|---------|
 | `Passphrase` | age, openssl | Encryption passphrase (auto-generated if omitted) | — |
 | `Recipient` | age | `@github_user`, `ssh://host`, URL, ssh key, or `age1…` | — |
-| `Recipient` | pgp | Name or email to search in keyring | — |
 | `Cipher` | openssl | Cipher algorithm | `aes-256-cbc` |
 | `Options` | openssl | Additional command line options | `-md sha512 -pbkdf2 -iter 120000` |
 | `Openssl` | openssl | Path to openssl binary | `/usr/bin/openssl` |
-| `Keyring` | pgp | Path to GnuPG public keyring | `$GNUPGHOME/pubring.gpg` or `~/.gnupg/pubring.gpg` |
 
 ::: tip Passphrase vs Recipient
 For age, `Passphrase` and `Recipient` are mutually exclusive. If neither is set, a random passphrase is auto-generated.
@@ -464,4 +459,4 @@ chmod +x plik.sh
 wget https://github.com/root-gg/plik/releases/download/__VERSION__/plik-__VERSION__.sh
 ```
 
-Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age/PGP encryption.
+Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age encryption.
