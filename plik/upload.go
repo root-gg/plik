@@ -21,7 +21,7 @@ type UploadParams struct {
 	TTL       int    `json:"ttl,omitempty" jsonschema:"Time to live in seconds (0 = server default)"`
 	ExtendTTL bool   `json:"extend_ttl,omitempty" jsonschema:"Extend upload expiration date by TTL when accessed"`
 	Comments  string `json:"comments,omitempty" jsonschema:"Arbitrary comment to attach to the upload (supports markdown)"`
-	E2EE      string `json:"e2ee,omitempty" jsonschema:"End-to-end encryption scheme (e.g. age)"`
+	E2EE      string `json:"-"` // End-to-end encryption scheme (e.g. age), not for MCP which can't encrypt
 	ShortLink bool   `json:"short_link,omitempty" jsonschema:"Get short links to the upload and its files, easier to copy but also easier to guess"`
 
 	Token string `json:"token,omitempty" jsonschema:"Authentication token to link an upload to a Plik user"`

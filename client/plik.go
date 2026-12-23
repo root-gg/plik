@@ -105,6 +105,11 @@ Examples:
 
 	// MCP server mode
 	if arguments["--mcp"].(bool) {
+		err = checkMCPArguments(arguments)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%s\n", err)
+			os.Exit(1)
+		}
 		err = RunMCPServer(config)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "MCP server error: %s\n", err)
