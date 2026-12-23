@@ -10,6 +10,22 @@ test.describe('Home view', () => {
         await expect(page.locator('.glass-card').filter({ hasText: 'admin' }).first()).toBeVisible()
     })
 
+    test('upload card shows the first line of the comment', async ({ authenticatedPage: page }) => {
+        await page.goto('/')
+        await page.locator('input[type="file"]').setInputFiles({
+            name: 'beach.jpg',
+            mimeType: 'image/jpeg',
+            buffer: Buffer.from('beach'),
+        })
+        await page.getByText('Comment').first().locator('xpath=..').locator('.toggle-switch').click()
+        await page.locator('textarea').fill('**Holiday** photos\nThe best ones')
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await page.waitForURL(/[?&]id=/)
+
+        await page.goto('/#/home/uploads')
+        await expect(page.getByText('Holiday photos', { exact: true })).toBeVisible()
+    })
+
     test('uploads tab shows upload cards', async ({ authenticatedPage: page }) => {
         // Create an upload first so there's something to show
         await uploadTestFile(page, 'home-test.txt', 'for home view')
