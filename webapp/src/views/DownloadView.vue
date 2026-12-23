@@ -343,9 +343,14 @@ function onFilesSelected(event) {
   const selectedFiles = Array.from(event.target.files)
   event.target.value = ''
 
-  const existingNames = new Set(pendingFiles.value.map(f => f.fileName))
+  const uploadedFiles = (upload.value.files || []).filter(f => f.status === 'uploaded')
+  const existingNames = new Set([...uploadedFiles, ...pendingFiles.value].map(f => f.fileName))
+  const errors = []
   for (const file of selectedFiles) {
-    if (existingNames.has(file.name)) continue
+    if (existingNames.has(file.name)) {
+      errors.push($t('common.fileNameTaken', { name: file.name }))
+      continue
+    }
     existingNames.add(file.name)
     pendingFiles.value.push({
       reference: generateRef(),
@@ -356,6 +361,7 @@ function onFilesSelected(event) {
       progress: 0,
     })
   }
+  uploadError.value = errors.join('\n')
 }
 
 function removePendingFile(file) {

@@ -24,6 +24,7 @@
         "view": "Voir",
         "decrypt": "Déchiffrer",
         "add": "Ajouter",
+        "fileNameTaken": "Un fichier nommé « {name} » est déjà dans cet envoi",
         "nothingToPreview": "Rien à afficher",
         "preview": "Aperçu",
         "code": "Code",

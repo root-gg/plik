@@ -96,6 +96,18 @@ func (upload *Upload) GetFileByReference(ref string) (file *File) {
 	return nil
 }
 
+// GetFileByName get file with this exact name from upload files. Return nil if not found
+// Removed and deleted files are ignored, so their name can be used again
+func (upload *Upload) GetFileByName(name string) (file *File) {
+	for _, file := range upload.Files {
+		if file.Name == name && file.Status != FileRemoved && file.Status != FileDeleted {
+			return file
+		}
+	}
+
+	return nil
+}
+
 // Sanitize clear some fields to hide sensitive information from the API.
 func (upload *Upload) Sanitize(config *Configuration) {
 	upload.RemoteIP = ""

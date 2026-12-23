@@ -611,6 +611,18 @@ func TestCreateMissingFilename(t *testing.T) {
 	require.Nil(t, upload)
 }
 
+func TestCreateWithDuplicateFilename(t *testing.T) {
+	ctx := newTestContext()
+
+	params := &common.Upload{}
+	params.NewFile().Name = "notes.txt"
+	params.NewFile().Name = "notes.txt"
+
+	upload, err := ctx.CreateUpload(params)
+	common.RequireError(t, err, `a file named "notes.txt" is already in this upload`)
+	require.Nil(t, upload)
+}
+
 func TestCreateWithFilenameTooLong(t *testing.T) {
 	ctx := newTestContext()
 

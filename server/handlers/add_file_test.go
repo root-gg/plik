@@ -368,6 +368,73 @@ func TestAddFileTooManyFiles(t *testing.T) {
 	context.TestBadRequest(t, rr, "maximum number file per upload reached")
 }
 
+func TestAddFileDeclaredWithoutFileID(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	upload := &common.Upload{IsAdmin: true}
+	declared := upload.NewFile()
+	declared.Name = "notes.txt"
+	declared.Status = common.FileMissing
+	createTestUpload(t, ctx, upload)
+	ctx.SetFile(nil)
+	upload.Files = nil // The handler gets them from the database
+
+	reader, contentType, err := getMultipartFormData("notes.txt", bytes.NewBufferString(content))
+	require.NoError(t, err, "unable get multipart form data")
+
+	req, err := http.NewRequest("POST", "/file/"+upload.ID, reader)
+	require.NoError(t, err, "unable to create new request")
+	req.Header.Set("Content-Type", contentType)
+
+	rr := ctx.NewRecorder(req)
+	AddFile(ctx, rr, req)
+	context.TestOK(t, rr)
+
+	files, err := ctx.GetMetadataBackend().GetFiles(upload.ID)
+	require.NoError(t, err, "unable to get files")
+	require.Len(t, files, 1, "the declared file should have been used")
+	require.Equal(t, declared.ID, files[0].ID, "invalid file id")
+	require.Equal(t, common.FileUploaded, files[0].Status, "invalid file status")
+}
+
+// Removed and deleted files free their name
+func TestAddFileWithDuplicateFilename(t *testing.T) {
+	for status, taken := range map[string]bool{
+		common.FileUploading: true,
+		common.FileUploaded:  true,
+		common.FileRemoved:   false,
+		common.FileDeleted:   false,
+	} {
+		t.Run(status, func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
+
+			upload := &common.Upload{IsAdmin: true}
+			file := upload.NewFile()
+			file.Name = "notes.txt"
+			file.Status = status
+			createTestUpload(t, ctx, upload)
+			ctx.SetFile(nil)
+			upload.Files = nil // The handler gets them from the database
+
+			reader, contentType, err := getMultipartFormData("notes.txt", bytes.NewBufferString(content))
+			require.NoError(t, err, "unable get multipart form data")
+
+			req, err := http.NewRequest("POST", "/file/"+upload.ID, reader)
+			require.NoError(t, err, "unable to create new request")
+			req.Header.Set("Content-Type", contentType)
+
+			rr := ctx.NewRecorder(req)
+			AddFile(ctx, rr, req)
+
+			if taken {
+				context.TestBadRequest(t, rr, `a file named "notes.txt" is already in this upload`)
+			} else {
+				context.TestOK(t, rr)
+			}
+		})
+	}
+}
+
 func TestAddFileWithFilenameTooLong(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

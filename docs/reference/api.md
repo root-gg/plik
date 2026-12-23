@@ -86,6 +86,8 @@ Response:
 
 Send as `multipart/form-data` with `file` field. The `X-UploadToken` header is required (returned from upload creation).
 
+File names must be different within an upload: creating an upload with two files of the same name, or adding a file whose name is taken, returns a 400. Removing a file frees its name.
+
 ### Download File
 
 The upload token is not required for public uploads. For password-protected uploads, provide HTTP Basic auth with the upload's login/password.
