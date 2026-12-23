@@ -267,13 +267,15 @@ func TestUnmarshalArgs_ServerWithToken(t *testing.T) {
 // --- Secure mode ---
 
 func TestUnmarshalArgs_SecureEnabled(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["-s"] = true
+	for option, value := range map[string]any{"-s": true, "--passphrase": "secret", "--recipient": "@bob", "--cipher": "aes-256-cbc", "--secure-options": "-pbkdf2"} {
+		config := NewUploadConfig()
+		opts := makeOpts()
+		opts[option] = value
 
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.True(t, config.Secure)
+		err := config.UnmarshalArgs(opts)
+		require.NoError(t, err)
+		require.True(t, config.Secure, option)
+	}
 }
 
 func TestUnmarshalArgs_SecureExplicitBackend(t *testing.T) {

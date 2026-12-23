@@ -809,7 +809,7 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 	// Plik server url
 	if opts["--server"] != nil && opts["--server"].(string) != "" {
 		config.URL = opts["--server"].(string)
-		// An update replaces this program with the one of the server, only trust the configured server
+		// These are only for the configured server. An update replaces this program with the one of the server.
 		config.AutoUpdate = false
 		config.Insecure = false
 		if config.Token != "" {
@@ -909,7 +909,8 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 	// Enable secure mode ?
 	if opts["--not-secure"].(bool) {
 		config.Secure = false
-	} else if opts["-s"].(bool) || opts["--secure"] != nil || config.Secure {
+	} else if opts["-s"].(bool) || opts["--secure"] != nil || opts["--passphrase"] != nil || opts["--recipient"] != nil ||
+		opts["--cipher"] != nil || opts["--secure-options"] != nil || config.Secure {
 		config.Secure = true
 		if opts["--secure"] != nil && opts["--secure"].(string) != "" {
 			config.SecureMethod = opts["--secure"].(string)

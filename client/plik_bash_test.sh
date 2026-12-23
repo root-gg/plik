@@ -274,6 +274,12 @@ for NAME in '$(touch pwned).txt' '`touch pwned`.txt' "it's; touch pwned;'.txt" '
     done
 done
 
+# -- encryption from .plikrc --
+echo ""
+echo "Secure = true in .plikrc:"
+echo 'Secure = true # comment' > "$TMPDIR/plikrc"
+assert_contains "encrypts with a generated passphrase" "pass:[0-9a-f]\{32\}'" "$(PLIKRC="$TMPDIR/plikrc" bash "$PLIK_SH" -u "$PLIK_URL" "$TMPDIR/test.txt" 2>/dev/null)"
+
 # -- failed archive --
 echo ""
 echo "Failed archive:"

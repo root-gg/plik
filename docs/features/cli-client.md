@@ -122,6 +122,11 @@ Create an encrypted archive:
 plik -a -s mydirectory/
 ```
 
+Encrypt for a GitHub user (`--recipient`, like `--passphrase`, `--cipher` and `--secure-options`, turns on the encryption):
+```bash
+plik --recipient @bob document.pdf
+```
+
 Upload with expiration:
 ```bash
 plik --ttl 24h document.pdf
@@ -455,6 +460,8 @@ Upload files to Plik directly from the Windows Explorer right-click menu. See th
 ## Bash Client (Lightweight Alternative)
 
 A minimal bash client (`plik.sh`) is available for environments where installing a Go binary is not practical. It requires only `bash`, `curl`, and optionally `openssl`.
+
+It reads only the top-level `URL`, `Token` and `Secure` settings of `~/.plikrc`, not the profiles. The `PLIK_URL` and `PLIK_TOKEN` environment variables take precedence. The token of `~/.plikrc` is only sent to the server of `~/.plikrc`.
 
 ```bash
 # From a running Plik server

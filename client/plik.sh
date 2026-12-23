@@ -84,7 +84,7 @@ function urlencode() {
 
 # Value of a top level option of the .plikrc file, e.g. plikrcValue URL. Profiles are ignored.
 function plikrcValue() {
-    sed -n -e '/^[[:space:]]*\[/q' -e "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*[\"']\([^\"']*\)[\"'].*/\1/Ip" "$PLIKRC" | head -1
+    sed -n -e '/^[[:space:]]*\[/q' -e "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*[\"']\{0,1\}\([^\"'#[:space:]]*\).*/\1/Ip" "$PLIKRC" | head -1
 }
 
 # Quote a value for the shell command given to the user
@@ -150,6 +150,9 @@ PLIKRC_TOKEN=""
 if [ -f "$PLIKRC" ]; then
     PLIKRC_URL=$(plikrcValue URL)
     PLIKRC_TOKEN=$(plikrcValue Token)
+    if [ "$(plikrcValue Secure)" == true ]; then
+        SECURE=true
+    fi
 fi
 
 # Default URL to local instance
