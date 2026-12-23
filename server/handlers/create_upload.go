@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,9 +30,8 @@ func CreateUpload(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 
 	// Deserialize json body
 	uploadParams := &common.Upload{}
-	version := 0
 	if len(body) > 0 {
-		version, err = common.UnmarshalUpload(body, uploadParams)
+		err = json.Unmarshal(body, uploadParams)
 		if err != nil {
 			ctx.BadRequest("unable to deserialize request body : %s", err)
 			return
@@ -71,11 +71,5 @@ func CreateUpload(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 		resp.Header().Add("Authorization", "Basic "+header)
 	}
 
-	// Print upload metadata in the json response.
-	bytes, err := common.MarshalUpload(upload, version)
-	if err != nil {
-		ctx.InternalServerError("unable to serialize upload", err)
-	}
-
-	_, _ = resp.Write(bytes)
+	common.WriteJSONResponse(resp, upload)
 }
