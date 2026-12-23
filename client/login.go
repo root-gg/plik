@@ -251,13 +251,12 @@ func patchTopLevelToken(lines []string, token string) ([]byte, error) {
 
 // patchProfileToken patches Token inside [Profiles.<name>].
 func patchProfileToken(lines []string, profileName string, token string) ([]byte, error) {
-	header := fmt.Sprintf("[Profiles.%s]", profileName)
+	headerRe := regexp.MustCompile(`^\s*\[\s*Profiles\s*\.\s*` + regexp.QuoteMeta(profileName) + `\s*\]\s*(#.*)?$`)
 
 	// Find the profile section header.
 	headerIdx := -1
 	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if trimmed == header {
+		if headerRe.MatchString(line) {
 			headerIdx = i
 			break
 		}
