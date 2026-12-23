@@ -75,6 +75,8 @@
         "loginPlaceholder": "Benutzername",
         "passwordPlaceholder": "Passwort",
         "copyPassword": "Passwort kopieren",
+        "shortLink": "Kurzer Link",
+        "shortLinkHelp": "Einen kurzen Link erhalten, der leicht abzutippen ist. Er ist auch leichter zu erraten: Fügen Sie bei privaten Dateien ein Passwort hinzu",
         "comment": "Kommentar",
         "commentHelp": "Eine Markdown-formatierte Nachricht zur Download-Seite hinzufügen",
         "extendTTL": "TTL bei Zugriff verlängern",

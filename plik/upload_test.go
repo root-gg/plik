@@ -63,14 +63,16 @@ func TestApplyOverridesNonZeroFields(t *testing.T) {
 
 	// Apply params that override some fields
 	params := UploadParams{
-		OneShot:  true,
-		TTL:      3600,
-		Comments: "new-comments",
+		OneShot:   true,
+		TTL:       3600,
+		Comments:  "new-comments",
+		ShortLink: true,
 	}
 	params.Apply(upload)
 
 	// Overridden fields
 	require.True(t, upload.OneShot, "one_shot should be set")
+	require.True(t, upload.ShortLink, "short_link should be set")
 	require.Equal(t, 3600, upload.TTL, "TTL should be overridden")
 	require.Equal(t, "new-comments", upload.Comments, "comments should be overridden")
 

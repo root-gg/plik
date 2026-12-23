@@ -46,13 +46,13 @@ Core types used throughout the server:
 
 | File | Content |
 |------|---------|
-| `upload.go` | `Upload` struct — container for files with TTL, options, password, E2EE scheme. `Sanitize()` populates `DownloadURL` (= `config.DownloadURL`) alongside the legacy `DownloadDomain` field for backward compatibility. |
+| `upload.go` | `Upload` struct — container for files with TTL, options, password, E2EE scheme. `Sanitize()` populates `DownloadURL` (= `config.DownloadURL`) alongside the legacy `DownloadDomain` field for backward compatibility. `ShortID` is only set for uploads with a short link. |
 | `file.go` | `File` struct + status constants (`missing`/`uploading`/`uploaded`/`removed`/`deleted`). `Downloads` and `LastDownloadedAt` are cleared by `Upload.Sanitize()` unless the caller is an upload admin |
 | `link_preview_bot.go` | `IsLinkPreviewBot()` — detects messaging apps link preview bots from their User-Agent |
 | `user.go` | `User` struct + provider constants (`local`/`google`/`ovh`/`oidc`/`github`), includes `Theme` field for webapp theme preference |
 | `token.go` | `Token` struct — prefixed opaque tokens (`plik_` + Base62 random + CRC32 checksum). Backward-compatible with legacy UUIDv4 tokens. |
 | `cli_auth_session.go` | `CLIAuthSession` struct — ephemeral device auth sessions for CLI login |
-| `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(uploadID, fileID, name, stream)`, `GetArchiveURL(uploadID, name)` — centralise all download link construction. |
+| `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(upload, file)`, `GetArchiveURL(uploadID, name)` — centralise all download link construction. |
 | `feature_flags.go` | Feature flag types: `disabled`/`enabled`/`default`/`forced` |
 | `settings.go` | `Setting` struct — server-level key/value (e.g., auth signing key) |
 | `authentication.go` | `SessionAuthenticator` — JWT session cookie management |
@@ -202,8 +202,8 @@ Each middleware is a function that takes a `context.Context` and optionally call
 | `source_ip.go` | `SourceIP` | Extract client IP (supports `X-Forwarded-For` header) |
 | `authenticate.go` | `Authenticate(acceptToken)` | Parse session cookie / X-PlikToken header → set user/token |
 | `impersonate.go` | `Impersonate` | Admin impersonation support |
-| `upload.go` | `Upload` | Resolve `{uploadID}` → load upload + check auth |
-| `file.go` | `File` | Resolve `{fileID}` → load file from upload |
+| `upload.go` | `Upload` | Resolve `{uploadID}`, or `{shortID}` for short links → load upload + check auth |
+| `file.go` | `File` | Resolve `{fileID}`, or `{filename}` for short links → load file from upload |
 | `create_upload.go` | `CreateUpload` | Parse upload creation params for quick upload |
 | `paginate.go` | `Paginate` | Parse pagination query params |
 | `redirect.go` | `RedirectOnFailure` | Redirect to webapp on error (for browser requests) |
@@ -226,6 +226,7 @@ Each handler file contains one or more `http.Handler` functions.
 | `get_upload.go` | `GetUpload` | Return upload metadata |
 | `get_file.go` | `GetFile` | Download file, handle OneShot, extend TTL, support HTTP range requests (via `http.ServeContent` for non-stream/non-oneshot). E2EE uploads: redirects webapp to download page, forces `application/octet-stream` |
 | `get_archive.go` | `GetArchive` | Download all files as zip. Compression method controlled by `EnableArchiveCompression` (default: `zip.Deflate`). Disable to prevent CPU exhaustion DoS on public instances. |
+| `open_short_link.go` | `OpenShortLink` | Redirect the short link of an upload to its page |
 | `remove_file.go` | `RemoveFile` | Mark file as removed. Also mapped to `DELETE /stream/...` to allow cancelling a blocked stream upload (closes the in-memory pipe). |
 | `remove_upload.go` | `RemoveUpload` | Soft-delete upload |
 | `misc.go` | `GetConfiguration`, `GetVersion`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings), `countDownload()` (decides what counts as a download) and `addDailyStats()` |

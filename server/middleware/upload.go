@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"cmp"
 	"crypto/subtle"
 	"fmt"
 	"net/http"
@@ -19,16 +20,22 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
 		log := ctx.GetLogger()
 
-		// Get the upload id from the url params
+		// Get the upload id from the url params, short links have a short id instead
 		vars := mux.Vars(req)
-		uploadID := vars["uploadID"]
+		uploadID := cmp.Or(vars["uploadID"], vars["shortID"])
 		if uploadID == "" {
 			ctx.MissingParameter("upload id")
 			return
 		}
 
 		// Get upload metadata
-		upload, err := ctx.GetMetadataBackend().GetUpload(uploadID)
+		var upload *common.Upload
+		var err error
+		if vars["shortID"] != "" {
+			upload, err = ctx.GetMetadataBackend().GetUploadByShortID(uploadID)
+		} else {
+			upload, err = ctx.GetMetadataBackend().GetUpload(uploadID)
+		}
 		if err != nil {
 			ctx.InternalServerError("unable to get upload metadata", err)
 			return
@@ -39,7 +46,7 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 		}
 
 		// Update request logger prefix
-		prefix := fmt.Sprintf("%s[%s]", log.Prefix, uploadID)
+		prefix := fmt.Sprintf("%s[%s]", log.Prefix, upload.ID)
 		log.SetPrefix(prefix)
 
 		// Test if upload is not expired

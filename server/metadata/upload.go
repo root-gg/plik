@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/pilagod/gorm-cursor-paginator/v2/paginator"
@@ -32,6 +33,20 @@ func (b *Backend) GetUpload(ID string) (upload *common.Upload, err error) {
 	}
 
 	return upload, err
+}
+
+// GetUploadByShortID return an upload from the DB ( return nil and no error if not found )
+func (b *Backend) GetUploadByShortID(shortID string) (upload *common.Upload, err error) {
+	upload = &common.Upload{}
+
+	err = b.db.Where("short_id = ?", strings.ToLower(shortID)).Take(upload).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+
+	return upload, nil
 }
 
 // UploadFilters holds optional filters for querying uploads.

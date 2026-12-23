@@ -120,6 +120,24 @@ func TestCLI_ExtendTTL(t *testing.T) {
 	require.Equal(t, true, meta["extend_ttl"], "extend_ttl should be true")
 }
 
+func TestCLI_ShortLink(t *testing.T) {
+	dir := t.TempDir()
+	createTestFile(t, dir, "FILE1", testContent)
+
+	config := newTestConfig()
+	config.Quiet = false
+
+	result := runCLI(t, config, map[string]any{
+		"FILE":         []string{dir + "/FILE1"},
+		"--short-link": true,
+	})
+
+	link := testServerURL + "/s/[0-9a-z]{8}"
+	require.Regexp(t, link+"\n", result.Stdout, "missing short link of the upload")
+	require.Regexp(t, link+"/FILE1", result.Stdout, "missing short link of the file")
+	require.NotContains(t, result.Stdout, "/file/", "unexpected long link")
+}
+
 func TestCLI_Password(t *testing.T) {
 	dir := t.TempDir()
 	createTestFile(t, dir, "FILE1", testContent)

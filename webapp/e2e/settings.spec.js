@@ -285,6 +285,7 @@ const TOGGLE_FLAGS = [
     { flag: 'password', label: 'Password' },
     { flag: 'comments', label: 'Comment' },
     { flag: 'extend_ttl', label: 'Extend TTL on access' },
+    { flag: 'short_link', label: 'Short link' },
 ]
 
 /** Locate the toggle switch next to a given label text. */
@@ -300,7 +301,7 @@ test.describe('Feature flags', () => {
             await page.goto('/')
             await page.waitForLoadState('networkidle')
 
-            await expect(page.getByText(label).first()).not.toBeVisible()
+            await expect(page.getByText(label, { exact: true })).not.toBeVisible()
         })
     }
 
@@ -516,6 +517,7 @@ test.describe('Setting help tooltips', () => {
         feature_password: 'enabled',
         feature_comments: 'enabled',
         feature_extend_ttl: 'enabled',
+        feature_short_link: 'enabled',
     }
 
     const TOOLTIP_DATA = [
@@ -524,6 +526,7 @@ test.describe('Setting help tooltips', () => {
         { label: 'Removable', tooltip: 'Anyone with the link can delete uploaded files' },
         { label: 'End-to-End Encryption', tooltip: 'Files are encrypted in the browser before upload' },
         { label: 'Password', tooltip: 'Protect the upload with HTTP basic authentication credentials' },
+        { label: 'Short link', tooltip: 'Get a link that is short and easy to copy by hand' },
         { label: 'Comment', tooltip: 'Add a Markdown-formatted message to the download page' },
         { label: 'Extend TTL on access', tooltip: 'Reset the expiration timer each time a file is accessed' },
     ]

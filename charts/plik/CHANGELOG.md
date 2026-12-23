@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- New `plikd.FeatureShortLink` value to configure short links (default: `enabled`)
+
 ## [1.4.5]
 
 No Helm chart changes in this release.

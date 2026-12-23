@@ -249,6 +249,8 @@ plikd:
   FeatureGithub: "enabled"
   # -- Enable plain-text paste mode
   FeatureText: "enabled"
+  # -- Enable short links, easier to copy but also easier to guess (`forced` = every upload gets one)
+  FeatureShortLink: "enabled"
 
   # -- Google OAuth2 client ID
   GoogleApiClientID: ""

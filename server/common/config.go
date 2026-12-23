@@ -88,6 +88,7 @@ type Configuration struct {
 	FeatureGithub         string `json:"feature_github"`
 	FeatureText           string `json:"feature_text"`
 	FeatureE2EE           string `json:"feature_e2ee"`
+	FeatureShortLink      string `json:"feature_short_link"`
 
 	// Deprecated Feature Flags
 	Authentication      bool `json:"authentication"`      // Deprecated: >1.3.6
@@ -540,19 +541,22 @@ func (config *Configuration) GetDownloadURL() *url.URL {
 }
 
 // GetFileURL returns the full download URL for a file.
-// When stream is true, uses the /stream/ endpoint instead of /file/.
-func (config *Configuration) GetFileURL(uploadID, fileID, fileName string, stream bool) string {
-	mode := "file"
-	if stream {
-		mode = "stream"
+// It is a short link if the upload has one. A streamed file keeps its long link:
+// with several servers, its IDs tell which one has the stream.
+func (config *Configuration) GetFileURL(upload *Upload, file *File) string {
+	var prefix string
+	if upload.Stream {
+		prefix = fmt.Sprintf("/stream/%s/%s/", upload.ID, file.ID)
+	} else if upload.ShortID != nil {
+		prefix = fmt.Sprintf("/s/%s/", *upload.ShortID)
+	} else {
+		prefix = fmt.Sprintf("/file/%s/%s/", upload.ID, file.ID)
 	}
 	u := config.GetDownloadURL()
 	// Set Path (decoded) for correct URL semantics, and RawPath (encoded) so .String()
 	// emits exactly one level of percent-encoding (no double-encoding).
-	rawSuffix := fmt.Sprintf("/%s/%s/%s/%s", mode, uploadID, fileID, url.PathEscape(fileName))
-	decodedSuffix := fmt.Sprintf("/%s/%s/%s/%s", mode, uploadID, fileID, fileName)
-	u.RawPath = u.Path + rawSuffix
-	u.Path = u.Path + decodedSuffix
+	u.RawPath = u.Path + prefix + url.PathEscape(file.Name)
+	u.Path = u.Path + prefix + file.Name
 	return u.String()
 }
 
@@ -642,6 +646,7 @@ func (config *Configuration) String() string {
 	str += fmt.Sprintf("Upload set TTL : %s\n", config.FeatureSetTTL)
 	str += fmt.Sprintf("Upload extend TTL : %s\n", config.FeatureExtendTTL)
 	str += fmt.Sprintf("E2E encryption : %s\n", config.FeatureE2EE)
+	str += fmt.Sprintf("Upload short link : %s\n", config.FeatureShortLink)
 	str += fmt.Sprintf("Delete account : %s\n", config.FeatureDeleteAccount)
 	str += fmt.Sprintf("Archive compression : %t\n", config.EnableArchiveCompression)
 

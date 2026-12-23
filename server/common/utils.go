@@ -54,6 +54,20 @@ func GenerateRandomID(length int) string {
 	return string(result)
 }
 
+// GenerateShortID generates a cryptographically random short ID: 8 lowercase letters and digits.
+func GenerateShortID() string {
+	const charset = "0123456789abcdefghjkmnpqrstvwxyz" // No i, l, o and u, which are easy to misread
+
+	result := make([]byte, 8)
+	if _, err := rand.Read(result); err != nil {
+		panic(fmt.Sprintf("failed to generate short ID: %s", err))
+	}
+	for i, b := range result {
+		result[i] = charset[b%32] // No modulo bias, 256 is a multiple of 32
+	}
+	return string(result)
+}
+
 // IsPlikWebapp checks if the request comes from the Plik web application
 func IsPlikWebapp(req *http.Request) bool {
 	return req.Header.Get("X-ClientApp") == "web_client"

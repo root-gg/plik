@@ -173,6 +173,12 @@ func (ctx *Context) setParams(upload *common.Upload, params *common.Upload) (err
 		return fmt.Errorf("streaming uploads are required")
 	}
 
+	if params.ShortLink && config.FeatureShortLink == common.FeatureDisabled {
+		return fmt.Errorf("short links are disabled")
+	} else if params.ShortLink || config.FeatureShortLink == common.FeatureForced {
+		upload.ShortID = new(common.GenerateShortID())
+	}
+
 	if config.FeatureComments == common.FeatureDisabled {
 		upload.Comments = ""
 	} else if config.FeatureComments == common.FeatureForced && strings.TrimSpace(params.Comments) == "" {

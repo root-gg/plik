@@ -76,6 +76,7 @@ All upload tools accept these optional parameters:
 | `removable` | bool | Allow anyone to delete the file |
 | `stream` | bool | Don't store the file, stream directly to downloader |
 | `extend_ttl` | bool | Extend expiration by TTL on each access |
+| `short_link` | bool | Get short links to the upload and its files, easier to copy but also [easier to guess](/guide/security#short-links) |
 | `comments` | string | Markdown comment to attach to the upload |
 | `login` | string | HTTP basic auth username |
 | `password` | string | HTTP basic auth password |

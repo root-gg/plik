@@ -75,6 +75,8 @@
         "loginPlaceholder": "Gebruikersnaam",
         "passwordPlaceholder": "Wachtwoord",
         "copyPassword": "Wachtwoord kopiëren",
+        "shortLink": "Korte link",
+        "shortLinkHelp": "Krijg een korte link die makkelijk over te typen is. Hij is ook makkelijker te raden: voeg een wachtwoord toe als de bestanden privé zijn",
         "comment": "Opmerking",
         "commentHelp": "Voeg een bericht in Markdown-opmaak toe aan de downloadpagina",
         "extendTTL": "TTL verlengen bij toegang",

@@ -32,6 +32,7 @@ export const config = reactive({
     feature_github: 'default',
     feature_text: 'default',
     feature_e2ee: 'enabled',
+    feature_short_link: 'enabled',
 
     // Download domain / URL
     downloadDomain: '',

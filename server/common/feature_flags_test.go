@@ -463,6 +463,7 @@ func Test_initializeFeatureFlags(t *testing.T) {
 	require.NoError(t, ValidateFeatureFlag(config.FeatureClients))
 	require.NoError(t, ValidateCustomFeatureFlag(config.FeatureApiTokens, []string{FeatureDisabled, FeatureEnabled}))
 	require.NoError(t, ValidateFeatureFlag(config.FeatureText))
+	require.NoError(t, ValidateFeatureFlag(config.FeatureShortLink))
 
 	config = NewConfiguration()
 	config.FeatureOneShot = "invalid"

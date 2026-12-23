@@ -300,6 +300,8 @@ The URL prefix changes based on whether the upload uses streaming:
 - Normal: `/file/...`
 - Streaming: `/stream/...`
 
+Downloads of an upload with a short link use `/s/...` instead (except streamed files), see `getFileURL()` in `api.js`.
+
 ### Upload flow (UploadView → DownloadView)
 
 1. `buildUploadParams()` pre-populates files (with `reference` fields) so the server assigns IDs upfront

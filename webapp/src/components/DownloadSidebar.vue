@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatDate } from '../utils.js'
-import { getArchiveURL, getAdminURL } from '../api.js'
+import { formatDate, getUploadUrl } from '../utils.js'
+import { getArchiveURL, getAdminURL, getShareURL } from '../api.js'
 import CopyButton from './CopyButton.vue'
 import UploadBadges from './UploadBadges.vue'
 
@@ -42,11 +42,11 @@ const adminUrl = computed(() => {
 // Share URL (download page without upload token)
 const includePassphrase = ref(false)
 const shareUrl = computed(() => {
-  let url = `${window.location.origin}${window.location.pathname}#/?id=${props.upload.id}`
   if (includePassphrase.value && passphrase.value) {
-    url += `&key=${encodeURIComponent(passphrase.value)}`
+    // A short link can't hold the passphrase
+    return `${getUploadUrl(props.upload)}&key=${encodeURIComponent(passphrase.value)}`
   }
-  return url
+  return getShareURL(props.upload)
 })
 
 // Native share support (mobile + Chrome/Edge desktop)

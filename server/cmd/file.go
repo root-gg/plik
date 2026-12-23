@@ -142,7 +142,7 @@ func showFile(cmd *cobra.Command, args []string) {
 
 	utils.Dump(file)
 	fmt.Printf("Upload URL : %s/#/?id=%s\n", config.GetServerURL(), file.UploadID)
-	fmt.Printf("File URL   : %s\n", config.GetFileURL(file.UploadID, file.ID, file.Name, false))
+	fmt.Printf("File URL   : %s\n", config.GetFileURL(&common.Upload{ID: file.UploadID}, file))
 }
 
 func deleteFiles(cmd *cobra.Command, args []string) {

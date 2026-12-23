@@ -2,6 +2,7 @@
 // Thin fetch() wrappers for all Plik server endpoints
 
 import i18n from './i18n.js'
+import { getUploadUrl } from './utils.js'
 
 const t = (...args) => i18n.global.t(...args)
 
@@ -351,14 +352,22 @@ function downloadBase() {
     return _downloadURL || base
 }
 
-export function getFileURL(uploadId, fileId, fileName, stream = false) {
-    const mode = stream ? 'stream' : 'file'
-    return `${downloadBase()}/${mode}/${uploadId}/${fileId}/${encodeURIComponent(fileName)}`
+/** URL of the upload page, a short link if the upload has one. */
+export function getShareURL(upload) {
+    return upload.shortId ? `${base}/s/${upload.shortId}` : getUploadUrl(upload)
+}
+
+/** URL of a file, a short link if the upload has one (a streamed file keeps its long link). */
+export function getFileURL(upload, file) {
+    let path = `file/${upload.id}/${file.id}`
+    if (upload.stream) path = `stream/${upload.id}/${file.id}`
+    else if (upload.shortId) path = `s/${upload.shortId}`
+    return `${downloadBase()}/${path}/${encodeURIComponent(file.fileName)}`
 }
 
 /** URL of a file shown on the download page, the server does not count it as a download. */
 export function getPreviewURL(upload, file) {
-    return `${getFileURL(upload.id, file.id, file.fileName, upload.stream)}?preview=1`
+    return `${getFileURL(upload, file)}?preview=1`
 }
 
 /**

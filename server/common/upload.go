@@ -9,9 +9,15 @@ import (
 
 // Upload object
 type Upload struct {
-	ID        string `json:"id"`
-	TTL       int    `json:"ttl"`
-	ExtendTTL bool   `json:"extend_ttl"`
+	ID string `json:"id"`
+
+	// ShortLink asks for a short link when creating the upload. The answer has a ShortID instead.
+	ShortLink bool `json:"shortLink,omitempty" gorm:"-"`
+	// ShortID is nil without a short link, because the unique index would refuse a second empty value.
+	ShortID *string `json:"shortId,omitempty" gorm:"size:16;uniqueIndex:idx_upload_short_id"`
+
+	TTL       int  `json:"ttl"`
+	ExtendTTL bool `json:"extend_ttl"`
 
 	DownloadDomain string `json:"downloadDomain" gorm:"-"`
 	DownloadURL    string `json:"downloadURL,omitempty" gorm:"-"` // Computed: DownloadDomain + Path

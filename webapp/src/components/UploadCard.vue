@@ -64,7 +64,7 @@ const emit = defineEmits(['delete', 'filter-token', 'filter-user'])
                   :title="$t('fileRow.deleted')">d</span>
             <!-- File name: link for uploaded, strikethrough for deleted/removed, plain otherwise -->
             <a v-if="file.status === 'uploaded'"
-               :href="getFileURL(upload.id, file.id, file.fileName, upload.stream)"
+               :href="getFileURL(upload, file)"
                class="text-surface-300 hover:text-accent-400 transition-colors truncate">
               {{ file.fileName }}
             </a>

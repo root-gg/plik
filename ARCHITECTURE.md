@@ -20,7 +20,7 @@ Plik is a temporary file upload system with three main components:
 
 | Type | Package | Description |
 |------|---------|-------------|
-| `Upload` | `server/common` | Container for files — has TTL, options (OneShot, Stream, Removable), password protection, E2EE scheme |
+| `Upload` | `server/common` | Container for files — has TTL, options (OneShot, Stream, Removable, ShortLink), password protection, E2EE scheme |
 | `File` | `server/common` | Individual file within an upload — has status, size, type, md5 |
 | `User` | `server/common` | Authenticated user (local, Google, GitHub, OVH, OIDC) — has quotas |
 | `Token` | `server/common` | Upload token (prefixed opaque: `plik_` + Base62 + CRC32) — authenticates CLI clients on behalf of a user |
@@ -225,6 +225,8 @@ When processing a request, limits are resolved via the custom `Context`:
 | POST | `/stream/{uploadID}/{fileID}/{filename}` | `AddFile` | Token | Stream upload |
 | HEAD/GET | `/stream/{uploadID}/{fileID}/{filename}` | `GetFile` | Token | Stream download |
 | HEAD/GET | `/archive/{uploadID}/{filename}` | `GetArchive` | Token | Download as zip |
+| HEAD/GET | `/s/{shortID}` | `OpenShortLink` | Open | Redirect the short link of an upload to its page |
+| HEAD/GET | `/s/{shortID}/{filename}` | `GetFile` | Token | Download file from a short link |
 
 ### Authentication Endpoints
 

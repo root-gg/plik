@@ -58,6 +58,7 @@ func (config *Configuration) initializeFeatureFlags() error {
 		config.initializeFeatureApiTokens,
 		config.initializeFeatureText,
 		config.initializeFeatureE2EE,
+		config.initializeFeatureShortLink,
 	}
 
 	for _, initialization := range initializations {
@@ -311,6 +312,19 @@ func (config *Configuration) initializeFeatureE2EE() error {
 	err := ValidateFeatureFlag(config.FeatureE2EE)
 	if err != nil {
 		return fmt.Errorf("Invalid value for FeatureE2EE : %s", err)
+	}
+
+	return nil
+}
+
+func (config *Configuration) initializeFeatureShortLink() error {
+	if config.FeatureShortLink == "" {
+		config.FeatureShortLink = FeatureEnabled
+	}
+
+	err := ValidateFeatureFlag(config.FeatureShortLink)
+	if err != nil {
+		return fmt.Errorf("Invalid value for FeatureShortLink : %s", err)
 	}
 
 	return nil

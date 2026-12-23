@@ -22,6 +22,7 @@ export default defineConfig({
       '/file': 'http://localhost:8080',
       '/stream': 'http://localhost:8080',
       '/archive': 'http://localhost:8080',
+      '/s/': 'http://localhost:8080',
       '/qrcode': 'http://localhost:8080',
       '/auth': 'http://localhost:8080',
       '/me': 'http://localhost:8080',

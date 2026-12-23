@@ -48,6 +48,7 @@ Upload Options:
   -S, --stream              Stream upload (blocks until receiver downloads)
   -t, --ttl TTL             Time before expiration (e.g. 30m, 24h, 7d)
   --extend-ttl              Extend expiration on each download
+  --short-link              Get a short link, easier to copy but also easier to guess
   -p                        Prompt for upload login and password
   --password PASSWD         Protect upload with login:password (default login: "plik")
   --comments COMMENT        Set upload comments (Markdown)
@@ -233,6 +234,7 @@ Removable = false               # Allow anyone to delete the file (if available 
 Stream = false                  # Stream upload, blocks until download starts (if available server side)
 TTL = 0                         # Upload time-to-live in seconds (0 = server default)
 ExtendTTL = false               # Extend expiration on access (if available server side)
+ShortLink = false               # Get a short link, easier to copy but also easier to guess (if available server side)
 Comments = ""                   # Default upload comments (Markdown)
 
 # --- Authentication ---

@@ -75,6 +75,8 @@
         "loginPlaceholder": "Login",
         "passwordPlaceholder": "Password",
         "copyPassword": "Copy password",
+        "shortLink": "Short link",
+        "shortLinkHelp": "Get a link that is short and easy to copy by hand. It is also easier to guess: add a password if the files are private",
         "comment": "Comment",
         "commentHelp": "Add a Markdown-formatted message to the download page",
         "extendTTL": "Extend TTL on access",

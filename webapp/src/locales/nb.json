@@ -75,6 +75,8 @@
         "loginPlaceholder": "Brukernavn",
         "passwordPlaceholder": "Passord",
         "copyPassword": "Kopier passord",
+        "shortLink": "Kort lenke",
+        "shortLinkHelp": "Få en kort lenke som er lett å skrive av. Den er også lettere å gjette: legg til et passord hvis filene er private",
         "comment": "Kommentar",
         "commentHelp": "Legg til en Markdown-formatert melding på nedlastingssiden",
         "extendTTL": "Forleng TTL ved tilgang",

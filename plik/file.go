@@ -202,7 +202,8 @@ func (file *File) Upload() (err error) {
 	return err
 }
 
-// GetURL returns the URL to download the file
+// GetURL returns the URL to download the file, a short link if the upload has one.
+// A streamed file keeps its long link: with several servers, its IDs tell which one has the stream.
 func (file *File) GetURL() (URL *url.URL, err error) {
 
 	// Get upload metadata
@@ -236,6 +237,9 @@ func (file *File) GetURL() (URL *url.URL, err error) {
 	}
 
 	fileURL := fmt.Sprintf("%s/%s/%s/%s/%s", domain, mode, uploadMetadata.ID, fileMetadata.ID, url.PathEscape(fileMetadata.Name))
+	if uploadMetadata.ShortID != nil && !uploadMetadata.Stream {
+		fileURL = fmt.Sprintf("%s/s/%s/%s", domain, *uploadMetadata.ShortID, url.PathEscape(fileMetadata.Name))
+	}
 
 	// Parse to get a nice escaped url
 	return url.Parse(fileURL)

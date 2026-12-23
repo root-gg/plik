@@ -75,6 +75,8 @@
         "loginPlaceholder": "Usuário",
         "passwordPlaceholder": "Senha",
         "copyPassword": "Copiar senha",
+        "shortLink": "Link curto",
+        "shortLinkHelp": "Obter um link curto e fácil de copiar à mão. Também é mais fácil de adivinhar: adicione uma senha se os arquivos forem privados",
         "comment": "Comentário",
         "commentHelp": "Adicionar uma mensagem em Markdown à página de download",
         "extendTTL": "Estender TTL com acesso",

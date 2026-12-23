@@ -53,6 +53,7 @@ const settings = reactive({
   password: '',
   commentEnabled: isFeatureDefaultOn('comments'),
   extendTTL: isFeatureDefaultOn('extend_ttl'),
+  shortLink: isFeatureDefaultOn('short_link'),
   e2eeEnabled: isFeatureDefaultOn('e2ee'),
   e2eePassphrase: '',
   // When both defaultTTL and maxTTL are 0 (no limit), default to "never expires" ON (opt-out)
@@ -221,6 +222,7 @@ function buildUploadParams() {
     stream: settings.stream,
     removable: settings.removable,
     extend_ttl: settings.extendTTL,
+    shortLink: settings.shortLink,
     ttl: settings.neverExpires ? -1 : ttlToSeconds(settings.ttlValue, settings.ttlUnit),
   }
 

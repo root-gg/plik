@@ -7,13 +7,10 @@ import DownloadCount from './DownloadCount.vue'
 
 const props = defineProps({
   file: { type: Object, required: true },
-  uploadId: { type: String, default: '' },
+  upload: { type: Object, default: null }, // only in 'download' mode
   mode: { type: String, default: 'upload' }, // 'upload' | 'uploading' | 'download'
   canRemove: { type: Boolean, default: false },
   showDownloads: { type: Boolean, default: false }, // only known by the upload admins
-  isStream: { type: Boolean, default: false },
-  isOneShot: { type: Boolean, default: false },
-  isE2ee: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['remove', 'update-name', 'show-qr', 'view', 'cancel', 'retry', 'decrypt-download'])
@@ -23,7 +20,7 @@ const emit = defineEmits(['remove', 'update-name', 'show-qr', 'view', 'cancel', 
 // are not yet being uploaded and will 404 if downloaded.
 const isDownloadable = computed(() =>
   props.file.status === 'uploaded' ||
-  (props.isStream && props.file.status === 'uploading')
+  (props.upload?.stream && props.file.status === 'uploading')
 )
 
 const isDeleted = computed(() =>
@@ -83,8 +80,8 @@ function onNamePaste(e) {
 }
 
 function fileUrl() {
-  if (!props.uploadId || !props.file.id) return ''
-  return getFileURL(props.uploadId, props.file.id, props.file.fileName, props.isStream)
+  if (!props.upload || !props.file.id) return ''
+  return getFileURL(props.upload, props.file)
 }
 </script>
 
@@ -139,14 +136,14 @@ function fileUrl() {
             <span v-if="isDeleted" class="text-sm text-surface-500 truncate line-through">
               {{ file.fileName }}
             </span>
-            <a v-else-if="isDownloadable && !isE2ee"
+            <a v-else-if="isDownloadable && !upload.e2ee"
                :href="fileUrl()"
                class="text-sm text-surface-200 hover:text-accent-400 transition-colors truncate"
                target="_blank"
                rel="noopener noreferrer">
               {{ file.fileName }}
             </a>
-            <button v-else-if="isDownloadable && isE2ee"
+            <button v-else-if="isDownloadable && upload.e2ee"
                     class="text-sm text-surface-200 hover:text-accent-400 transition-colors truncate text-left"
                     @click="emit('decrypt-download', file)">
               {{ file.fileName }}
@@ -246,7 +243,7 @@ function fileUrl() {
                     :text="fileUrl()" />
 
         <!-- View button (download mode, viewable files) -->
-        <button v-if="mode === 'download' && file.status === 'uploaded' && isViewable && !isOneShot && !isStream"
+        <button v-if="mode === 'download' && file.status === 'uploaded' && isViewable && !upload.oneShot && !upload.stream"
                 class="btn bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 px-2 py-1.5 text-xs"
                 :title="$t('fileRow.viewFileContent')"
                 @click="emit('view', file)">
@@ -260,7 +257,7 @@ function fileUrl() {
         </button>
 
         <!-- Download button (download mode) -->
-        <a v-if="mode === 'download' && isDownloadable && !isE2ee"
+        <a v-if="mode === 'download' && isDownloadable && !upload.e2ee"
            :href="fileUrl() + '?dl=1'"
            class="btn bg-success-500/10 text-success-500 hover:bg-success-500/20 px-2 lg:px-3 py-1.5 text-xs"
            target="_blank"
@@ -273,7 +270,7 @@ function fileUrl() {
         </a>
 
         <!-- Decrypt + Download button (E2EE mode) -->
-        <button v-if="mode === 'download' && isDownloadable && isE2ee"
+        <button v-if="mode === 'download' && isDownloadable && upload.e2ee"
                 class="btn bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 px-2 lg:px-3 py-1.5 text-xs"
                 :title="$t('fileRow.decryptAndDownload')"
                 @click="emit('decrypt-download', file)">

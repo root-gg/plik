@@ -17,6 +17,17 @@ Viewing a file on the download page is not counted.
 
 See [Download Counters](../reference/api#download-counters) for what counts as a download.
 
+## Short Links
+
+With the "Short link" option, the upload gets a short link such as `https://plik.root.gg/s/k7m2x9qr`. The page then shares short links to the upload and its files.
+
+A short link is easier to copy, but also [easier to guess](../guide/security#short-links). These links stay long:
+
+- the archive link and the admin link
+- links to streamed files
+- links with an encryption passphrase
+- "Copy link at current time" in the video and audio player
+
 ## Server Statistics
 
 The Stats page of the admin section shows:

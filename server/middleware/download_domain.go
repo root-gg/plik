@@ -44,7 +44,7 @@ func RestrictDownloadDomain(config *common.Configuration) func(http.Handler) htt
 				return
 			}
 
-			// File/stream/archive endpoints are allowed on the download domain
+			// File endpoints are allowed on the download domain
 			if isFileEndpoint(req.URL.Path) {
 				next.ServeHTTP(resp, req)
 				return
@@ -67,9 +67,11 @@ func RestrictDownloadDomain(config *common.Configuration) func(http.Handler) htt
 	}
 }
 
-// isFileEndpoint returns true if the path is a file, stream, or archive endpoint.
+// isFileEndpoint returns true if the path is a file, stream, or archive endpoint, or the short link of a file.
 func isFileEndpoint(path string) bool {
 	return strings.HasPrefix(path, "/file/") ||
 		strings.HasPrefix(path, "/stream/") ||
-		strings.HasPrefix(path, "/archive/")
+		strings.HasPrefix(path, "/archive/") ||
+		// /s/{shortID}/{filename} is a file but /s/{shortID} is a page
+		strings.HasPrefix(path, "/s/") && strings.Count(path, "/") > 2
 }

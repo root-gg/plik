@@ -22,6 +22,7 @@ type UploadParams struct {
 	ExtendTTL bool   `json:"extend_ttl,omitempty" jsonschema:"Extend upload expiration date by TTL when accessed"`
 	Comments  string `json:"comments,omitempty" jsonschema:"Arbitrary comment to attach to the upload (supports markdown)"`
 	E2EE      string `json:"e2ee,omitempty" jsonschema:"End-to-end encryption scheme (e.g. age)"`
+	ShortLink bool   `json:"short_link,omitempty" jsonschema:"Get short links to the upload and its files, easier to copy but also easier to guess"`
 
 	Token string `json:"token,omitempty" jsonschema:"Authentication token to link an upload to a Plik user"`
 
@@ -66,6 +67,9 @@ func (p UploadParams) Apply(upload *Upload) {
 	if p.E2EE != "" {
 		upload.E2EE = p.E2EE
 	}
+	if p.ShortLink {
+		upload.ShortLink = true
+	}
 	if p.Token != "" {
 		upload.Token = p.Token
 	}
@@ -98,6 +102,7 @@ func newUploadFromMetadata(client *Client, uploadMetadata *common.Upload) (uploa
 	upload.ExtendTTL = uploadMetadata.ExtendTTL
 	upload.Comments = uploadMetadata.Comments
 	upload.E2EE = uploadMetadata.E2EE
+	upload.ShortLink = uploadMetadata.ShortID != nil
 	upload.metadata = uploadMetadata
 
 	// Generate files
@@ -164,6 +169,7 @@ func (upload *Upload) getParams() (params *common.Upload) {
 	params.ExtendTTL = upload.ExtendTTL
 	params.Comments = upload.Comments
 	params.E2EE = upload.E2EE
+	params.ShortLink = upload.ShortLink
 	params.Token = upload.Token
 	params.Login = upload.Login
 	params.Password = upload.Password
@@ -329,7 +335,7 @@ func (upload *Upload) Upload() (err error) {
 	return nil
 }
 
-// GetURL returns the URL page of the upload
+// GetURL returns the URL page of the upload, a short link if it has one
 func (upload *Upload) GetURL() (u *url.URL, err error) {
 
 	// Get upload metadata
@@ -338,10 +344,13 @@ func (upload *Upload) GetURL() (u *url.URL, err error) {
 		return nil, fmt.Errorf("upload has not been created yet")
 	}
 
-	fileURL := fmt.Sprintf("%s/#/?id=%s", upload.client.URL, uploadMetadata.ID)
+	uploadURL := fmt.Sprintf("%s/#/?id=%s", upload.client.URL, uploadMetadata.ID)
+	if uploadMetadata.ShortID != nil {
+		uploadURL = fmt.Sprintf("%s/s/%s", upload.client.URL, *uploadMetadata.ShortID)
+	}
 
 	// Parse to get a nice escaped url
-	return url.Parse(fileURL)
+	return url.Parse(uploadURL)
 }
 
 // UploadWithURL is a JSON-serializable representation of an upload with pre-computed URLs.

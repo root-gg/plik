@@ -130,6 +130,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.FeaturePassword | string | `"enabled"` | Enable password-protected uploads |
 | plikd.FeatureRemovable | string | `"enabled"` | Enable removable uploads |
 | plikd.FeatureSetTTL | string | `"enabled"` | Allow users to set a custom TTL |
+| plikd.FeatureShortLink | string | `"enabled"` | Enable short links, easier to copy but also easier to guess (`forced` = every upload gets one) |
 | plikd.FeatureStream | string | `"enabled"` | Enable streaming uploads |
 | plikd.FeatureText | string | `"enabled"` | Enable plain-text paste mode |
 | plikd.GitHubApiClientID | string | `""` | GitHub OAuth app client ID |

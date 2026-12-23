@@ -75,6 +75,8 @@
         "loginPlaceholder": "用户名",
         "passwordPlaceholder": "密码",
         "copyPassword": "复制密码",
+        "shortLink": "短链接",
+        "shortLinkHelp": "获取便于手动抄写的短链接。短链接也更容易被猜到：如果文件是私密的，请添加密码",
         "comment": "备注",
         "commentHelp": "在下载页面添加 Markdown 格式的消息",
         "extendTTL": "访问时延长 TTL",

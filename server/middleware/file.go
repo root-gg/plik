@@ -1,10 +1,12 @@
 package middleware
 
 import (
+	"cmp"
 	"net/http"
 
 	"github.com/gorilla/mux"
 
+	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
 )
 
@@ -18,10 +20,10 @@ func File(ctx *context.Context, next http.Handler) http.Handler {
 			return
 		}
 
-		// Get the file id from the url params
+		// Get the file id from the url params, short links only have the file name
 		vars := mux.Vars(req)
 		fileID := vars["fileID"]
-		if fileID == "" {
+		if fileID == "" && vars["shortID"] == "" {
 			ctx.MissingParameter("file ID")
 			return
 		}
@@ -33,19 +35,21 @@ func File(ctx *context.Context, next http.Handler) http.Handler {
 			return
 		}
 
-		// Get upload metadata
-		file, err := ctx.GetMetadataBackend().GetFile(fileID)
+		// Get file metadata
+		var file *common.File
+		var err error
+		if vars["shortID"] != "" {
+			upload.Files, err = ctx.GetMetadataBackend().GetFiles(upload.ID)
+			file = upload.GetFileByName(fileName)
+		} else {
+			file, err = ctx.GetMetadataBackend().GetFile(fileID)
+		}
 		if err != nil {
 			ctx.InternalServerError("unable to get file metadata", err)
 			return
 		}
-		if file == nil {
-			ctx.NotFound("file %s not found", fileID)
-			return
-		}
-
-		if file.UploadID != upload.ID {
-			ctx.NotFound("file %s not found", fileID)
+		if file == nil || file.UploadID != upload.ID {
+			ctx.NotFound("file %s not found", cmp.Or(fileID, fileName))
 			return
 		}
 

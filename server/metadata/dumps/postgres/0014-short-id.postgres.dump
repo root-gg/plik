@@ -1,0 +1,379 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict 5YV6fomuFLZPgAUE3dkfijedHoO9m7GbDOregpAFYZ3yvaEGclFiPPPST2i6gSt
+
+-- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
+-- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: cli_auth_sessions; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.cli_auth_sessions (
+    code character varying(16) NOT NULL,
+    secret character varying(64),
+    status character varying(16) DEFAULT 'pending'::character varying,
+    token character varying(64),
+    created_at timestamp with time zone,
+    expires_at timestamp with time zone
+);
+
+
+ALTER TABLE public.cli_auth_sessions OWNER TO postgres;
+
+--
+-- Name: daily_stats; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.daily_stats (
+    day character varying(10) NOT NULL,
+    files bigint,
+    total_size bigint,
+    downloads bigint
+);
+
+
+ALTER TABLE public.daily_stats OWNER TO postgres;
+
+--
+-- Name: files; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.files (
+    id text NOT NULL,
+    upload_id character varying(256),
+    name text,
+    status text,
+    md5 text,
+    type text,
+    size bigint,
+    is_text boolean,
+    reference text,
+    backend_details text,
+    downloads bigint DEFAULT 0 NOT NULL,
+    last_downloaded_at timestamp with time zone,
+    created_at timestamp with time zone
+);
+
+
+ALTER TABLE public.files OWNER TO postgres;
+
+--
+-- Name: migrations; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.migrations (
+    id character varying(255) NOT NULL
+);
+
+
+ALTER TABLE public.migrations OWNER TO postgres;
+
+--
+-- Name: settings; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.settings (
+    key text NOT NULL,
+    value text
+);
+
+
+ALTER TABLE public.settings OWNER TO postgres;
+
+--
+-- Name: tokens; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tokens (
+    token text NOT NULL,
+    comment text,
+    user_id character varying(256),
+    created_at timestamp with time zone
+);
+
+
+ALTER TABLE public.tokens OWNER TO postgres;
+
+--
+-- Name: uploads; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.uploads (
+    id text NOT NULL,
+    short_id character varying(16),
+    ttl bigint,
+    extend_ttl boolean,
+    remote_ip text,
+    comments text,
+    e2ee text,
+    upload_token text,
+    "user" text,
+    token text,
+    stream boolean,
+    one_shot boolean,
+    removable boolean,
+    protected_by_password boolean,
+    login text,
+    password text,
+    created_at timestamp with time zone,
+    deleted_at timestamp with time zone,
+    expire_at timestamp with time zone
+);
+
+
+ALTER TABLE public.uploads OWNER TO postgres;
+
+--
+-- Name: users; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.users (
+    id text NOT NULL,
+    provider text,
+    login text,
+    password text,
+    name text,
+    email text,
+    profile_picture text,
+    theme text,
+    language text,
+    is_admin boolean,
+    max_file_size bigint,
+    max_user_size bigint,
+    max_ttl bigint,
+    created_at timestamp with time zone
+);
+
+
+ALTER TABLE public.users OWNER TO postgres;
+
+--
+-- Data for Name: cli_auth_sessions; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- Data for Name: daily_stats; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public.daily_stats VALUES ('2000-01-01', 1, 42, 1);
+
+
+--
+-- Data for Name: files; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public.files VALUES ('FILE1XXXXXXXXXXX', 'UPLOAD1XXXXXXXXX', '愛愛愛', 'uploaded', 'ccea80b85af4f156af9d4d3b94e91a5e', 'application/awesome', 42, false, '1', '{foo:"bar"}', 0, NULL, '2026-12-22 20:23:49.200363+00');
+INSERT INTO public.files VALUES ('FILE2XXXXXXXXXXX', 'UPLOAD2XXXXXXXXX', 'filename', '', '', '', 0, false, '', '', 0, NULL, '2026-12-22 20:23:49.207061+00');
+INSERT INTO public.files VALUES ('FILE3XXXXXXXXXXX', 'UPLOAD3XXXXXXXXX', 'filename', '', '', '', 0, false, '', '', 0, NULL, '2026-12-22 20:23:49.212062+00');
+
+
+--
+-- Data for Name: migrations; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public.migrations VALUES ('SCHEMA_INIT');
+INSERT INTO public.migrations VALUES ('0001-initial');
+INSERT INTO public.migrations VALUES ('0002-user-limits');
+INSERT INTO public.migrations VALUES ('0003-extend-ttl');
+INSERT INTO public.migrations VALUES ('0004-max-user-size');
+INSERT INTO public.migrations VALUES ('0005-cli-auth-sessions');
+INSERT INTO public.migrations VALUES ('0006-user-profile-picture');
+INSERT INTO public.migrations VALUES ('0007-upload-e2ee');
+INSERT INTO public.migrations VALUES ('0008-user-theme');
+INSERT INTO public.migrations VALUES ('0009-file-is-text');
+INSERT INTO public.migrations VALUES ('0010-user-language');
+INSERT INTO public.migrations VALUES ('0011-file-upload-id-index');
+INSERT INTO public.migrations VALUES ('0012-file-downloads');
+INSERT INTO public.migrations VALUES ('0013-daily-stats');
+INSERT INTO public.migrations VALUES ('0014-short-id');
+
+
+--
+-- Data for Name: settings; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public.settings VALUES ('key1', 'val1');
+
+
+--
+-- Data for Name: tokens; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public.tokens VALUES ('e78415ed-883e-4d0b-5d0e-fe2d03757520', 'admin token', 'local:admin', '2026-12-22 20:23:49.18536+00');
+INSERT INTO public.tokens VALUES ('8cbaeacd-6a3e-4636-4200-607a6e240688', 'user token', 'google:googleuser', '2026-12-22 20:23:49.194189+00');
+
+
+--
+-- Data for Name: uploads; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public.uploads VALUES ('UPLOAD1XXXXXXXXX', NULL, 3600, false, '1.3.3.7', '愛 الحب 사랑 αγάπη любовь प्यार Սեր माया', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', '', '', false, true, true, false, 'foo', 'bar', '2000-01-01 00:00:00+00', NULL, '2000-01-01 01:00:00+00');
+INSERT INTO public.uploads VALUES ('UPLOAD2XXXXXXXXX', NULL, 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', 'google:googleuser', '', false, false, false, false, '', '', '2026-12-22 20:23:49.20598+00', NULL, NULL);
+INSERT INTO public.uploads VALUES ('UPLOAD3XXXXXXXXX', NULL, 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', 'google:googleuser', '8cbaeacd-6a3e-4636-4200-607a6e240688', false, false, false, false, '', '', '2026-12-22 20:23:49.211236+00', NULL, NULL);
+INSERT INTO public.uploads VALUES ('UPLOAD4XXXXXXXXX', NULL, 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', '', '', false, false, false, false, '', '', '2026-12-22 20:23:49.218745+00', NULL, NULL);
+
+
+--
+-- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public.users VALUES ('local:admin', 'local', 'admin', '$2a$14$s103BdAMxYV96BunH9hefOEpXnmMzHBmif6tcsQHZkioFeoeHiuRu', 'Plik Admin', 'admin@root.gg', '', '', '', true, 100000000000, 100000000000, 31536000, '2026-12-22 20:23:49.180109+00');
+INSERT INTO public.users VALUES ('google:googleuser', 'google', 'user@root.gg', '', 'Plik User', 'user@root.gg', '', '', '', false, 0, 0, 0, '2026-12-22 20:23:49.190142+00');
+
+
+--
+-- Name: cli_auth_sessions cli_auth_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.cli_auth_sessions
+    ADD CONSTRAINT cli_auth_sessions_pkey PRIMARY KEY (code);
+
+
+--
+-- Name: daily_stats daily_stats_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.daily_stats
+    ADD CONSTRAINT daily_stats_pkey PRIMARY KEY (day);
+
+
+--
+-- Name: files files_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.files
+    ADD CONSTRAINT files_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: migrations migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.migrations
+    ADD CONSTRAINT migrations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: settings settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.settings
+    ADD CONSTRAINT settings_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: tokens tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tokens
+    ADD CONSTRAINT tokens_pkey PRIMARY KEY (token);
+
+
+--
+-- Name: uploads uploads_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.uploads
+    ADD CONSTRAINT uploads_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idx_cli_auth_sessions_expires_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_cli_auth_sessions_expires_at ON public.cli_auth_sessions USING btree (expires_at);
+
+
+--
+-- Name: idx_file_upload_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_file_upload_id ON public.files USING btree (upload_id);
+
+
+--
+-- Name: idx_upload_deleted_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_upload_deleted_at ON public.uploads USING btree (deleted_at);
+
+
+--
+-- Name: idx_upload_expire_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_upload_expire_at ON public.uploads USING btree (expire_at);
+
+
+--
+-- Name: idx_upload_short_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX idx_upload_short_id ON public.uploads USING btree (short_id);
+
+
+--
+-- Name: idx_upload_user; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_upload_user ON public.uploads USING btree ("user");
+
+
+--
+-- Name: idx_upload_user_token; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_upload_user_token ON public.uploads USING btree (token);
+
+
+--
+-- Name: files fk_uploads_files; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.files
+    ADD CONSTRAINT fk_uploads_files FOREIGN KEY (upload_id) REFERENCES public.uploads(id);
+
+
+--
+-- Name: tokens fk_users_tokens; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tokens
+    ADD CONSTRAINT fk_users_tokens FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict 5YV6fomuFLZPgAUE3dkfijedHoO9m7GbDOregpAFYZ3yvaEGclFiPPPST2i6gSt
+

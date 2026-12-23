@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
+import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, getShareURL, fetchFile } from '../api.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
 import { encryptFile, decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
@@ -568,20 +568,20 @@ function fileLinks() {
     .filter(f => f.status === 'uploaded')
     .map(f => ({
       ...f,
-      url: getFileURL(props.id, f.id, f.fileName, upload.value?.stream),
+      url: getFileURL(upload.value, f),
     }))
 }
 
 // QR code helpers
 function openQrUpload() {
   qrTitle.value = $t('downloadView.uploadLink')
-  qrUrl.value = window.location.href
+  qrUrl.value = getShareURL(upload.value)
   showQr.value = true
 }
 
 function openQrFile(file) {
   qrTitle.value = file.fileName
-  qrUrl.value = getFileURL(props.id, file.id, file.fileName, upload.value?.stream)
+  qrUrl.value = getFileURL(upload.value, file)
   showQr.value = true
 }
 
@@ -594,7 +594,7 @@ async function decryptAndDownload(file) {
 
   isDecrypting.value = true
   try {
-    const resp = await fetchFile(upload.value, getFileURL(props.id, file.id, file.fileName, upload.value.stream))
+    const resp = await fetchFile(upload.value, getFileURL(upload.value, file))
     const blob = await decryptStream(resp.body, e2eePassphrase.value)
     // Trigger browser download
     const a = document.createElement('a')
@@ -938,13 +938,10 @@ watch(activeFiles, (files) => {
             <FileRow v-for="file in activeFiles"
                      :key="file.id"
                      :file="file"
-                     :upload-id="id"
+                     :upload="upload"
                      mode="download"
                      :can-remove="canRemoveFiles"
                      :show-downloads="isAdmin"
-                     :is-stream="upload.stream"
-                     :is-one-shot="upload.oneShot"
-                     :is-e2ee="isE2EE"
                      @remove="deleteFile"
                      @show-qr="openQrFile"
                      @view="viewFile"

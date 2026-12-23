@@ -75,6 +75,8 @@
         "loginPlaceholder": "Login",
         "passwordPlaceholder": "Hasło",
         "copyPassword": "Kopiuj hasło",
+        "shortLink": "Krótki link",
+        "shortLinkHelp": "Uzyskaj krótki link, łatwy do przepisania. Jest też łatwiejszy do odgadnięcia: dodaj hasło, jeśli pliki są prywatne",
         "comment": "Komentarz",
         "commentHelp": "Dodaj wiadomość w formacie Markdown do strony pobierania",
         "extendTTL": "Wydłuż TTL przy dostępie",

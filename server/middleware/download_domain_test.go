@@ -53,6 +53,7 @@ func TestRestrictDownloadDomain_NotOnDownloadDomain(t *testing.T) {
 func TestRestrictDownloadDomain_FileEndpoint(t *testing.T) {
 	config := common.NewConfiguration()
 	config.DownloadDomain = "https://dl.plik.root.gg"
+	config.PlikDomain = "https://plik.root.gg"
 	require.NoError(t, config.Initialize())
 
 	handler, called := newTestHandler()
@@ -62,6 +63,7 @@ func TestRestrictDownloadDomain_FileEndpoint(t *testing.T) {
 		"/file/abc123/def456/test.txt",
 		"/stream/abc123/def456/test.txt",
 		"/archive/abc123/test.zip",
+		"/s/abc123/test.txt",
 	} {
 		*called = false
 		req := httptest.NewRequest("GET", path, nil)
@@ -100,14 +102,16 @@ func TestRestrictDownloadDomain_RedirectWithPlikDomain(t *testing.T) {
 	handler, called := newTestHandler()
 	middleware := RestrictDownloadDomain(config)(handler)
 
-	req := httptest.NewRequest("GET", "/config", nil)
-	req.Host = "dl.plik.root.gg"
-	rr := httptest.NewRecorder()
-	middleware.ServeHTTP(rr, req)
+	for _, path := range []string{"/config", "/s/abc123"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Host = "dl.plik.root.gg"
+		rr := httptest.NewRecorder()
+		middleware.ServeHTTP(rr, req)
 
-	require.False(t, *called, "non-file endpoint should not pass through on download domain")
-	require.Equal(t, http.StatusFound, rr.Code)
-	require.Equal(t, "https://plik.root.gg/config", rr.Header().Get("Location"))
+		require.False(t, *called, "%s should not pass through on download domain", path)
+		require.Equal(t, http.StatusFound, rr.Code)
+		require.Equal(t, "https://plik.root.gg"+path, rr.Header().Get("Location"))
+	}
 }
 
 func TestRestrictDownloadDomain_RedirectPreservesPath(t *testing.T) {
