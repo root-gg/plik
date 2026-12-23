@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import bn from './locales/bn.json'
 import de from './locales/de.json'
 import en from './locales/en.json'
 import es from './locales/es.json'
@@ -21,7 +22,7 @@ const i18n = createI18n({
     globalInjection: true,  // ensure $t is available in all templates
     locale: 'en',           // default; overridden by loadSettings() before mount
     fallbackLocale: 'en',
-    messages: { de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, tr, zh },
+    messages: { bn, de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, tr, zh },
 })
 
 /**
