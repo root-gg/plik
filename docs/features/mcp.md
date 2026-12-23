@@ -77,8 +77,8 @@ All upload tools accept these optional parameters:
 | `stream` | bool | Don't store the file, stream directly to downloader |
 | `extend_ttl` | bool | Extend expiration by TTL on each access |
 | `comments` | string | Markdown comment to attach to the upload |
-| `login` | string | HTTP basic auth username |
-| `password` | string | HTTP basic auth password |
+| `password` | string | Protect the upload with a password |
+| `login` | string | Login to use with the password (default: `plik`) |
 | `token` | string | Authentication token (overrides ~/.plikrc token) |
 | `profile` | string | Profile name from `~/.plikrc` (supports composition: `"work,zip"`) |
 

@@ -191,6 +191,9 @@ func TestPasswordAuthentication(t *testing.T) {
 	upload, err = pc.GetUpload(id)
 	require.Error(t, err, "missing Authorization header")
 
+	_, err = pc.GetUploadProtectedByPassword(id, "", password)
+	require.NoError(t, err, "get upload with only the password error")
+
 	upload, err = pc.GetUploadProtectedByPassword(id, login, password)
 	require.NoError(t, err, "get upload with password error")
 	require.NotNil(t, upload, "invalid nil upload")

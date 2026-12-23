@@ -287,12 +287,23 @@ func (cli *PlikCLI) info(client *plik.Client) error {
 }
 
 func (cli *PlikCLI) getFileCommand(file *plik.File) (command string, err error) {
-	// Step one - Downloading file
+	login := cli.Config.Login
+	if login == "" {
+		login = "plik"
+	}
+
+	// Step one - Downloading file, curl and wget ask for the password
 	switch cli.Config.DownloadBinary {
 	case "wget":
 		command += "wget -q -O-"
+		if cli.Config.Password != "" {
+			command += fmt.Sprintf(" --user %s --ask-password", login)
+		}
 	case "curl":
 		command += "curl -s"
+		if cli.Config.Password != "" {
+			command += fmt.Sprintf(" -u %s", login)
+		}
 	default:
 		command += cli.Config.DownloadBinary
 	}

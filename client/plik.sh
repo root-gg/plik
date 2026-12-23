@@ -22,7 +22,7 @@ Options:
   -t TTL            Time to live: <N>m|h|d or seconds (default: server default)
   -e                Extend TTL on each download
   -c COMMENT        Set upload comment (markdown supported)
-  -L LOGIN:PASS     Protect upload with HTTP basic auth
+  -L PASSWORD       Protect upload with a password (or LOGIN:PASSWORD)
   -a                Archive all files as tar.gz
   -s                Encrypt with auto-generated passphrase (openssl)
   -p PASSPHRASE     Encrypt with given passphrase (openssl)
@@ -140,8 +140,12 @@ while [ $# -gt 0 ] ; do
         -e) EXTEND_TTL=true ; shift ;;
         -c)                   shift ; COMMENTS="$1"   ; shift ;;
         -L)                   shift
-            LOGIN=$(echo "$1" | cut -d: -f1)
-            PASSWORD=$(echo "$1" | cut -d: -f2-)
+            LOGIN="plik"
+            PASSWORD="$1"
+            if [[ "$1" == ?*:* ]]; then
+                LOGIN="${1%%:*}"
+                PASSWORD="${1#*:}"
+            fi
             shift ;;
         -a) ARCHIVE=true    ; shift ;;
         -s) SECURE=true     ; shift ;;
@@ -184,7 +188,7 @@ if [ "$COMMENTS" != "" ]; then
 fi
 
 LOGIN_JSON=""
-if [ "$LOGIN" != "" ]; then
+if [ "$PASSWORD" != "" ]; then
     LOGIN_JSON=", \"Login\" : \"$LOGIN\", \"Password\" : \"$PASSWORD\""
 fi
 
@@ -303,7 +307,12 @@ do
 
     # Compute get command
     ENCODED_URL=$(urlencode "$FILE_URL")
-    COMMAND="curl -s '$ENCODED_URL'"
+    COMMAND="curl -s"
+    if [ "$PASSWORD" != "" ]; then
+        # curl asks for the password
+        COMMAND+=" -u $LOGIN"
+    fi
+    COMMAND+=" '$ENCODED_URL'"
 
     if [ "$SECURE" == true ]; then
         COMMAND+=" | openssl aes-256-cbc -d -pass \"pass:$PASSPHRASE\""

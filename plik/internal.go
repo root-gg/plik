@@ -171,7 +171,7 @@ func (c *Client) uploadRequest(upload *common.Upload, method, URL string, body i
 		req.Header.Set("X-UploadToken", upload.UploadToken)
 	}
 
-	if upload.Login != "" && upload.Password != "" {
+	if upload.Password != "" {
 		// The Authorization header will contain the base64 version of "login:password"
 		header := common.EncodeAuthBasicHeader(upload.Login, upload.Password)
 		req.Header.Set("Authorization", "Basic "+header)
