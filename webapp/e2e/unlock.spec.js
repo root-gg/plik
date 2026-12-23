@@ -88,3 +88,23 @@ for (const feature_password of ['enabled', 'default']) {
         await context.close()
     })
 }
+
+test('unlock does not ask the uploader for the password', async ({ page }) => {
+    // The browser asks for the password when a response has this header
+    const prompts = []
+    page.on('response', response => { if (response.headers()['www-authenticate']) prompts.push(response.url()) })
+    await page.goto('/')
+    await page.locator('label').filter({ hasText: /^\s*Password/ }).locator('.toggle-switch').click()
+    await page.locator('input[type="file"]').setInputFiles({
+        name: 'pixel.png', mimeType: 'image/png',
+        buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+    })
+    await page.getByRole('button', { name: 'Upload', exact: true }).click()
+    const preview = page.getByRole('img', { name: 'pixel.png' })
+    await expect(preview).toHaveJSProperty('naturalWidth', 1)
+
+    // The upload token is gone, the cookie remains
+    await page.reload()
+    await expect(preview).toHaveJSProperty('naturalWidth', 1)
+    expect(prompts).toEqual([])
+})

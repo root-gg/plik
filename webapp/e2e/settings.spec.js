@@ -180,7 +180,7 @@ test.describe('Upload settings', () => {
         await freshPage.close()
     })
 
-    test('password-protected upload returns 401 without credentials', async ({ page, context }) => {
+    test('password-protected upload returns 401 without credentials', async ({ page, request }) => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')
 
@@ -207,13 +207,11 @@ test.describe('Upload settings', () => {
         const downloadLink = page.getByRole('link', { name: 'secret.txt' })
         const fileUrl = await downloadLink.getAttribute('href')
 
-        // Open a fresh page in the same context — no stored basicAuth
-        const freshPage = await context.newPage()
-        const response = await freshPage.request.get(fileUrl)
+        // Outside of the uploader's browser, which has the unlock cookie
+        const response = await request.get(fileUrl)
 
         // Server should return 401 Unauthorized (basic auth required)
         expect(response.status()).toBe(401)
-        await freshPage.close()
     })
 
     test('comment editor appears when toggled', async ({ page }) => {

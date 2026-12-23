@@ -47,7 +47,7 @@ AssumeHTTPS = true
 
 This enables:
 - **Strict-Transport-Security (HSTS)**: `max-age=31536000` — instructs browsers to always use HTTPS
-- **Secure Cookies**: session cookies include the `Secure` flag and are only transmitted over HTTPS connections
+- **Secure Cookies**: session cookies and the cookies of [unlocked uploads](#upload-password-protection) include the `Secure` flag and are only transmitted over HTTPS connections
 
 ### Auto-Detection
 
@@ -67,7 +67,7 @@ When `FeaturePassword` is enabled, uploads can be protected with a login/passwor
 
 When the web app and files share a host, an upload can be unlocked with its password on the download page. The form assumes the default login (`plik`). If the sender supplied a login, select **I also received a login** and enter it along with the password. Direct download links resume once the upload is unlocked.
 
-The browser receives an HttpOnly cookie for read access to that upload. It expires after 24 hours or when the upload expires, whichever comes first. Use HTTPS and set `AssumeHTTPS` behind a TLS-terminating proxy so the cookie is marked Secure. Servers without the web interface or with a separate download domain continue to use HTTP Basic authentication.
+The browser receives an HttpOnly cookie (`plik-unlock-<upload ID>`) for read access to that upload. The uploader's browser gets it too, without typing the password. It expires after 24 hours or when the upload expires, whichever comes first. Use HTTPS and set `AssumeHTTPS` behind a TLS-terminating proxy so the cookie is marked Secure. Servers without the web interface or with a separate download domain continue to use HTTP Basic authentication.
 
 Passwords are hashed using **bcrypt(sha256(credentials))** before storage; the plaintext is never persisted. The SHA-256 pre-hash ensures credentials of any length are securely handled within bcrypt's input constraints.
 

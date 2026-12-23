@@ -18,7 +18,7 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    await unlockUpload(props.id, customLogin.value ? login.value : 'plik', password.value)
+    await unlockUpload(props.id, { login: customLogin.value ? login.value : 'plik', password: password.value })
     password.value = ''
     emit('unlocked', props.id)
   } catch (e) {

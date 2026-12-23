@@ -240,8 +240,13 @@ export function createUpload(params) {
     return apiCall(`${base}/upload`, 'POST', params)
 }
 
-export function unlockUpload(id, login, password) {
-    return apiCall(`${base}/upload/${encodeURIComponent(id)}/unlock`, 'POST', { login, password })
+/**
+ * Get the cookie that lets the browser read a protected upload,
+ * with its password or with the upload token.
+ */
+export function unlockUpload(id, { login, password, uploadToken }) {
+    const headers = uploadToken ? { 'X-UploadToken': uploadToken } : {}
+    return apiCall(`${base}/upload/${encodeURIComponent(id)}/unlock`, 'POST', { login, password }, headers)
 }
 
 export function getUpload(id, uploadToken) {
@@ -263,11 +268,10 @@ export function removeUpload(id, uploadToken) {
  * @param {Object} upload - The upload object { id, stream, uploadToken }
  * @param {Object} fileEntry - { id, fileName, file (File object) }
  * @param {Function} onProgress - callback(percent)
- * @param {string} basicAuth - optional base64 auth string
  * @param {Function} onStart - optional callback fired when upload connection opens (loadstart)
  * @returns {{ promise: Promise<Object>, abort: Function }} - promise resolves to file metadata, abort cancels the upload
  */
-export function uploadFile(upload, fileEntry, onProgress, basicAuth, onStart) {
+export function uploadFile(upload, fileEntry, onProgress, onStart) {
     const mode = upload.stream ? 'stream' : 'file'
     let url
     if (fileEntry.id) {
@@ -282,9 +286,6 @@ export function uploadFile(upload, fileEntry, onProgress, basicAuth, onStart) {
 
     if (upload.uploadToken) {
         xhr.setRequestHeader('X-UploadToken', upload.uploadToken)
-    }
-    if (basicAuth) {
-        xhr.setRequestHeader('Authorization', 'Basic ' + basicAuth)
     }
 
     // XSRF token for mutating request

@@ -21,6 +21,7 @@ Authentication: session cookie or `X-PlikToken` header.
 | `POST` | `/upload` | Create upload with options |
 | `GET` | `/upload/{uploadID}` | Get upload metadata |
 | `DELETE` | `/upload/{uploadID}` | Delete upload |
+| `POST` | `/upload/{uploadID}/unlock` | [Unlock a password-protected upload in the web app](#unlock-an-upload-in-the-web-app-post-upload-uploadid-unlock) |
 | `POST` | `/file/{uploadID}` | Add file (multipart) |
 | `POST` | `/file/{uploadID}/{fileID}/{filename}` | Add file with known ID (stream mode) |
 | `DELETE` | `/file/{uploadID}/{fileID}/{filename}` | Remove file |
@@ -109,7 +110,11 @@ An archive download counts as one download of each of its files. These are not c
 
 ### Unlock an upload in the web app (POST /upload/{uploadID}/unlock)
 
-On a same-origin web app request, a `401` response with `X-Plik-Password: required` indicates that the upload can be unlocked with a JSON body containing `login` and `password` with `X-ClientApp: web_client`. Success returns `204` and sets a read-only cookie for this upload. API clients should continue to send HTTP Basic credentials.
+For the web app only: API clients should keep sending HTTP Basic credentials.
+
+- **When:** a request with `X-ClientApp: web_client` got a `401` with `X-Plik-Password: required`
+- **Request:** the same `X-ClientApp` header, from the same origin, with either a JSON body containing `login` (default: `plik`) and `password`, or an `X-UploadToken` header
+- **Response:** `204` and the `plik-unlock-{uploadID}` cookie, which allows `GET` and `HEAD` on this upload for 24 hours or until the upload expires; `401` if the credentials are wrong; `403` if the upload has no password or the server has a separate download domain
 
 ### GET /config — Selected Response Fields
 

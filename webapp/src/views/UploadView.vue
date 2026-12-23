@@ -5,7 +5,7 @@ import { config, isFeatureEnabled, isFeatureForced, isFeatureDefaultOn } from '.
 import { createUpload } from '../api.js'
 import { setToken } from '../tokenStore.js'
 import { setPendingFiles } from '../pendingUploadStore.js'
-import { generateRef, ttlToSeconds, secondsToTTL, encodeBasicAuth, humanReadableSize, isMarkdownFile } from '../utils.js'
+import { generateRef, ttlToSeconds, secondsToTTL, humanReadableSize, isMarkdownFile } from '../utils.js'
 import { auth } from '../authStore.js'
 import { renderMarkdown } from '../markdown.js'
 import { useI18n } from 'vue-i18n'
@@ -264,7 +264,7 @@ async function createEmptyUpload() {
   try {
     const upload = await createUpload(buildUploadParams())
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
-    setPendingFiles(upload.id, [], null, passphrase)
+    setPendingFiles(upload.id, [], passphrase)
     setToken(upload.id, upload.uploadToken)
     router.push({ path: '/', query: { id: upload.id } })
   } catch (err) {
@@ -298,9 +298,8 @@ async function doUpload() {
     const params = buildUploadParams()
     const upload = await createUpload(params)
 
-    // Prepare basic auth if password was set (both fields required — validated above)
+    // Shown in the share card if a password was set (both fields required — validated above)
     const hasCredentials = settings.passwordEnabled && settings.login && settings.password
-    const basicAuth = hasCredentials ? encodeBasicAuth(settings.login, settings.password) : null
     const rawLogin = hasCredentials ? settings.login : null
     const rawPassword = hasCredentials ? settings.password : null
 
@@ -311,7 +310,7 @@ async function doUpload() {
     }))
 
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
-    setPendingFiles(upload.id, pendingFiles, basicAuth, passphrase, rawLogin, rawPassword)
+    setPendingFiles(upload.id, pendingFiles, passphrase, rawLogin, rawPassword)
 
     // Navigate to download view — passphrase is carried via pendingUploadStore
     setToken(upload.id, upload.uploadToken)

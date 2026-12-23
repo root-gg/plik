@@ -79,13 +79,6 @@ export function generateRef() {
     return `ref-${Date.now()}-${++refCounter}`
 }
 
-/**
- * Encode basic auth header value
- */
-export function encodeBasicAuth(login, password) {
-    return btoa(`${login}:${password}`)
-}
-
 // ── Quota & unit conversion helpers ──
 // Used by HomeView and AdminView for user/admin edit forms
 

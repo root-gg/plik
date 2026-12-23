@@ -19,6 +19,7 @@ func TestUnlock(t *testing.T) {
 	ctx.GetConfig().AssumeHTTPS = true
 	u := &common.Upload{ProtectedByPassword: true}
 	u.InitializeForTests()
+	u.UploadToken = "upload-token"
 	var err error
 	u.Password, err = common.HashUploadPassword("plik", "demo")
 	require.NoError(t, err)
@@ -29,11 +30,14 @@ func TestUnlock(t *testing.T) {
 		if c != nil {
 			r.AddCookie(c)
 		}
-		if mode == "web" || mode == "foreign" {
+		if mode == "web" || mode == "foreign" || mode == "uploader" {
 			r.Header.Set("X-ClientApp", "web_client")
 			r.Header.Set("Sec-Fetch-Site", "same-origin")
-			if mode == "foreign" {
+			switch mode {
+			case "foreign":
 				r.Header.Set("Sec-Fetch-Site", "cross-site")
+			case "uploader":
+				r.Header.Set("X-UploadToken", body)
 			}
 		} else if mode == "navigate" {
 			r.Header.Set("Sec-Fetch-Mode", "navigate")
@@ -87,6 +91,17 @@ func TestUnlock(t *testing.T) {
 	require.Equal(t, 401, request("GET", file, "web", "", c).Code)
 	ctx.SetAuthenticator(&common.SessionAuthenticator{SignatureKey: "test-key"})
 	require.Equal(t, 200, request("GET", file, "web", "", c).Code)
+	require.Empty(t, request("POST", "/unlock", "uploader", "wrong token", nil).Result().Cookies())
+	uploader := request("POST", "/unlock", "uploader", "upload-token", nil).Result().Cookies()
+	require.Len(t, uploader, 1)
+	require.Equal(t, 200, request("GET", file, "navigate", "", uploader[0]).Code)
+	require.False(t, ctx.GetUpload().IsAdmin)
+	expireAt := time.Now().Add(time.Hour)
+	u.ExpireAt = &expireAt
+	require.NoError(t, ctx.GetMetadataBackend().UpdateUploadExpirationDate(u))
+	short := request("POST", "/unlock", "web", body, nil).Result().Cookies()
+	require.Len(t, short, 1)
+	require.WithinDuration(t, expireAt, short[0].Expires, time.Second)
 	c.Value += "x"
 	require.Equal(t, 401, request("GET", file, "web", "", c).Code)
 }

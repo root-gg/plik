@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
+import { getUpload, unlockUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
 import { encryptFile, decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
@@ -48,9 +48,6 @@ watch(commentsRef, async (el) => {
 // Staged files pending upload
 const pendingFiles = ref([])
 const isAddingFiles = ref(false)
-
-// BasicAuth for password-protected uploads (passed from UploadView via pending store)
-let pendingBasicAuth = null
 
 // Track whether uploads were cancelled
 let uploadsCancelled = false
@@ -301,7 +298,13 @@ async function fetchUpload() {
   error.value = null
   try {
     try {
-      upload.value = await getUpload(props.id, uploadToken.value)
+      const found = await getUpload(props.id, uploadToken.value)
+      // An <img> or a download link can't send the upload token, but the browser adds the cookie.
+      // Refused with a separate download domain: the browser then asks for the password.
+      if (found.protectedByPassword && uploadToken.value) {
+        await unlockUpload(props.id, { uploadToken: uploadToken.value }).catch(() => {})
+      }
+      upload.value = found
     } catch (err) {
       if (!err.passwordRequired) throw err
       // Keep the caller's deep-link and decryption handling pending until unlock.
@@ -452,9 +455,6 @@ async function cancelAllUploads() {
 
 const MAX_CONCURRENT = 5
 
-// BasicAuth stored at component level so retries preserve credentials
-let activeBasicAuth = null
-
 // Whether the upload pool is currently running (re-entry guard)
 let isUploading = false
 
@@ -481,7 +481,6 @@ async function uploadFileEntry(fileEntry) {
       { id: props.id, stream: isStream, uploadToken: uploadToken.value },
       { id: fileEntry.id, fileName: fileEntry.fileName, file },
       (progress) => { fileEntry.progress = progress },
-      activeBasicAuth,
       isStream ? () => setServerFileStatus(fileEntry.id, 'uploading') : undefined,
     )
 
@@ -533,9 +532,6 @@ async function uploadPendingFiles() {
   isUploading = true
   isAddingFiles.value = true
   uploadsCancelled = false
-
-  activeBasicAuth = pendingBasicAuth || activeBasicAuth
-  pendingBasicAuth = null
 
   // Re-check loop: after each batch, pick up files that were retried mid-batch
   while (!uploadsCancelled) {
@@ -687,7 +683,6 @@ onMounted(async () => {
   // Consume pending files from UploadView (if any)
   const pending = consumePendingFiles(props.id)
   if (pending) {
-    pendingBasicAuth = pending.basicAuth
     pendingFiles.value = pending.files
     // Carry passphrase from pending store
     if (pending.passphrase && !e2eePassphrase.value) {

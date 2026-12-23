@@ -53,14 +53,18 @@ func isUnlocked(ctx *context.Context, r *http.Request, u *common.Upload) bool {
 	return ok && err == nil && expiry > time.Now().Unix() && hmac.Equal([]byte(sig), []byte(unlockSignature(ctx, u, deadline)))
 }
 
-// Reuse Upload's password comparison (including legacy hashes). This route
-// uses stdChain, so neither the owner's login nor an upload token may unlock the upload.
+// Reuse Upload's check of the upload token, or of the password (including legacy hashes).
+// This route uses stdChain, so the owner's login doesn't unlock the upload.
 func UnlockCredentials(ctx *context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		site := r.Header.Get("Sec-Fetch-Site")
-		if !supportsUnlock(ctx) || !common.IsPlikWebapp(r) || (site != "" && site != "same-origin") || r.Header.Get("X-UploadToken") != "" {
+		if !supportsUnlock(ctx) || !common.IsPlikWebapp(r) || (site != "" && site != "same-origin") {
 			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		if r.Header.Get("X-UploadToken") != "" { // Checked by Upload
+			next.ServeHTTP(w, r)
 			return
 		}
 		var form struct{ Login, Password string }
@@ -80,7 +84,7 @@ func UnlockCredentials(ctx *context.Context, next http.Handler) http.Handler {
 // Unlock follows Upload on the dedicated unlock route.
 func Unlock(ctx *context.Context, w http.ResponseWriter, r *http.Request) {
 	u := ctx.GetUpload()
-	if !u.ProtectedByPassword || u.IsAdmin {
+	if !u.ProtectedByPassword {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
