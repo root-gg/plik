@@ -41,7 +41,7 @@ func getUserFromSessionCookie(ctx *context.Context) (*common.User, *common.HTTPE
 	sessionCookie, err := req.Cookie(common.SessionCookieName)
 	if err == nil && sessionCookie != nil {
 		// Parse session cookie
-		uid, xsrf, err := ctx.GetAuthenticator().ParseSessionCookie(sessionCookie.Value)
+		uid, xsrf, sessionDigest, err := ctx.GetAuthenticator().ParseSessionCookie(sessionCookie.Value)
 		if err != nil {
 			return nil, &common.HTTPError{Message: "invalid session", StatusCode: http.StatusForbidden}
 		}
@@ -64,6 +64,9 @@ func getUserFromSessionCookie(ctx *context.Context) (*common.User, *common.HTTPE
 		}
 		if user == nil {
 			return nil, &common.HTTPError{Message: "invalid session : user does not exists", StatusCode: http.StatusForbidden}
+		}
+		if sessionDigest != user.SessionDigest() {
+			return nil, &common.HTTPError{Message: "invalid session : the password or the account has changed", StatusCode: http.StatusForbidden}
 		}
 
 		return user, nil

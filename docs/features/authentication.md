@@ -103,8 +103,10 @@ If the refusal is a mistake, for example when a Google account was deleted and c
 ## Session Settings
 
 ```toml
-SessionTimeout = 3600  # Session cookie lifetime in seconds (default: 1h)
+SessionTimeout = "365d"  # Session cookie lifetime (default: 365d)
 ```
+
+Changing the password of a local user ends all their other sessions. Their [CLI tokens](#cli-tokens) keep working: revoke them separately.
 
 ## Disabling Local Login
 

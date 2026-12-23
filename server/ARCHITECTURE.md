@@ -55,7 +55,7 @@ Core types used throughout the server:
 | `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(upload, file)` — centralise all download link construction. |
 | `feature_flags.go` | Feature flag types: `disabled`/`enabled`/`default`/`forced` |
 | `settings.go` | `Setting` struct — server-level key/value (e.g., auth signing key) |
-| `authentication.go` | `SessionAuthenticator` — signs and checks the JWT cookies: user session, and unlock cookie of a password-protected upload |
+| `authentication.go` | `SessionAuthenticator` — signs and checks the JWT cookies: user session (ends when the password or the account changes), and unlock cookie of a password-protected upload |
 | `paging.go` | `PagingQuery` — pagination parameters |
 | `stats.go` | `ServerStats` — current upload/file/user counts. `DailyStats` — files uploaded, data uploaded and downloads of one day (`daily_stats` table, one row per UTC day with some activity) |
 | `metrics.go` | `PlikMetrics` — Prometheus metric registry |

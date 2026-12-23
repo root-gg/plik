@@ -1,6 +1,8 @@
 package common
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"time"
 )
@@ -63,6 +65,14 @@ func GetUserID(provider string, login string) string {
 // Users who didn't log in since Plik 1.5 don't have a provider user ID yet.
 func (user *User) AcceptsProviderUserID(providerUserID string) bool {
 	return user.ProviderUserID == "" || user.ProviderUserID == providerUserID
+}
+
+// SessionDigest is saved in the sessions of the user, they end when it changes:
+//   - a local user has a new password
+//   - a GitHub username or a Google address belongs to someone else
+func (user *User) SessionDigest() string {
+	digest := sha256.Sum256([]byte(user.Password + user.ProviderUserID))
+	return hex.EncodeToString(digest[:])
 }
 
 // IsValidProvider return true if the provider string is valid
