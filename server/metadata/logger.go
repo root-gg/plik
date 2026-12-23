@@ -45,6 +45,11 @@ func (l *GormLoggerAdapter) Error(ctx context.Context, msg string, data ...any) 
 	l.logger.Criticalf(msg, data...)
 }
 
+// ParamsFilter keep the values out of the logged queries : they include password hashes and tokens
+func (l *GormLoggerAdapter) ParamsFilter(ctx context.Context, sql string, params ...any) (string, []any) {
+	return sql, nil
+}
+
 // Trace print sql message
 func (l *GormLoggerAdapter) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {
 	elapsed := time.Since(begin)

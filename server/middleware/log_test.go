@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
@@ -21,14 +22,16 @@ func TestLog(t *testing.T) {
 	req, err := http.NewRequest("GET", "file", bytes.NewBuffer([]byte("request body")))
 	require.NoError(t, err, "unable to create new request")
 
-	req.RequestURI = "/file"
+	req.RequestURI = "/me/token/secret?token=secret"
+	req = mux.SetURLVars(req, map[string]string{"token": "secret"})
 
 	rr := ctx.NewRecorder(req)
 	Log(ctx, common.DummyHandler).ServeHTTP(rr, req)
 
 	require.Equal(t, http.StatusOK, rr.Code, "invalid handler response status code")
-	require.Contains(t, string(buffer.Bytes()), "GET /file", "invalid log message")
+	require.Contains(t, string(buffer.Bytes()), "GET /me/token/... [200", "invalid log message")
 	require.NotContains(t, string(buffer.Bytes()), "request body", "invalid log message")
+	require.NotContains(t, string(buffer.Bytes()), "secret", "token logged")
 }
 
 func TestLogDebug(t *testing.T) {
