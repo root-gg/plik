@@ -18,6 +18,7 @@ Authentication: session cookie or `X-PlikToken` header.
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/` | Quick upload: create upload + add file |
+| `PUT` | `/{filename}` | Quick upload, the request body is the file: `curl --upload-file beach.jpg https://plik.example.com/` |
 | `POST` | `/upload` | Create upload with options |
 | `GET` | `/upload/{uploadID}` | Get upload metadata |
 | `DELETE` | `/upload/{uploadID}` | Delete upload |

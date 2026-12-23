@@ -392,6 +392,37 @@ func TestUploadFileWithSpecialChars(t *testing.T) {
 	require.NoError(t, err, "unable to remove file with special characters in name")
 }
 
+// curl --upload-file sends the file as the body of a PUT request
+func TestQuickUploadPut(t *testing.T) {
+	ps, pc := newPlikServerAndClient()
+	defer shutdown(ps)
+	err := startWithClient(ps, pc)
+	require.NoError(t, err, "unable to start plik server")
+
+	content := "data data data"
+	req, err := http.NewRequest("PUT", pc.URL+"/%23my%20file.txt", strings.NewReader(content))
+	require.NoError(t, err, "unable to create request")
+
+	resp, err := pc.makeRequest(req)
+	require.NoError(t, err, "unable to upload file")
+	defer func() { _ = resp.Body.Close() }()
+	require.Equal(t, 200, resp.StatusCode, "invalid HTTP response status %s", resp.Status)
+
+	fileURL, err := io.ReadAll(resp.Body)
+	require.NoError(t, err, "unable to read response body")
+	require.Contains(t, string(fileURL), "/%23my%20file.txt", "invalid file name")
+
+	req, err = http.NewRequest("GET", strings.TrimSpace(string(fileURL)), nil)
+	require.NoError(t, err, "unable to create request")
+
+	resp, err = pc.makeRequest(req)
+	require.NoError(t, err, "unable to download file")
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err, "unable to read response body")
+	require.Equal(t, content, string(body), "invalid file content")
+}
+
 func TestQuickUploadWithSpecialChars(t *testing.T) {
 	ps, pc := newPlikServerAndClient()
 	ps.GetConfig().DownloadDomain = fmt.Sprintf("http://127.0.0.1:%d", ps.GetConfig().ListenPort)
