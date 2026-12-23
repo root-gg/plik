@@ -133,15 +133,23 @@ File names must be different within an upload. To send files that share a name, 
 No CLI needed — upload with a single curl command:
 
 ```bash
-curl --form 'file=@/path/to/file' http://127.0.0.1:8080
+curl --upload-file /path/to/file http://127.0.0.1:8080/
 ```
 
 With authentication token:
 ```bash
-curl --form 'file=@/path/to/file' \
+curl --upload-file /path/to/file \
      --header 'X-PlikToken: xxxx-xxx-xxxx-xxxxx-xxxxxxxx' \
-     http://127.0.0.1:8080
+     http://127.0.0.1:8080/
 ```
+
+End the address with a `/`: curl adds the file name to it. To choose another name, or to send the output of a command, give the name:
+
+```bash
+mysqldump mydb | curl --upload-file - http://127.0.0.1:8080/mydb.sql
+```
+
+A form works too: `curl --form 'file=@/path/to/file' http://127.0.0.1:8080`
 
 ::: tip
 The `DownloadDomain` configuration option must be set for quick upload to work properly.
