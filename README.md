@@ -86,7 +86,7 @@ Commands :
 curl -s "http://127.0.0.1:8080/file/vDPmPEUqc5oCt31T/UZzSdZ7zPgfRiTem/myfile.txt" > 'myfile.txt'
 
 # or with just curl
-$ curl --form 'file=@/path/to/myfile.txt' http://127.0.0.1:8080
+$ curl --upload-file /path/to/myfile.txt http://127.0.0.1:8080/
 http://127.0.0.1:8080/file/eeBKaTQhg5xv0zTL/WWVhZc0PFtvoZgCu/myfile.txt
 ```
 
