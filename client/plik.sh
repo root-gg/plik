@@ -50,6 +50,11 @@ function generatePassphrase() {
     < /dev/urandom tr -dc A-Za-z0-9 | head -c${1:-32};echo;
 }
 function setTtl() {
+    # $(( )) runs the commands of its value
+    if [[ ! "$1" =~ ^-?[0-9]+[mhd]?$ ]]; then
+        echo "Invalid TTL $1" >&2
+        exit 1
+    fi
     unit="${1: -1}"
     value="${1:: -1}"
     case "$unit" in
@@ -78,6 +83,40 @@ function urlencode() {
     echo "$encoded"
 }
 
+# Value of a top level option of the .plikrc file, e.g. plikrcValue URL. Profiles are ignored.
+function plikrcValue() {
+    sed -n -e '/^[[:space:]]*\[/q' -e "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*[\"']\([^\"']*\)[\"'].*/\1/Ip" "$PLIKRC" | head -1
+}
+
+# Quote a value for the shell command given to the user
+function shellQuote() {
+    local quote="'\\''"
+    printf "'%s'" "${1//\'/$quote}"
+}
+
+# Quote a file name for curl -F
+function curlQuote() {
+    local name=${1//\\/\\\\}
+    printf '"%s"' "${name//\"/\\\"}"
+}
+
+# Print $FILE, or all the files as a tar.gz
+function readFile() {
+    if [ "$ARCHIVE" == true ]; then
+        tar --create --gzip -- "${files[@]}"
+    else
+        cat -- "$FILE"
+    fi
+}
+
+function encrypt() {
+    if [ "$SECURE" == true ]; then
+        openssl aes-256-cbc -e -pass "pass:$PASSPHRASE"
+    else
+        cat
+    fi
+}
+
 #
 ## Vars
 #
@@ -96,7 +135,7 @@ PASSWORD=""
 DEBUG=false
 INSECURE=false
 TTL=0
-CURL_OPTS="-s"
+CURL_OPTS=(-s)
 
 #
 ## Read ~/.plikrc file
@@ -107,22 +146,18 @@ if [ ! -f "$PLIKRC" ]; then
     PLIKRC="/etc/plik/plikrc"
 fi
 
+PLIKRC_URL=""
+PLIKRC_TOKEN=""
 if [ -f "$PLIKRC" ]; then
-    # Environment variable takes precedence over plikrc file
-    if [ "$PLIK_URL" == "" ]; then
-      URL=$(grep URL $PLIKRC | grep -Po '(http[^\"]*)')
-      if [ "$URL" != "" ]; then
-          PLIK_URL=$URL
-      fi
-    fi
-    TOKEN=$(grep Token $PLIKRC | sed -n 's/^.*"\(.*\)".*$/\1/p' )
-    if [ "$TOKEN" != "" ]; then
-        PLIK_TOKEN=$TOKEN
-    fi
+    PLIKRC_URL=$(plikrcValue URL)
+    PLIKRC_TOKEN=$(plikrcValue Token)
 fi
 
 # Default URL to local instance
-PLIK_URL=${PLIK_URL-"http://127.0.0.1:8080"}
+PLIKRC_URL=${PLIKRC_URL:-"http://127.0.0.1:8080"}
+
+# Environment variable takes precedence over plikrc file
+PLIK_URL=${PLIK_URL:-$PLIKRC_URL}
 
 #
 ## Parse arguments
@@ -132,11 +167,11 @@ declare -a files
 while [ $# -gt 0 ] ; do
     case "$1" in
         -u)                   shift ; PLIK_URL="$1"   ; shift ;;
-        -T)                   shift ; PLIK_TOKEN="$1" ; shift ;;
+        -T)                   shift ; PLIK_TOKEN="$1" ; PLIKRC_TOKEN="" ; shift ;;
         -o) ONESHOT=true    ; shift ;;
         -r) REMOVABLE=true  ; shift ;;
         -S) STREAM=true     ; shift ;;
-        -t)                   shift ; setTtl $1       ; shift ;;
+        -t)                   shift ; setTtl "$1"     ; shift ;;
         -e) EXTEND_TTL=true ; shift ;;
         -c)                   shift ; COMMENTS="$1"   ; shift ;;
         -L)                   shift
@@ -155,7 +190,7 @@ while [ $# -gt 0 ] ; do
         -k) INSECURE=true   ; shift ;;
         -v) curl -s "${PLIK_URL}/version" ; echo ; exit 0 ;;
         -h|--help) usage    ; exit 0 ;;
-        --) shift ;;
+        --) shift ; files=("${files[@]}" "$@") ; break ;;
         -*) echo "bad option '$1'" >&2 ; exit 1 ;;
         *) files=("${files[@]}" "$1") ; shift ;;
     esac
@@ -170,16 +205,25 @@ fi
 ## Create new upload
 #
 
-if [ "$PLIK_TOKEN" != "" ]; then
-    AUTH_TOKEN_HEADER="-H \"X-PlikToken: $PLIK_TOKEN\""
+# The token of the plikrc file is only for the server of the plikrc file
+if [ "$PLIK_TOKEN" == "" ] && [ "$PLIKRC_TOKEN" != "" ]; then
+    if [ "$PLIK_URL" == "$PLIKRC_URL" ]; then
+        PLIK_TOKEN=$PLIKRC_TOKEN
+    else
+        echo "Warning: the token of $PLIKRC is only sent to $PLIKRC_URL (use -T to set one)" >&2
+    fi
 fi
 
 if [ "$DEBUG" == true ]; then
-    CURL_OPTS="-v"
+    CURL_OPTS=(-v)
 fi
 
 if [ "$INSECURE" == true ]; then
-    CURL_OPTS+=" -k"
+    CURL_OPTS+=(-k)
+fi
+
+if [ "$PLIK_TOKEN" != "" ]; then
+    CURL_OPTS+=(-H "X-PlikToken: $PLIK_TOKEN")
 fi
 
 COMMENTS_JSON=""
@@ -195,8 +239,7 @@ fi
 OPTIONS="{ \"OneShot\" : $ONESHOT, \"Removable\" : $REMOVABLE, \"Stream\" : $STREAM, \"Ttl\" : $TTL, \"ExtendTTL\" : $EXTEND_TTL$COMMENTS_JSON$LOGIN_JSON }"
 qecho -e "Create new upload on $PLIK_URL...\n"
 
-CREATE_UPLOAD_CMD="curl $CURL_OPTS -X POST $AUTH_TOKEN_HEADER -d '$OPTIONS' ${PLIK_URL}/upload"
-NEW_UPLOAD_RESP=$(eval $CREATE_UPLOAD_CMD)
+NEW_UPLOAD_RESP=$(curl "${CURL_OPTS[@]}" -X POST -d "$OPTIONS" "$PLIK_URL/upload")
 UPLOAD_ID=$(echo "$NEW_UPLOAD_RESP" | jsonValue id)
 
 DOWNLOAD_DOMAIN=$(echo "$NEW_UPLOAD_RESP" | jsonValue downloadDomain)
@@ -216,7 +259,7 @@ if [ "$UPLOAD_ID" == "" ]; then
 fi
 
 UPLOAD_TOKEN=$(echo "$NEW_UPLOAD_RESP" | jsonValue uploadToken)
-UPLOAD_TOKEN_HEADER="-H \"X-UploadToken: $UPLOAD_TOKEN\""
+CURL_OPTS+=(-H "X-UploadToken: $UPLOAD_TOKEN")
 
 qecho -e " --> ${green}$PLIK_URL/#/?id=$UPLOAD_ID${endColor}\n"
 
@@ -235,14 +278,12 @@ if [ "$ARCHIVE" == true ]; then
 
     ARCHIVE_NAME="archive.tar.gz"
     if [ "${#files[@]}" == 1 ]; then
-        ARCHIVE_NAME="$(basename "${files[0]}").tar.gz"
+        ARCHIVE_NAME="$(basename -- "${files[0]}").tar.gz"
     fi
+fi
 
-    ARCHIVE_CMD="tar --create --gzip ${files[@]}"
-
-    unset files
-    declare -a files
-    files[0]="$ARCHIVE_NAME"
+if [ "$SECURE" == true ] && [ "$PASSPHRASE" == "" ]; then
+    PASSPHRASE=$(generatePassphrase)
 fi
 
 
@@ -254,41 +295,19 @@ qecho -e "Uploading files...\n"
 
 for FILE in "${files[@]}"
 do
-    STDIN=false
-
-    FILENAME=$FILE
-    if [[ "$FILE" == *\/* ]]; then
-        FILENAME=$(basename "$FILE")
-    fi
-
-    UPLOAD_COMMAND=""
     if [ "$ARCHIVE" == true ]; then
-        UPLOAD_COMMAND+="$ARCHIVE_CMD | "
         FILENAME=$ARCHIVE_NAME
-        STDIN=true
-    fi
-
-    if [ "$SECURE" == true ]; then
-        if [ "$PASSPHRASE" == "" ]; then
-            PASSPHRASE=$(generatePassphrase)
-        fi
-
-        UPLOAD_COMMAND+="openssl aes-256-cbc -e -pass pass:$PASSPHRASE "
-        if [ "$ARCHIVE" == false ]; then
-            UPLOAD_COMMAND+="-in $FILE "
-        fi
-
-        UPLOAD_COMMAND+=" | "
-        STDIN=true
-    fi
-
-    if [ "$STDIN" == true ]; then
-        UPLOAD_COMMAND+="curl $CURL_OPTS -X POST $AUTH_TOKEN_HEADER $UPLOAD_TOKEN_HEADER -F \"file=@-;filename=$FILENAME\" $PLIK_URL/file/$UPLOAD_ID"
     else
-        UPLOAD_COMMAND+="curl $CURL_OPTS -X POST $AUTH_TOKEN_HEADER $UPLOAD_TOKEN_HEADER -F \"file=@\\\"$FILE\\\";filename=\\\"$FILENAME\\\"\" $PLIK_URL/file/$UPLOAD_ID"
+        FILENAME=$(basename -- "$FILE")
     fi
 
-    FILE_RESP=$(eval $UPLOAD_COMMAND)
+    if [ "$ARCHIVE" == true ] || [ "$SECURE" == true ]; then
+        FORM="file=@-;filename=$(curlQuote "$FILENAME")"
+        FILE_RESP=$(set -o pipefail; readFile | encrypt | curl "${CURL_OPTS[@]}" -X POST -F "$FORM" "$PLIK_URL/file/$UPLOAD_ID")
+    else
+        FORM="file=@$(curlQuote "$FILE");filename=$(curlQuote "$FILENAME")"
+        FILE_RESP=$(curl "${CURL_OPTS[@]}" -X POST -F "$FORM" "$PLIK_URL/file/$UPLOAD_ID")
+    fi
     FILE_ID=$(echo "$FILE_RESP" | jsonValue id)
 
     # Handle error
@@ -302,7 +321,8 @@ do
         exit 1
     fi
 
-    FILE_NAME=$(echo "$FILE_RESP" | jsonValue fileName)
+    # curl sends " as %22
+    FILE_NAME=${FILENAME//\"/%22}
     FILE_URL="$DOWNLOAD_DOMAIN/file/$UPLOAD_ID/$FILE_ID/$FILE_NAME"
 
     # Compute get command
@@ -310,18 +330,18 @@ do
     COMMAND="curl -s"
     if [ "$PASSWORD" != "" ]; then
         # curl asks for the password
-        COMMAND+=" -u '$LOGIN'"
+        COMMAND+=" -u $(shellQuote "$LOGIN")"
     fi
-    COMMAND+=" '$ENCODED_URL'"
+    COMMAND+=" $(shellQuote "$ENCODED_URL")"
 
     if [ "$SECURE" == true ]; then
-        COMMAND+=" | openssl aes-256-cbc -d -pass \"pass:$PASSPHRASE\""
+        COMMAND+=" | openssl aes-256-cbc -d -pass $(shellQuote "pass:$PASSPHRASE")"
     fi
 
     if [ "$ARCHIVE" == true ]; then
         COMMAND+=" | tar zxvf -"
     else
-        COMMAND+=" > '$FILE_NAME'"
+        COMMAND+=" > $(shellQuote "$FILE_NAME")"
     fi
 
     # Output
@@ -329,6 +349,11 @@ do
         echo "$ENCODED_URL"
     else
         echo "$COMMAND"
+    fi
+
+    # All the files are in the archive
+    if [ "$ARCHIVE" == true ]; then
+        break
     fi
 done
 qecho
