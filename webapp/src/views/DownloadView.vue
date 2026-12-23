@@ -3,7 +3,7 @@ import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getUpload, unlockUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
-import { getUploadURL } from '../address.js'
+import { base, getUploadURL } from '../address.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
 import { encryptFile, decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
@@ -292,13 +292,9 @@ async function getUnlockedUpload() {
 function downloadTarget() {
   const target = route.query.download
   if (typeof target !== 'string' || !/^\/[^/\\]/.test(target)) return
-  const url = new URL(target, location.origin)
-  const prefix = location.pathname.replace(/\/?$/, '/')
-  if (url.origin !== location.origin || !url.pathname.startsWith(prefix)) return
-  const [kind, uploadId] = url.pathname.slice(prefix.length).split('/')
-  if (uploadId === props.id && ['file', 'archive', 'stream'].includes(kind)) {
-    return url.pathname + url.search
-  }
+  const { href } = new URL(target, base)
+  // A short link is /k7m2-x9qr/beach.jpg
+  if (['file/', 'archive/', 'stream/', ''].some(kind => href.startsWith(`${base}/${kind}${props.id}/`))) return href
 }
 
 async function fetchUpload() {

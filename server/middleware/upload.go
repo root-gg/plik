@@ -25,8 +25,9 @@ func askPassword(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 	// curl and wget don't ask for HTML
 	if hasForm && req.Method == http.MethodGet && strings.Contains(req.Header.Get("Accept"), "text/html") {
-		query := url.Values{"id": {ctx.GetUpload().ID}, "download": {req.RequestURI}}
-		http.Redirect(resp, req, config.Path+"/#/?"+query.Encode(), http.StatusSeeOther)
+		// The ID or the short ID, as in the link
+		page := config.Path + "/#/?id=" + mux.Vars(req)["uploadID"]
+		http.Redirect(resp, req, page+"&download="+url.QueryEscape(req.RequestURI), http.StatusSeeOther)
 		return
 	}
 
