@@ -14,8 +14,8 @@
 │   ├── release.yaml               ← Build release archives, Docker images, Helm chart on release
 │   ├── master.yaml                ← Post-merge actions on master
 │   ├── docker-build-pr.yaml       ← Build Docker image on PR (triggered by comment)
-│   ├── docker-build-reusable.yaml ← Reusable Docker build job (called by build/deploy)
-│   └── docker-deploy-pr.yaml      ← Deploy PR image to staging (triggered by comment)
+│   ├── docker-build-preview.yaml  ← Build Docker image on PR (triggered by label)
+│   └── docker-build-reusable.yaml ← Reusable Docker build job (called by both)
 └── ARCHITECTURE.md                ← this file
 ```
 
@@ -63,9 +63,9 @@ Runs on every push to `master` (only in the `root-gg` org). Builds multi-arch Do
 
 Triggered by a `docker build` comment on a PR. Builds a Docker image tagged `rootgg/plik:pr-{number}` and pushes it to Docker Hub. Reports back with a comment.
 
-### `docker-deploy-pr.yaml` — PR Docker Deploy
+### `docker-build-preview.yaml` — PR Preview Build
 
-Triggered by a `docker deploy` comment on a PR. Conditionally builds the Docker image via the reusable workflow (if not already built), then deploys it to the staging instance at `plik.root.gg`. Reports back with a deployment confirmation comment.
+Triggered by the `preview` label on a PR, then on every push. Builds the same image, which is deployed at `https://pr-{number}.plik.bodji.net`. Only for branches of this repository: use the `docker build` comment for forks.
 
 ---
 
