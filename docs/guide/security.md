@@ -105,9 +105,9 @@ It is recommended to serve uploaded files on a separate (sub-)domain to:
 When using a download domain, three configuration options work together:
 
 ```toml
-PlikDomain     = "https://plik.root.gg"       # Main webapp URL (recommended when DownloadDomain is set)
-DownloadDomain = "https://dl.plik.root.gg"    # Separate domain for serving files
-DownloadDomainAlias = []                       # Additional accepted download hosts
+PlikDomain     = "https://plik.example.com"       # Main webapp URL (recommended when DownloadDomain is set)
+DownloadDomain = "https://dl.plik.example.com"    # Separate domain for serving files
+DownloadDomainAlias = []                           # Additional accepted download hosts
 ```
 
 **`PlikDomain`** — The public URL where the webapp is served. **Domain only — no path component.** If a path is included (e.g., `https://plik.example.com/app`), Plik will strip it with a startup warning and use the `Path` config option instead. When set:
@@ -133,7 +133,7 @@ Setting `PlikDomain` alone does **not** enforce any domain check on file downloa
 
 When **both** `PlikDomain` and `DownloadDomain` are configured, Plik **blocks** the webapp UI and API endpoints from being served on the download domain. This is critical because:
 
-- An attacker could share a link like `https://dl.plik.root.gg/` — the user sees the familiar Plik UI but on the download domain
+- An attacker could share a link like `https://dl.plik.example.com/` — the user sees the familiar Plik UI but on the download domain
 - If the user logs in on this domain, their session cookie is exposed to uploaded content
 - Uploaded JavaScript could make authenticated API calls on behalf of the user
 
@@ -153,8 +153,8 @@ If only `DownloadDomain` is set without `PlikDomain`, the UI/API restriction is 
 For the best security and user experience, configure **both** `PlikDomain` and `DownloadDomain`:
 
 ```toml
-PlikDomain     = "https://plik.root.gg"
-DownloadDomain = "https://dl.plik.root.gg"
+PlikDomain     = "https://plik.example.com"
+DownloadDomain = "https://dl.plik.example.com"
 ```
 
 This gives you:
@@ -174,7 +174,7 @@ When both domains are configured, Plik adds `Access-Control-Allow-Origin: <PlikD
 If you see this error:
 
 ```
-Invalid download domain 127.0.0.1:8080, expected plik.root.gg
+Invalid download domain 127.0.0.1:8080
 ```
 
 `DownloadDomain` checks the `Host` header of incoming HTTP requests. By default, reverse proxies like Nginx and Apache do not forward this header. Make sure to configure:

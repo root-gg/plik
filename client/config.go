@@ -264,7 +264,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 // consistent with the serialization code (DRY).
 func WritePlikrcTemplate(w io.Writer) error {
 	config := NewUploadConfig()
-	config.URL = "https://plik.root.gg"
+	config.URL = "https://plik.example.com"
 	config.AutoUpdate = true
 
 	plikrc := &PlikrcFile{CliConfig: *config}
