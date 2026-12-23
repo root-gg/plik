@@ -42,13 +42,6 @@ func (ob *Backend) Configure(arguments map[string]any) (err error) {
 	}
 	if arguments["--passphrase"] != nil && arguments["--passphrase"].(string) != "" {
 		ob.Config.Passphrase = arguments["--passphrase"].(string)
-		if ob.Config.Passphrase == "-" {
-			fmt.Fprintf(ob.Stderr, "Please enter a passphrase : ")
-			_, err = fmt.Scanln(&ob.Config.Passphrase)
-			if err != nil {
-				return err
-			}
-		}
 	} else {
 		ob.Config.Passphrase = common.GenerateRandomID(25)
 		fmt.Fprintln(ob.Stderr, "Passphrase : "+ob.Config.Passphrase)
