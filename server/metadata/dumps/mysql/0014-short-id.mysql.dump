@@ -102,7 +102,7 @@ CREATE TABLE `files` (
 
 LOCK TABLES `files` WRITE;
 /*!40000 ALTER TABLE `files` DISABLE KEYS */;
-INSERT INTO `files` VALUES ('FILE1XXXXXXXXXXX','UPLOAD1XXXXXXXXX','愛愛愛','uploaded','ccea80b85af4f156af9d4d3b94e91a5e','application/awesome',42,0,'1','{foo:\"bar\"}',0,NULL,'2026-12-22 21:24:36.674'),('FILE2XXXXXXXXXXX','UPLOAD2XXXXXXXXX','filename','','','',0,0,'','',0,NULL,'2026-12-22 21:24:36.683'),('FILE3XXXXXXXXXXX','UPLOAD3XXXXXXXXX','filename','','','',0,0,'','',0,NULL,'2026-12-22 21:24:36.696');
+INSERT INTO `files` VALUES ('FILE1XXXXXXXXXXX','UPLOAD1XXXXXXXXX','愛愛愛','uploaded','ccea80b85af4f156af9d4d3b94e91a5e','application/awesome',42,0,'1','{foo:\"bar\"}',0,NULL,'2026-12-23 13:08:53.979'),('FILE2XXXXXXXXXXX','UPLOAD2XXXXXXXXX','filename','','','',0,0,'','',0,NULL,'2026-12-23 13:08:53.994'),('FILE3XXXXXXXXXXX','UPLOAD3XXXXXXXXX','filename','','','',0,0,'','',0,NULL,'2026-12-23 13:08:54.014');
 /*!40000 ALTER TABLE `files` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -177,7 +177,7 @@ CREATE TABLE `tokens` (
 
 LOCK TABLES `tokens` WRITE;
 /*!40000 ALTER TABLE `tokens` DISABLE KEYS */;
-INSERT INTO `tokens` VALUES ('8cbaeacd-6a3e-4636-4200-607a6e240688','user token','google:googleuser','2026-12-22 21:24:36.659'),('e78415ed-883e-4d0b-5d0e-fe2d03757520','admin token','local:admin','2026-12-22 21:24:36.644');
+INSERT INTO `tokens` VALUES ('8cbaeacd-6a3e-4636-4200-607a6e240688','user token','google:googleuser','2026-12-23 13:08:53.964'),('e78415ed-883e-4d0b-5d0e-fe2d03757520','admin token','local:admin','2026-12-23 13:08:53.943');
 /*!40000 ALTER TABLE `tokens` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -223,7 +223,7 @@ CREATE TABLE `uploads` (
 
 LOCK TABLES `uploads` WRITE;
 /*!40000 ALTER TABLE `uploads` DISABLE KEYS */;
-INSERT INTO `uploads` VALUES ('UPLOAD1XXXXXXXXX',NULL,3600,0,'1.3.3.7','愛 الحب 사랑 αγάπη любовь प्यार Սեր माया','','UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX','','',0,1,1,0,'foo','bar','2000-01-01 01:00:00.000',NULL,'2000-01-01 02:00:00.000'),('UPLOAD2XXXXXXXXX',NULL,0,0,'','','','UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX','google:googleuser','',0,0,0,0,'','','2026-12-22 21:24:36.682',NULL,NULL),('UPLOAD3XXXXXXXXX',NULL,0,0,'','','','UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX','google:googleuser','8cbaeacd-6a3e-4636-4200-607a6e240688',0,0,0,0,'','','2026-12-22 21:24:36.695',NULL,NULL),('UPLOAD4XXXXXXXXX',NULL,0,0,'','','','UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX','','',0,0,0,0,'','','2026-12-22 21:24:36.705',NULL,NULL);
+INSERT INTO `uploads` VALUES ('UPLOAD1XXXXXXXXX',NULL,3600,0,'1.3.3.7','愛 الحب 사랑 αγάπη любовь प्यार Սեր माया','','UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX','','',0,1,1,0,'foo','bar','2000-01-01 01:00:00.000',NULL,'2000-01-01 02:00:00.000'),('UPLOAD2XXXXXXXXX',NULL,0,0,'','','','UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX','google:googleuser','',0,0,0,0,'','','2026-12-23 13:08:53.992',NULL,NULL),('UPLOAD3XXXXXXXXX','k7m2-x9qr',0,0,'','','','UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX','google:googleuser','8cbaeacd-6a3e-4636-4200-607a6e240688',0,0,0,0,'','','2026-12-23 13:08:54.009',NULL,NULL),('UPLOAD4XXXXXXXXX',NULL,0,0,'','','','UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX','','',0,0,0,0,'','','2026-12-23 13:08:54.044',NULL,NULL);
 /*!40000 ALTER TABLE `uploads` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -259,7 +259,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES ('google:googleuser','google','user@root.gg','','Plik User','user@root.gg','','','',0,0,0,0,'2026-12-22 21:24:36.651'),('local:admin','local','admin','$2a$14$s103BdAMxYV96BunH9hefOEpXnmMzHBmif6tcsQHZkioFeoeHiuRu','Plik Admin','admin@root.gg','','','',1,100000000000,100000000000,31536000,'2026-12-22 21:24:36.637');
+INSERT INTO `users` VALUES ('google:googleuser','google','user@root.gg','','Plik User','user@root.gg','','','',0,0,0,0,'2026-12-23 13:08:53.954'),('local:admin','local','admin','$2a$14$s103BdAMxYV96BunH9hefOEpXnmMzHBmif6tcsQHZkioFeoeHiuRu','Plik Admin','admin@root.gg','','','',1,100000000000,100000000000,31536000,'2026-12-23 13:08:53.928');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -272,4 +272,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-22 20:24:36
+-- Dump completed on 2026-12-23 12:08:54

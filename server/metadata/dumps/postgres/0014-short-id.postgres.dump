@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 5YV6fomuFLZPgAUE3dkfijedHoO9m7GbDOregpAFYZ3yvaEGclFiPPPST2i6gSt
+\restrict D2oUcvvwQJEfcTc13nzgASQzoNdeRY4Y2I6Zk1b9Zd61sUxQ6bOuUGGG0G3lrcJ
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -183,9 +183,9 @@ INSERT INTO public.daily_stats VALUES ('2000-01-01', 1, 42, 1);
 -- Data for Name: files; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public.files VALUES ('FILE1XXXXXXXXXXX', 'UPLOAD1XXXXXXXXX', '愛愛愛', 'uploaded', 'ccea80b85af4f156af9d4d3b94e91a5e', 'application/awesome', 42, false, '1', '{foo:"bar"}', 0, NULL, '2026-12-22 20:23:49.200363+00');
-INSERT INTO public.files VALUES ('FILE2XXXXXXXXXXX', 'UPLOAD2XXXXXXXXX', 'filename', '', '', '', 0, false, '', '', 0, NULL, '2026-12-22 20:23:49.207061+00');
-INSERT INTO public.files VALUES ('FILE3XXXXXXXXXXX', 'UPLOAD3XXXXXXXXX', 'filename', '', '', '', 0, false, '', '', 0, NULL, '2026-12-22 20:23:49.212062+00');
+INSERT INTO public.files VALUES ('FILE1XXXXXXXXXXX', 'UPLOAD1XXXXXXXXX', '愛愛愛', 'uploaded', 'ccea80b85af4f156af9d4d3b94e91a5e', 'application/awesome', 42, false, '1', '{foo:"bar"}', 0, NULL, '2026-12-23 12:08:12.203699+00');
+INSERT INTO public.files VALUES ('FILE2XXXXXXXXXXX', 'UPLOAD2XXXXXXXXX', 'filename', '', '', '', 0, false, '', '', 0, NULL, '2026-12-23 12:08:12.214788+00');
+INSERT INTO public.files VALUES ('FILE3XXXXXXXXXXX', 'UPLOAD3XXXXXXXXX', 'filename', '', '', '', 0, false, '', '', 0, NULL, '2026-12-23 12:08:12.221666+00');
 
 
 --
@@ -220,8 +220,8 @@ INSERT INTO public.settings VALUES ('key1', 'val1');
 -- Data for Name: tokens; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public.tokens VALUES ('e78415ed-883e-4d0b-5d0e-fe2d03757520', 'admin token', 'local:admin', '2026-12-22 20:23:49.18536+00');
-INSERT INTO public.tokens VALUES ('8cbaeacd-6a3e-4636-4200-607a6e240688', 'user token', 'google:googleuser', '2026-12-22 20:23:49.194189+00');
+INSERT INTO public.tokens VALUES ('e78415ed-883e-4d0b-5d0e-fe2d03757520', 'admin token', 'local:admin', '2026-12-23 12:08:12.17652+00');
+INSERT INTO public.tokens VALUES ('8cbaeacd-6a3e-4636-4200-607a6e240688', 'user token', 'google:googleuser', '2026-12-23 12:08:12.191486+00');
 
 
 --
@@ -229,17 +229,17 @@ INSERT INTO public.tokens VALUES ('8cbaeacd-6a3e-4636-4200-607a6e240688', 'user 
 --
 
 INSERT INTO public.uploads VALUES ('UPLOAD1XXXXXXXXX', NULL, 3600, false, '1.3.3.7', '愛 الحب 사랑 αγάπη любовь प्यार Սեր माया', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', '', '', false, true, true, false, 'foo', 'bar', '2000-01-01 00:00:00+00', NULL, '2000-01-01 01:00:00+00');
-INSERT INTO public.uploads VALUES ('UPLOAD2XXXXXXXXX', NULL, 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', 'google:googleuser', '', false, false, false, false, '', '', '2026-12-22 20:23:49.20598+00', NULL, NULL);
-INSERT INTO public.uploads VALUES ('UPLOAD3XXXXXXXXX', NULL, 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', 'google:googleuser', '8cbaeacd-6a3e-4636-4200-607a6e240688', false, false, false, false, '', '', '2026-12-22 20:23:49.211236+00', NULL, NULL);
-INSERT INTO public.uploads VALUES ('UPLOAD4XXXXXXXXX', NULL, 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', '', '', false, false, false, false, '', '', '2026-12-22 20:23:49.218745+00', NULL, NULL);
+INSERT INTO public.uploads VALUES ('UPLOAD2XXXXXXXXX', NULL, 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', 'google:googleuser', '', false, false, false, false, '', '', '2026-12-23 12:08:12.211975+00', NULL, NULL);
+INSERT INTO public.uploads VALUES ('UPLOAD3XXXXXXXXX', 'k7m2-x9qr', 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', 'google:googleuser', '8cbaeacd-6a3e-4636-4200-607a6e240688', false, false, false, false, '', '', '2026-12-23 12:08:12.220751+00', NULL, NULL);
+INSERT INTO public.uploads VALUES ('UPLOAD4XXXXXXXXX', NULL, 0, false, '', '', '', 'UPLOADTOKENXXXXXXXXXXXXXXXXXXXXX', '', '', false, false, false, false, '', '', '2026-12-23 12:08:12.226204+00', NULL, NULL);
 
 
 --
 -- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public.users VALUES ('local:admin', 'local', 'admin', '$2a$14$s103BdAMxYV96BunH9hefOEpXnmMzHBmif6tcsQHZkioFeoeHiuRu', 'Plik Admin', 'admin@root.gg', '', '', '', true, 100000000000, 100000000000, 31536000, '2026-12-22 20:23:49.180109+00');
-INSERT INTO public.users VALUES ('google:googleuser', 'google', 'user@root.gg', '', 'Plik User', 'user@root.gg', '', '', '', false, 0, 0, 0, '2026-12-22 20:23:49.190142+00');
+INSERT INTO public.users VALUES ('local:admin', 'local', 'admin', '$2a$14$s103BdAMxYV96BunH9hefOEpXnmMzHBmif6tcsQHZkioFeoeHiuRu', 'Plik Admin', 'admin@root.gg', '', '', '', true, 100000000000, 100000000000, 31536000, '2026-12-23 12:08:12.169907+00');
+INSERT INTO public.users VALUES ('google:googleuser', 'google', 'user@root.gg', '', 'Plik User', 'user@root.gg', '', '', '', false, 0, 0, 0, '2026-12-23 12:08:12.185656+00');
 
 
 --
@@ -375,5 +375,5 @@ ALTER TABLE ONLY public.tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 5YV6fomuFLZPgAUE3dkfijedHoO9m7GbDOregpAFYZ3yvaEGclFiPPPST2i6gSt
+\unrestrict D2oUcvvwQJEfcTc13nzgASQzoNdeRY4Y2I6Zk1b9Zd61sUxQ6bOuUGGG0G3lrcJ
 
