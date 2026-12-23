@@ -71,8 +71,7 @@
         "passphraseEmpty": "कूटवाक्य खाली नहीं हो सकता",
         "copyPassphrase": "कूटवाक्य कॉपी करें",
         "password": "पासवर्ड",
-        "passwordHelp": "HTTP बेसिक प्रमाणीकरण क्रेडेंशियल्स से अपलोड की सुरक्षा करें",
-        "loginPlaceholder": "लॉगिन",
+        "passwordHelp": "पासवर्ड से अपलोड की सुरक्षा करें",
         "passwordPlaceholder": "पासवर्ड",
         "copyPassword": "पासवर्ड कॉपी करें",
         "comment": "टिप्पणी",
@@ -109,8 +108,6 @@
         "deleteUpload": "अपलोड मिटाएँ",
         "shareFailed": "साझा करना विफल",
         "shareTitle": "साझा करें",
-        "credentials": "प्रमाण-पत्र",
-        "login": "लॉगिन",
         "password": "पासवर्ड"
     },
     "dailyStats": {
@@ -160,7 +157,7 @@
         "creatingUpload": "अपलोड बनाया जा रहा है…",
         "commentRequired": "टिप्पणी आवश्यक है",
         "e2eePassphraseEmpty": "E2EE सक्षम है लेकिन कूटवाक्य खाली है",
-        "passwordCredentialsIncomplete": "पासवर्ड सक्षम है — लॉगिन और पासवर्ड दोनों आवश्यक हैं",
+        "passwordEmpty": "पासवर्ड सक्षम है लेकिन खाली है",
         "failedToCreateUpload": "अपलोड बनाने में विफल",
         "textUpload": "पाठ अपलोड",
         "filename": "फ़ाइल नाम",
@@ -171,6 +168,8 @@
         "createEmptyUploadTooltip": "अपलोड बनने के बाद उसमें फ़ाइलें जोड़ने की अनुमति दें"
     },
     "downloadView": {
+        "protectedUpload": "पासवर्ड से सुरक्षित अपलोड",
+        "unlock": "अनलॉक करें",
         "loadingUpload": "अपलोड लोड हो रहा है…",
         "comment": "टिप्पणी",
         "e2eeIndicator": "{link} के साथ एंड-टू-एंड एन्क्रिप्टेड",

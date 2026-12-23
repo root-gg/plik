@@ -55,7 +55,7 @@ Core types used throughout the server:
 | `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(uploadID, fileID, name, stream)`, `GetArchiveURL(uploadID, name)` — centralise all download link construction. |
 | `feature_flags.go` | Feature flag types: `disabled`/`enabled`/`default`/`forced` |
 | `settings.go` | `Setting` struct — server-level key/value (e.g., auth signing key) |
-| `authentication.go` | `SessionAuthenticator` — JWT session cookie management |
+| `authentication.go` | `SessionAuthenticator` — signs and checks the JWT cookies: user session, and unlock cookie of a password-protected upload |
 | `paging.go` | `PagingQuery` — pagination parameters |
 | `stats.go` | `ServerStats` — current upload/file/user counts. `DailyStats` — files uploaded, data uploaded and downloads of one day (`daily_stats` table, one row per UTC day with some activity) |
 | `metrics.go` | `PlikMetrics` — Prometheus metric registry |
@@ -202,7 +202,8 @@ Each middleware is a function that takes a `context.Context` and optionally call
 | `source_ip.go` | `SourceIP` | Extract client IP (supports `X-Forwarded-For` header) |
 | `authenticate.go` | `Authenticate(acceptToken)` | Parse session cookie / X-PlikToken header → set user/token |
 | `impersonate.go` | `Impersonate` | Admin impersonation support |
-| `upload.go` | `Upload` | Resolve `{uploadID}` → load upload + check auth |
+| `unlock.go` | `UnlockPassword` | Pass the password of the request body to `Upload`, which checks it |
+| `upload.go` | `Upload` | Resolve `{uploadID}` → load upload + check auth. `askPassword()` answers a request without the right password: form in the web app, redirect to it for a direct link in a browser, HTTP Basic for other clients |
 | `file.go` | `File` | Resolve `{fileID}` → load file from upload |
 | `create_upload.go` | `CreateUpload` | Parse upload creation params for quick upload |
 | `paginate.go` | `Paginate` | Parse pagination query params |

@@ -12,8 +12,8 @@ ExtendTTL = false               # Extend expiration on access (if available serv
 Comments = ""                   # Default upload comments (Markdown)
 
 # --- Authentication ---
-Login = ""                      # HTTP basic auth login
-Password = ""                   # HTTP basic auth password
+Login = ""                      # Login to use with the password (default: plik)
+Password = ""                   # Protect uploads with a password
 
 # --- Archive ---
 Archive = false                 # Archive files before upload

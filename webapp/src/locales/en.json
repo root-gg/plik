@@ -71,8 +71,7 @@
         "passphraseEmpty": "Passphrase cannot be empty",
         "copyPassphrase": "Copy passphrase",
         "password": "Password",
-        "passwordHelp": "Protect the upload with HTTP basic authentication credentials",
-        "loginPlaceholder": "Login",
+        "passwordHelp": "Protect the upload with a password",
         "passwordPlaceholder": "Password",
         "copyPassword": "Copy password",
         "comment": "Comment",
@@ -109,8 +108,6 @@
         "deleteUpload": "Delete Upload",
         "shareFailed": "Share failed",
         "shareTitle": "Share",
-        "credentials": "Credentials",
-        "login": "Login",
         "password": "Password"
     },
     "dailyStats": {
@@ -160,7 +157,7 @@
         "creatingUpload": "Creating upload...",
         "commentRequired": "A comment is required",
         "e2eePassphraseEmpty": "E2EE is enabled but the passphrase is empty",
-        "passwordCredentialsIncomplete": "Password is enabled — both login and password are required",
+        "passwordEmpty": "Password is enabled but empty",
         "failedToCreateUpload": "Failed to create upload",
         "textUpload": "Text Upload",
         "filename": "Filename",
@@ -171,6 +168,8 @@
         "createEmptyUploadTooltip": "Allow adding files to an upload after its creation"
     },
     "downloadView": {
+        "protectedUpload": "Password-protected upload",
+        "unlock": "Unlock",
         "loadingUpload": "Loading upload...",
         "comment": "Comment",
         "e2eeIndicator": "End-to-End Encrypted with {link}",

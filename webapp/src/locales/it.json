@@ -71,8 +71,7 @@
         "passphraseEmpty": "La passphrase non può essere vuota",
         "copyPassphrase": "Copia passphrase",
         "password": "Password",
-        "passwordHelp": "Proteggi il caricamento con credenziali di autenticazione HTTP base",
-        "loginPlaceholder": "Nome utente",
+        "passwordHelp": "Proteggi il caricamento con una password",
         "passwordPlaceholder": "Password",
         "copyPassword": "Copia password",
         "comment": "Commento",
@@ -109,8 +108,6 @@
         "deleteUpload": "Elimina caricamento",
         "shareFailed": "Condivisione fallita",
         "shareTitle": "Caricamento Plik",
-        "credentials": "Credenziali",
-        "login": "Utente",
         "password": "Password"
     },
     "dailyStats": {
@@ -160,7 +157,7 @@
         "creatingUpload": "Creazione caricamento...",
         "commentRequired": "È richiesto un commento",
         "e2eePassphraseEmpty": "La crittografia E2EE è attiva ma la passphrase è vuota",
-        "passwordCredentialsIncomplete": "La protezione con password è attiva — utente e password sono obbligatori",
+        "passwordEmpty": "La protezione con password è attiva ma la password è vuota",
         "failedToCreateUpload": "Impossibile creare il caricamento",
         "textUpload": "Caricamento testo",
         "filename": "Nome file",
@@ -171,6 +168,8 @@
         "createEmptyUploadTooltip": "Consenti di aggiungere file dopo la creazione"
     },
     "downloadView": {
+        "protectedUpload": "Caricamento protetto da password",
+        "unlock": "Sblocca",
         "loadingUpload": "Caricamento in corso...",
         "comment": "Commento",
         "e2eeIndicator": "Crittografato end-to-end con {link}",

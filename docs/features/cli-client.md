@@ -48,8 +48,8 @@ Upload Options:
   -S, --stream              Stream upload (blocks until receiver downloads)
   -t, --ttl TTL             Time before expiration (e.g. 30m, 24h, 7d)
   --extend-ttl              Extend expiration on each download
-  -p                        Prompt for upload login and password
-  --password PASSWD         Protect upload with login:password (default login: "plik")
+  -p                        Prompt for a password to protect the upload
+  --password PASSWD         Protect upload with a password (or login:password)
   --comments COMMENT        Set upload comments (Markdown)
   -n, --name NAME           Set filename when piping from STDIN
 
@@ -244,8 +244,8 @@ ExtendTTL = false               # Extend expiration on access (if available serv
 Comments = ""                   # Default upload comments (Markdown)
 
 # --- Authentication ---
-Login = ""                      # HTTP basic auth login
-Password = ""                   # HTTP basic auth password
+Login = ""                      # Login to use with the password (default: plik)
+Password = ""                   # Protect uploads with a password
 
 # --- Archive ---
 Archive = false                 # Archive files before upload
@@ -462,4 +462,4 @@ chmod +x plik.sh
 wget https://github.com/root-gg/plik/releases/download/__VERSION__/plik-__VERSION__.sh
 ```
 
-Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, basic auth, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age/PGP encryption.
+Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age/PGP encryption.

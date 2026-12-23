@@ -71,8 +71,7 @@
         "passphraseEmpty": "Парольная фраза не может быть пустой",
         "copyPassphrase": "Скопировать парольную фразу",
         "password": "Пароль",
-        "passwordHelp": "Защитить загрузку с помощью HTTP-аутентификации",
-        "loginPlaceholder": "Логин",
+        "passwordHelp": "Защитить загрузку паролем",
         "passwordPlaceholder": "Пароль",
         "copyPassword": "Скопировать пароль",
         "comment": "Комментарий",
@@ -109,8 +108,6 @@
         "deleteUpload": "Удалить загрузку",
         "shareFailed": "Не удалось поделиться",
         "shareTitle": "Загрузка Plik",
-        "credentials": "Учётные данные",
-        "login": "Логин",
         "password": "Пароль"
     },
     "dailyStats": {
@@ -160,7 +157,7 @@
         "creatingUpload": "Создание загрузки...",
         "commentRequired": "Комментарий обязателен",
         "e2eePassphraseEmpty": "E2EE включено, но парольная фраза пуста",
-        "passwordCredentialsIncomplete": "Защита паролем включена — логин и пароль обязательны",
+        "passwordEmpty": "Защита паролем включена, но пароль пуст",
         "failedToCreateUpload": "Не удалось создать загрузку",
         "textUpload": "Текстовая загрузка",
         "filename": "Имя файла",
@@ -171,6 +168,8 @@
         "createEmptyUploadTooltip": "Позволяет добавлять файлы после создания"
     },
     "downloadView": {
+        "protectedUpload": "Загрузка защищена паролем",
+        "unlock": "Открыть",
         "loadingUpload": "Загрузка данных...",
         "comment": "Комментарий",
         "e2eeIndicator": "Сквозное шифрование с {link}",

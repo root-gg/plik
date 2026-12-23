@@ -430,6 +430,7 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	router.Handle("/qrcode", stdChain.Then(handlers.GetQrCode)).Methods("GET")
 	router.Handle("/health", emptyChain.Then(handlers.Health)).Methods("GET")
 
+	router.Handle("/upload/{uploadID}/unlock", stdChain.Append(middleware.UnlockPassword, middleware.Upload).Then(handlers.UnlockUpload)).Methods("POST")
 	router.Handle("/upload", tokenChain.Then(handlers.CreateUpload)).Methods("POST")
 	router.Handle("/upload/{uploadID}", tokenChain.Append(middleware.Upload).Then(handlers.GetUpload)).Methods("GET")
 	router.Handle("/upload/{uploadID}", tokenChain.Append(middleware.Upload).Then(handlers.RemoveUpload)).Methods("DELETE")
@@ -602,7 +603,7 @@ func (ps *PlikServer) WithAuthenticator(authenticator *common.SessionAuthenticat
 
 // Initialize the session authenticator
 func (ps *PlikServer) initializeAuthenticator() (err error) {
-	if ps.authenticator == nil && ps.config.FeatureAuthentication != common.FeatureDisabled {
+	if ps.authenticator == nil {
 		if ps.metadataBackend == nil {
 			return fmt.Errorf("metadata backend must be initialized before the authenticator")
 		}

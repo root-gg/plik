@@ -5,7 +5,7 @@ import { config, isFeatureEnabled, isFeatureForced, isFeatureDefaultOn } from '.
 import { createUpload } from '../api.js'
 import { setToken } from '../tokenStore.js'
 import { setPendingFiles } from '../pendingUploadStore.js'
-import { generateRef, ttlToSeconds, secondsToTTL, encodeBasicAuth, humanReadableSize, isMarkdownFile } from '../utils.js'
+import { generateRef, ttlToSeconds, secondsToTTL, humanReadableSize, isMarkdownFile } from '../utils.js'
 import { auth } from '../authStore.js'
 import { renderMarkdown } from '../markdown.js'
 import { useI18n } from 'vue-i18n'
@@ -49,7 +49,6 @@ const settings = reactive({
   stream: isFeatureDefaultOn('stream'),
   removable: isFeatureDefaultOn('removable'),
   passwordEnabled: isFeatureDefaultOn('password'),
-  login: '',
   password: '',
   commentEnabled: isFeatureDefaultOn('comments'),
   extendTTL: isFeatureDefaultOn('extend_ttl'),
@@ -224,8 +223,7 @@ function buildUploadParams() {
     ttl: settings.neverExpires ? -1 : ttlToSeconds(settings.ttlValue, settings.ttlUnit),
   }
 
-  if (settings.passwordEnabled && settings.login && settings.password) {
-    params.login = settings.login
+  if (settings.passwordEnabled && settings.password) {
     params.password = settings.password
   }
 
@@ -250,24 +248,29 @@ function buildUploadParams() {
 
 const commentsRequired = computed(() => isFeatureForced('comments') && !commentText.value.trim())
 
-async function createEmptyUpload() {
-  if (isUploading.value) return
+// Shows what is missing, if anything
+function checkSettings() {
+  uploadError.value = null
   if (commentsRequired.value) {
     uploadError.value = $t('uploadView.commentRequired')
-    return
-  }
-  if (settings.e2eeEnabled && !settings.e2eePassphrase.trim()) {
+  } else if (settings.e2eeEnabled && !settings.e2eePassphrase.trim()) {
     uploadError.value = $t('uploadView.e2eePassphraseEmpty')
-    return
+  } else if (settings.passwordEnabled && !settings.password.trim()) {
+    uploadError.value = $t('uploadView.passwordEmpty')
   }
+  return !uploadError.value
+}
+
+async function createEmptyUpload() {
+  if (isUploading.value || !checkSettings()) return
 
   isUploading.value = true
-  uploadError.value = null
 
   try {
     const upload = await createUpload(buildUploadParams())
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
-    setPendingFiles(upload.id, [], null, passphrase)
+    const password = settings.passwordEnabled ? settings.password : null
+    setPendingFiles(upload.id, [], passphrase, password)
     setToken(upload.id, upload.uploadToken)
     router.push({ path: '/', query: { id: upload.id } })
   } catch (err) {
@@ -280,32 +283,13 @@ async function createEmptyUpload() {
 }
 
 async function doUpload() {
-  if (!hasFiles.value || isUploading.value) return
-  if (commentsRequired.value) {
-    uploadError.value = $t('uploadView.commentRequired')
-    return
-  }
-  if (settings.e2eeEnabled && !settings.e2eePassphrase.trim()) {
-    uploadError.value = $t('uploadView.e2eePassphraseEmpty')
-    return
-  }
-  if (settings.passwordEnabled && (!settings.login.trim() || !settings.password.trim())) {
-    uploadError.value = $t('uploadView.passwordCredentialsIncomplete')
-    return
-  }
+  if (!hasFiles.value || isUploading.value || !checkSettings()) return
 
   isUploading.value = true
-  uploadError.value = null
 
   try {
     const params = buildUploadParams()
     const upload = await createUpload(params)
-
-    // Prepare basic auth if password was set (both fields required — validated above)
-    const hasCredentials = settings.passwordEnabled && settings.login && settings.password
-    const basicAuth = hasCredentials ? encodeBasicAuth(settings.login, settings.password) : null
-    const rawLogin = hasCredentials ? settings.login : null
-    const rawPassword = hasCredentials ? settings.password : null
 
     // Stash files for DownloadView to pick up, encrypt if E2EE is enabled, and upload
     const pendingFiles = files.value.map(f => ({
@@ -314,7 +298,8 @@ async function doUpload() {
     }))
 
     const passphrase = settings.e2eeEnabled ? settings.e2eePassphrase : null
-    setPendingFiles(upload.id, pendingFiles, basicAuth, passphrase, rawLogin, rawPassword)
+    const password = settings.passwordEnabled ? settings.password : null
+    setPendingFiles(upload.id, pendingFiles, passphrase, password)
 
     // Navigate to download view — passphrase is carried via pendingUploadStore
     setToken(upload.id, upload.uploadToken)

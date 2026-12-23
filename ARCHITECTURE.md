@@ -219,6 +219,7 @@ When processing a request, limits are resolved via the custom `Context`:
 | POST | `/upload` | `CreateUpload` | Token | Create upload with options |
 | GET | `/upload/{uploadID}` | `GetUpload` | Token | Get upload metadata |
 | DELETE | `/upload/{uploadID}` | `RemoveUpload` | Token | Delete upload |
+| POST | `/upload/{uploadID}/unlock` | `UnlockUpload` | Upload password or upload token | Set the cookie that lets a browser read a password-protected upload (`stdChain`) |
 | POST | `/file/{uploadID}` | `AddFile` | Token | Add file to upload |
 | POST | `/file/{uploadID}/{fileID}/{filename}` | `AddFile` | Token | Add file with known ID (stream mode) |
 | DELETE | `/file/{uploadID}/{fileID}/{filename}` | `RemoveFile` | Token | Remove file |
@@ -286,6 +287,12 @@ When processing a request, limits are resolved via the custom `Context`:
 2. Server creates JWT session cookie (`plik-session`) signed with server-generated key
 3. XSRF cookie (`plik-xsrf`) must be echoed in `X-XSRFToken` header for mutating requests
 4. Cookies are `Secure` when `AssumeHTTPS` is enabled (auto from `SslEnabled` or HTTPS `PlikDomain`)
+
+### Unlock Cookie (per password-protected upload)
+1. The web app sends the upload password, or the upload token, to `POST /upload/{uploadID}/unlock`
+2. Server sets the `plik-unlock-{uploadID}` cookie, signed with the same server-generated key as the session cookie
+3. The cookie gives the same access as the password, for 24 hours
+4. CLI and API clients, and servers without web interface or with a separate download domain, use HTTP Basic authentication instead
 
 ### Upload Token (per-upload)
 1. Every upload gets a random `UploadToken` on creation (returned in the `POST /upload` response)

@@ -329,7 +329,8 @@ All upload tools support these optional parameters:
 - stream: Don't store the file on the server, stream directly to downloader (blocking)
 - extend_ttl: Extend upload expiration date by TTL when accessed
 - comments: Arbitrary markdown comment to attach to the upload
-- login / password: HTTP basic auth protection for the upload
+- password: Protect the upload with a password
+- login: Login to use with the password (default: plik)
 - token: Authentication token to link the upload to a specific user
 
 Note: Some features may or may not be enabled on the server. Use the server_info tool to discover the server configuration.
@@ -354,7 +355,7 @@ Feature flags can be "enabled", "disabled", or "forced" and map to upload parame
   - feature_one_shot → one_shot
   - feature_removable → removable
   - feature_stream → stream
-  - feature_password → login / password
+  - feature_password → password
   - feature_comments → comments
   - feature_set_ttl → ttl
   - feature_extend_ttl → extend_ttl

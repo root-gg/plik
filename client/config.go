@@ -36,8 +36,8 @@ type CliConfig struct {
 	Comments  string // Default upload comments (Markdown)
 
 	// --- Authentication ---
-	Login    string // HTTP basic auth login
-	Password string // HTTP basic auth password
+	Login    string // Login to use with the password (default: plik)
+	Password string // Protect uploads with a password
 
 	// --- Archive ---
 	Archive        bool           // Archive files before upload
@@ -146,8 +146,8 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 
 	// --- Authentication ---
 	fmt.Fprintf(w, "# --- Authentication ---\n")
-	configLine(w, fmt.Sprintf("Login = %q", c.Login), "HTTP basic auth login")
-	configLine(w, fmt.Sprintf("Password = %q", c.Password), "HTTP basic auth password")
+	configLine(w, fmt.Sprintf("Login = %q", c.Login), "Login to use with the password (default: plik)")
+	configLine(w, fmt.Sprintf("Password = %q", c.Password), "Protect uploads with a password")
 	fmt.Fprintln(w)
 
 	// --- Archive (scalars only) ---
@@ -898,17 +898,9 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 
 	// Enable password protection ?
 	if opts["-p"].(bool) {
-		fmt.Printf("Login [plik]: ")
-		var err error
-		_, err = fmt.Scanln(&config.Login)
-		if err != nil && err.Error() != "unexpected newline" {
-			return fmt.Errorf("Unable to get login : %s", err)
-		}
-		if config.Login == "" {
-			config.Login = "plik"
-		}
+		config.Login = "plik"
 		fmt.Printf("Password: ")
-		_, err = fmt.Scanln(&config.Password)
+		_, err := fmt.Scanln(&config.Password)
 		if err != nil {
 			return fmt.Errorf("Unable to get password : %s", err)
 		}

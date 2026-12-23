@@ -238,6 +238,10 @@ All views use the same reusable error components for consistent look and feel:
 | `ErrorState` | Full-page error when content can't be loaded (e.g. upload not found) | Centered glass-card with danger icon, message, and retry button — replaces content area |
 | `ErrorBanner` | Inline error for API failures while content remains visible | Horizontal glass-card with danger icon, message, and dismiss ✕ button — sits atop content |
 
+### Password-protected downloads
+
+When the server marks a 401 with `X-Plik-Password: required`, `getUnlockedUpload()` in `DownloadView` shows `UnlockForm`, then gets the upload again with the HttpOnly cookie. The uploader gets the same cookie with the upload token, so previews and download links don't ask for the password. The server redirects a direct link to the page with `download=<path>`: `downloadTarget()` only accepts a file of the same upload, and the download starts once the upload is unlocked.
+
 ### Separated error states in DownloadView
 
 DownloadView uses **two separate error refs** to avoid upload errors from hiding the upload content:
@@ -270,7 +274,6 @@ All upload logic is DRY across three entry points:
 
 Key design decisions:
 - **`isUploading`** (non-reactive) guards pool re-entry. Separate from `isAddingFiles` (reactive, UI display).
-- **`activeBasicAuth`** stored at component level so retries preserve password-protected upload credentials.
 - **Re-check loop**: after each batch completes, the pool re-scans for `toUpload` files. This lets retries queue into the existing pool without bypassing `MAX_CONCURRENT`.
 - **`cancelAllUploads`** calls `fetchUpload()` after a 200ms delay so the server has time to update metadata.
 
@@ -304,7 +307,7 @@ The URL prefix changes based on whether the upload uses streaming:
 
 1. `buildUploadParams()` pre-populates files (with `reference` fields) so the server assigns IDs upfront
 2. `createUpload(params)` → server returns upload with `id`, `uploadToken`, and pre-created file entries (with IDs)
-3. `setPendingFiles(id, files, basicAuth, passphrase, login, password)` stashes files in the in-memory `pendingUploadStore` — file IDs are matched via `reference` (not array index)
+3. `setPendingFiles(id, files, passphrase, password)` stashes files in the in-memory `pendingUploadStore` — file IDs are matched via `reference` (not array index)
 4. `setToken(id, token)`, then `router.push({ path: '/', query: { id } })` — **navigates immediately**
 5. DownloadView mounts, calls `consumePendingFiles(id)` to retrieve the stashed files
 6. Auto-starts `uploadPendingFiles()` — uploads files concurrently (max 5 at a time) with a worker pool
@@ -318,10 +321,10 @@ The URL prefix changes based on whether the upload uses streaming:
 ### Pending Upload Store (`pendingUploadStore.js`)
 
 In-memory store (same pattern as `tokenStore.js`) to pass files from UploadView → DownloadView across navigation:
-- `setPendingFiles(uploadId, files, basicAuth, passphrase, login, password)` — stash after `createUpload()` (includes E2EE passphrase and raw basic auth credentials if enabled)
+- `setPendingFiles(uploadId, files, passphrase, password)` — stash after `createUpload()` (includes E2EE passphrase and upload password if enabled)
 - `consumePendingFiles(uploadId)` — retrieve and clear (one-shot)
 
-> **Credential display**: When basic auth is enabled, the raw `login`/`password` values are carried through the pending store and displayed in DownloadSidebar's share card. These are **transient** — the server strips credentials from API responses (`upload.Sanitize()`), so they only exist in the uploader's browser tab right after upload. Refreshing the page loses them (by design).
+> **Password display**: When the upload has a password, it is carried through the pending store and displayed in DownloadSidebar's share card. It is **transient**: the server strips it from API responses (`upload.Sanitize()`), so it only exists in the uploader's browser tab right after upload. Refreshing the page loses it (by design).
 
 ### Staged upload flow (DownloadView)
 
@@ -540,7 +543,8 @@ App.vue
 │   │   ├── ErrorBanner    — inline dismissible error banner
 │   │   └── CodeEditor     — text paste mode with syntax highlighting
 │   └── DownloadView.vue   — file list, admin actions
-│       ├── DownloadSidebar — upload info (E2EE badge), share (credentials + passphrase + toggle), admin URL, actions
+│       ├── UnlockForm      — password form of a protected upload, shown instead of the page until it is unlocked
+│       ├── DownloadSidebar — upload info (E2EE badge), share (password + passphrase + toggle), admin URL, actions
 │       ├── FileRow         — file link (preview), caret (details), download count (upload admins only), download/QR/copy/view/remove
 │       ├── ErrorState      — full-page error state (not found, network error)
 │       ├── ErrorBanner     — inline dismissible error banner
@@ -943,7 +947,7 @@ Tests live in `webapp/e2e/` and cover core flows:
 | `download.spec.js` | Download page, text viewer, paste upload |
 | `navigation.spec.js` | Routing, auth redirects, OAuth |
 | `e2ee.spec.js` | End-to-end encryption flows |
-| `password.spec.js` | Password protection |
+| `unlock.spec.js` | Password-protected uploads: unlock form, uploader's cookie |
 | `home.spec.js` | User info, config, stats panels |
 | `qrcode.spec.js` | QR code modal |
 | `retry.spec.js` | Upload failure/retry, cancel |
@@ -1076,7 +1080,7 @@ Provides streaming encryption/decryption using the `age-encryption` npm package:
 1. User toggles E2EE in `UploadSidebar` → passphrase auto-generated (or customized)
 2. **Validation**: Both `doUpload()` and `createEmptyUpload()` reject the upload with an error if E2EE is enabled but the passphrase is empty (prevents unencrypted files from being marked as encrypted). `UploadSidebar` also shows a red warning ring and "Passphrase cannot be empty" message on the input field.
 3. `params.e2ee = 'age'` sent to server → server stores the E2EE scheme on the upload model
-4. Passphrase passed via `setPendingFiles(id, files, basicAuth, passphrase)` to the pending store, also for an empty upload
+4. Passphrase passed via `setPendingFiles(id, files, passphrase)` to the pending store, also for an empty upload
 5. Navigation to DownloadView — passphrase is **not** in the URL
 6. `DownloadView.uploadFileEntry()` encrypts each file via `encryptFile()` just before sending it. Every file goes through it, including the ones added to an existing upload
 

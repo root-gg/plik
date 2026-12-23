@@ -2,13 +2,14 @@
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
+import { getUpload, unlockUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
 import { encryptFile, decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
 import { config } from '../config.js'
 import { consumePendingFiles } from '../pendingUploadStore.js'
 import { renderMarkdown, initMermaidInElement } from '../markdown.js'
+import UnlockForm from '../components/UnlockForm.vue'
 import DownloadSidebar from '../components/DownloadSidebar.vue'
 import MarkdownTabs from '../components/MarkdownTabs.vue'
 import FileRow from '../components/FileRow.vue'
@@ -48,15 +49,11 @@ watch(commentsRef, async (el) => {
 const pendingFiles = ref([])
 const isAddingFiles = ref(false)
 
-// BasicAuth for password-protected uploads (passed from UploadView via pending store)
-let pendingBasicAuth = null
-
 // Track whether uploads were cancelled
 let uploadsCancelled = false
 
-// Basic auth credentials (transient — only available right after upload via pending store)
-const basicAuthLogin = ref(null)
-const basicAuthPassword = ref(null)
+// Password (transient — only available right after upload via pending store)
+const password = ref(null)
 
 // E2EE passphrase (extracted from URL fragment or pending store, or prompted)
 const e2eePassphrase = ref(null)
@@ -275,11 +272,52 @@ const streamTimeoutLabel = computed(() => {
   return $t('common.timeSecond', { n: s }, s)
 })
 
+const locked = ref(false)
+let onUnlocked
+
+// Get the upload, and ask for its password when it needs one
+async function getUnlockedUpload() {
+  try {
+    return await getUpload(props.id, uploadToken.value)
+  } catch (err) {
+    if (!err.passwordRequired) throw err
+    locked.value = true
+    await new Promise(resolve => { onUnlocked = resolve })
+    locked.value = false
+    return getUpload(props.id, uploadToken.value)
+  }
+}
+
+// The direct link that led here for its password.
+// The hash is user-editable: only accept a download of this upload on this app.
+function downloadTarget() {
+  const target = route.query.download
+  if (typeof target !== 'string' || !/^\/[^/\\]/.test(target)) return
+  const url = new URL(target, location.origin)
+  const prefix = location.pathname.replace(/\/?$/, '/')
+  if (url.origin !== location.origin || !url.pathname.startsWith(prefix)) return
+  const [kind, uploadId] = url.pathname.slice(prefix.length).split('/')
+  if (uploadId === props.id && ['file', 'archive', 'stream'].includes(kind)) {
+    return url.pathname + url.search
+  }
+}
+
 async function fetchUpload() {
   loading.value = true
   error.value = null
   try {
-    upload.value = await getUpload(props.id, uploadToken.value)
+    const found = await getUnlockedUpload()
+    // An <img> or a download link can't send the upload token, but the browser adds the cookie
+    if (found.protectedByPassword && uploadToken.value) {
+      await unlockUpload(props.id, { uploadToken: uploadToken.value }).catch(() => {})
+    }
+    upload.value = found
+
+    const target = downloadTarget()
+    if (target) {
+      await router.replace({ query: { id: props.id } })
+      location.assign(target)
+    }
   } catch (err) {
     error.value = err.status
       ? `${err.message} (HTTP ${err.status})`
@@ -428,9 +466,6 @@ async function cancelAllUploads() {
 
 const MAX_CONCURRENT = 5
 
-// BasicAuth stored at component level so retries preserve credentials
-let activeBasicAuth = null
-
 // Whether the upload pool is currently running (re-entry guard)
 let isUploading = false
 
@@ -457,7 +492,6 @@ async function uploadFileEntry(fileEntry) {
       { id: props.id, stream: isStream, uploadToken: uploadToken.value },
       { id: fileEntry.id, fileName: fileEntry.fileName, file },
       (progress) => { fileEntry.progress = progress },
-      activeBasicAuth,
       isStream ? () => setServerFileStatus(fileEntry.id, 'uploading') : undefined,
     )
 
@@ -509,9 +543,6 @@ async function uploadPendingFiles() {
   isUploading = true
   isAddingFiles.value = true
   uploadsCancelled = false
-
-  activeBasicAuth = pendingBasicAuth || activeBasicAuth
-  pendingBasicAuth = null
 
   // Re-check loop: after each batch, pick up files that were retried mid-batch
   while (!uploadsCancelled) {
@@ -663,15 +694,13 @@ onMounted(async () => {
   // Consume pending files from UploadView (if any)
   const pending = consumePendingFiles(props.id)
   if (pending) {
-    pendingBasicAuth = pending.basicAuth
     pendingFiles.value = pending.files
     // Carry passphrase from pending store
     if (pending.passphrase && !e2eePassphrase.value) {
       e2eePassphrase.value = pending.passphrase
     }
-    // Carry basic auth credentials for display in share card
-    if (pending.login) basicAuthLogin.value = pending.login
-    if (pending.password) basicAuthPassword.value = pending.password
+    // Shown in the share card
+    password.value = pending.password
     // Auto-start uploading
     uploadPendingFiles()
   }
@@ -703,6 +732,8 @@ onMounted(async () => {
 
 // Auto-show view panel if the upload contains exactly one file and it's a text file
 watch(activeFiles, (files) => {
+  // The direct link that led here already gets the file
+  if (downloadTarget()) return
   // Only auto-view when the entire upload has exactly one file
   const totalUploadFiles = upload.value?.files?.filter(f => f.status !== 'removed' && f.status !== 'deleted')
   if (totalUploadFiles?.length !== 1) return
@@ -718,15 +749,15 @@ watch(activeFiles, (files) => {
 </script>
 
 <template>
-  <div class="flex justify-center flex-1 min-h-0 overflow-x-hidden">
+  <UnlockForm v-if="locked" :id="id" @unlocked="onUnlocked" />
+  <div v-else class="flex justify-center flex-1 min-h-0 overflow-x-hidden">
     <div class="flex flex-col md:flex-row flex-1 max-w-screen-2xl px-4 sm:px-6 min-h-0 overflow-hidden">
       <!-- Sidebar -->
       <DownloadSidebar
         v-if="upload"
         :upload="{ ...upload, admin: isAdmin }"
         v-model:passphrase="e2eePassphrase"
-        :login="basicAuthLogin"
-        :password="basicAuthPassword"
+        :password="password"
         @edit-passphrase="openPassphraseModal"
         @delete-upload="deleteUpload"
         @add-files="triggerAddFiles"

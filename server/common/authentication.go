@@ -17,6 +17,9 @@ const SessionCookieName = "plik-session"
 // XSRFCookieName Cookie key
 const XSRFCookieName = "plik-xsrf"
 
+// unlockTimeout is how long the cookie of an unlocked upload is valid
+const unlockTimeout = 24 * time.Hour
+
 // GenerateAuthenticationSignatureKey create a new random key
 func GenerateAuthenticationSignatureKey() (s *Setting) {
 	key := GenerateRandomID(64)
@@ -82,16 +85,18 @@ func (sa *SessionAuthenticator) GenAuthCookies(user *User) (sessionCookie *http.
 	return sessionCookie, xsrfCookie, nil
 }
 
+// getSignatureKey return the key to verify a jwt, after checking its signing algorithm
+func (sa *SessionAuthenticator) getSignatureKey(t *jwt.Token) (any, error) {
+	if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+		return nil, fmt.Errorf("unexpected signing method : %v", t.Header["alg"])
+	}
+
+	return []byte(sa.SignatureKey), nil
+}
+
 // ParseSessionCookie parse and validate the session cookie
 func (sa *SessionAuthenticator) ParseSessionCookie(value string) (uid string, xsrf string, err error) {
-	session, err := jwt.Parse(value, func(t *jwt.Token) (any, error) {
-		// Verify signing algorithm
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method : %v", t.Header["alg"])
-		}
-
-		return []byte(sa.SignatureKey), nil
-	})
+	session, err := jwt.Parse(value, sa.getSignatureKey)
 	if err != nil {
 		return "", "", err
 	}
@@ -139,6 +144,44 @@ func (sa *SessionAuthenticator) ParseSessionCookie(value string) (uid string, xs
 	}
 
 	return uid, xsrf, nil
+}
+
+// unlockCookieName return the name of the cookie of an unlocked upload, e.g. plik-unlock-<upload ID>
+func unlockCookieName(upload *Upload) string {
+	return "plik-unlock-" + upload.ID
+}
+
+// GenUnlockCookie generate the cookie that gives a browser the same access to an upload as its password
+func (sa *SessionAuthenticator) GenUnlockCookie(upload *Upload) (cookie *http.Cookie, err error) {
+	claims := jwt.MapClaims{
+		"upload": upload.ID,
+		"exp":    time.Now().Add(unlockTimeout).Unix(),
+	}
+	value, err := jwt.NewWithClaims(jwt.SigningMethodHS512, claims).SignedString([]byte(sa.SignatureKey))
+	if err != nil {
+		return nil, fmt.Errorf("unable to sign unlock cookie : %s", err)
+	}
+
+	return &http.Cookie{
+		Name:     unlockCookieName(upload),
+		Value:    value,
+		Path:     sa.Path,
+		MaxAge:   int(unlockTimeout.Seconds()),
+		Secure:   sa.SecureCookies,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}, nil
+}
+
+// CheckUnlockCookie return true if the request has a valid unlock cookie for this upload
+func (sa *SessionAuthenticator) CheckUnlockCookie(req *http.Request, upload *Upload) bool {
+	cookie, err := req.Cookie(unlockCookieName(upload))
+	if err != nil {
+		return false
+	}
+
+	token, err := jwt.Parse(cookie.Value, sa.getSignatureKey)
+	return err == nil && token.Claims.(jwt.MapClaims)["upload"] == upload.ID
 }
 
 // Logout delete session cookies
