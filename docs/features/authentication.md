@@ -94,6 +94,12 @@ OIDCValidDomains = ["company.com"]      # Optional: restrict by email domain
 OIDCRequireVerifiedEmail = true         # Optional: reject unverified emails (default: false)
 ```
 
+## Reused Names
+
+A Google address or a GitHub username can be given to someone else later. Plik saves the permanent ID of the account at each login, and refuses another account with the same name.
+
+If the refusal is a mistake, for example when a Google account was deleted and created again, delete the user in Plik. This also deletes their uploads and tokens. The next login creates a new user.
+
 ## Session Settings
 
 ```toml

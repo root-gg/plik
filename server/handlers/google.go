@@ -233,6 +233,7 @@ func GoogleCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 		if ctx.IsWhitelisted() {
 			// Create new user
 			user = common.NewUser(common.ProviderGoogle, userInfo.Email)
+			user.ProviderUserID = userInfo.Id
 			user.Login = userInfo.Email
 			user.Name = userInfo.Name
 			user.Email = userInfo.Email
@@ -249,8 +250,17 @@ func GoogleCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 			return
 		}
 	} else {
+		if !user.AcceptsProviderUserID(userInfo.Id) {
+			ctx.Forbidden("this Google address used to belong to someone else, please contact your administrator")
+			return
+		}
+
 		// Update existing user fields if changed
 		updated := false
+		if user.ProviderUserID != userInfo.Id {
+			user.ProviderUserID = userInfo.Id
+			updated = true
+		}
 		if userInfo.Name != "" && user.Name != userInfo.Name {
 			user.Name = userInfo.Name
 			updated = true
