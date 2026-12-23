@@ -544,17 +544,7 @@ func (config *Configuration) GetDownloadURL() *url.URL {
 
 // GetFileURL returns the full download URL for a file.
 func (config *Configuration) GetFileURL(upload *Upload, file *File) string {
-	return config.GetDownloadURL().String() + upload.GetFilePath(file)
-}
-
-// GetArchiveURL returns the full download URL for an upload archive.
-func (config *Configuration) GetArchiveURL(uploadID, archiveName string) string {
-	u := config.GetDownloadURL()
-	rawSuffix := fmt.Sprintf("/archive/%s/%s", uploadID, url.PathEscape(archiveName))
-	decodedSuffix := fmt.Sprintf("/archive/%s/%s", uploadID, archiveName)
-	u.RawPath = u.Path + rawSuffix
-	u.Path = u.Path + decodedSuffix
-	return u.String()
+	return config.GetDownloadURL().String() + upload.GetFileURLPath(file)
 }
 
 // GetTlsVersion is a helper to get the TLS version

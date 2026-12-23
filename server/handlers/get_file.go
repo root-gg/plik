@@ -33,7 +33,7 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	// For E2EE uploads, redirect the webapp to the download page
 	// so decryption can happen client-side
 	if upload.E2EE != "" && common.IsPlikWebapp(req) {
-		http.Redirect(resp, req, ctx.GetConfig().Path+upload.GetPath(), http.StatusTemporaryRedirect)
+		http.Redirect(resp, req, ctx.GetConfig().Path+upload.GetURLPath(), http.StatusTemporaryRedirect)
 		return
 	}
 

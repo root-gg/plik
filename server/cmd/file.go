@@ -155,8 +155,16 @@ func showFile(cmd *cobra.Command, args []string) {
 	}
 
 	utils.Dump(file)
-	upload := getUpload(file.UploadID)
-	fmt.Printf("Upload URL : %s%s\n", config.GetServerURL(), upload.GetPath())
+
+	upload, err := metadataBackend.GetUpload(file.UploadID)
+	if err != nil {
+		fmt.Printf("Unable to get upload : %s\n", err)
+		os.Exit(1)
+	}
+	if upload == nil {
+		return // The links of a deleted upload don't work anymore
+	}
+	fmt.Printf("Upload URL : %s%s\n", config.GetServerURL(), upload.GetURLPath())
 	fmt.Printf("File URL   : %s\n", config.GetFileURL(upload, file))
 }
 

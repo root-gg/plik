@@ -789,24 +789,3 @@ func TestGetFileURL_SpecialCharsInName(t *testing.T) {
 	got := config.GetFileURL(&Upload{ID: "upload1"}, &File{ID: "file1", Name: "my file (1).txt"})
 	require.Equal(t, "https://plik.root.gg/file/upload1/file1/my%20file%20%281%29.txt", got)
 }
-
-// ── GetArchiveURL ──────────────────────────────────────────────────────────
-
-func TestGetArchiveURL_NoDownloadDomain(t *testing.T) {
-	config := NewConfiguration()
-	config.PlikDomain = "https://plik.root.gg"
-	err := config.Initialize()
-	require.NoError(t, err)
-	got := config.GetArchiveURL("upload1", "archive.zip")
-	require.Equal(t, "https://plik.root.gg/archive/upload1/archive.zip", got)
-}
-
-func TestGetArchiveURL_WithDownloadDomainAndPath(t *testing.T) {
-	config := NewConfiguration()
-	config.DownloadDomain = "https://dl.plik.root.gg"
-	config.Path = "/sub"
-	err := config.Initialize()
-	require.NoError(t, err)
-	got := config.GetArchiveURL("upload1", "archive.zip")
-	require.Equal(t, "https://dl.plik.root.gg/sub/archive/upload1/archive.zip", got)
-}

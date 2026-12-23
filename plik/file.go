@@ -231,7 +231,7 @@ func (file *File) GetURL() (URL *url.URL, err error) {
 		domain = file.upload.client.URL
 	}
 
-	return url.Parse(domain + uploadMetadata.GetFilePath(fileMetadata))
+	return url.Parse(domain + uploadMetadata.GetFileURLPath(fileMetadata))
 }
 
 // WrapReader a convenient function to alter the content of the file on the file ( encrypt / display progress / ... )

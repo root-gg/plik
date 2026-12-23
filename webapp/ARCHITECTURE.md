@@ -811,7 +811,7 @@ The `isTextFile()` utility in `utils.js` determines if a file can be viewed in t
 1. **Size**: Max 5 MB (`MAX_VIEWABLE_SIZE`)
 2. **MIME type**: `text/*` prefix only — the server detects MIME types via Go's `http.DetectContentType`, which returns `text/plain` for all text-like content (JS, JSON, Go, Python, etc.) and `application/octet-stream` for binary
 
-`FileRow.vue` uses this to conditionally show a "View" button on uploaded files in download mode. The View button is also hidden for one-shot (`isOneShot` prop) and streaming (`isStream` prop) uploads.
+`FileRow.vue` uses this to conditionally show a "View" button on uploaded files in download mode. The View button is also hidden for one-shot (`upload.oneShot`) and streaming (`upload.stream`) uploads.
 
 ### Charset-Aware Text Decoding
 
@@ -900,7 +900,7 @@ When an upload contains multiple viewable files (text, image, video, or audio), 
 
 The viewer state is synced bidirectionally with URL query parameters for sharing:
 
-- **`file=<fileId>`**: When a file viewer opens, `syncViewerToUrl()` adds `file=<fileId>` to the URL via `router.replace()`. When the viewer closes, the param is removed. On page load, if `file=` is in the URL, the corresponding file is auto-opened in the viewer.
+- **`file=<fileId>`**: When a file viewer opens, `syncViewerToUrl()` adds `file=<fileId>` to the URL via `router.replace()`, except for the only file of an upload, which opens by itself (unless the link has a time). When the viewer closes, the param is removed. On page load, if `file=` is in the URL, the corresponding file is auto-opened in the viewer.
 - **`t=<seconds>`**: On page load, if `t=` is present for a video/audio file, the media element seeks to that time once `loadedmetadata` fires and attempts autoplay. The `t=` param is preserved in the URL while viewing media but is **not** live-updated during playback.
 - **"Copy link at current time"** button appears in the viewer header for video/audio files — copies the full URL including `file=` and `t=` at the current playback position.
 - Uses `router.replace()` (not `push`) to avoid cluttering browser history. No `path` is specified in `router.replace()` calls so the app works under sub-paths.
@@ -966,7 +966,7 @@ Tests live in `webapp/e2e/` and cover core flows:
 
 > **Gotcha**: In the subpath project, `page.goto('./')` must be used instead of `page.goto('/')`. Playwright resolves `/` as an absolute path from the origin (`http://localhost:8586/`), ignoring the subpath in `baseURL`. The `'./'` form stays relative to the base.
 
-**Fixtures** (`e2e/fixtures.js`): `authenticatedPage` provides a pre-logged-in admin session; `withConfig(overrides)` intercepts `/config` API to test feature flags; `withVersion(overrides)` intercepts `/version` API for badge testing; `uploadTestFile()` creates a quick upload through the UI. Note: the `authenticatedPage` fixture uses `fetch('/auth/local/login')` with an absolute path — it works for the root-path project but not for `chromium-subpath`. The subpath spec has its own `loginAs()` helper that derives the API base from `window.location.pathname`, mirroring how `api.js` works in production.
+**Fixtures** (`e2e/fixtures.js`): `authenticatedPage` provides a pre-logged-in admin session; `withConfig(overrides)` intercepts `/config` API to test feature flags; `withVersion(overrides)` intercepts `/version` API for badge testing; `uploadTestFile()` creates a quick upload through the UI. Note: the `authenticatedPage` fixture uses `fetch('/auth/local/login')` with an absolute path — it works for the root-path project but not for `chromium-subpath`. The subpath spec has its own `loginAs()` helper that derives the API base from `window.location.pathname`.
 
 ---
 

@@ -344,7 +344,7 @@ func (upload *Upload) GetURL() (u *url.URL, err error) {
 		return nil, fmt.Errorf("upload has not been created yet")
 	}
 
-	return url.Parse(upload.client.URL + uploadMetadata.GetPath())
+	return url.Parse(upload.client.URL + uploadMetadata.GetURLPath())
 }
 
 // UploadWithURL is a JSON-serializable representation of an upload with pre-computed URLs.
