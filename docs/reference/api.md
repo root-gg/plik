@@ -113,8 +113,8 @@ An archive download counts as one download of each of its files. These are not c
 For the web app only: API clients should keep sending HTTP Basic credentials.
 
 - **When:** a request with `X-ClientApp: web_client` got a `401` with `X-Plik-Password: required`
-- **Request:** the same `X-ClientApp` header, from the same origin, with either a JSON body containing `password`, or an `X-UploadToken` header
-- **Response:** `204` and the `plik-unlock-{uploadID}` cookie, which gives the same access as the password for 24 hours or until the upload expires; `401` if the password or token is wrong; `403` if the upload has no password or the server has a separate download domain
+- **Request:** either a JSON body containing `password`, or an `X-UploadToken` header
+- **Response:** the `plik-unlock-{uploadID}` cookie, which gives the same access as the password for 24 hours, or `401` if the password or token is wrong
 
 ### GET /config — Selected Response Fields
 

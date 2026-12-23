@@ -67,11 +67,7 @@ async function apiCall(url, method = 'GET', data = null, headers = {}) {
         } catch {
             // Body unreadable, use default message
         }
-        const error = { status: resp.status, message }
-        if (resp.status === 401 && resp.headers?.get?.('X-Plik-Password') === 'required') {
-            error.passwordRequired = true
-        }
-        throw error
+        throw { status: resp.status, message, passwordRequired: resp.headers.get('X-Plik-Password') === 'required' }
     }
 
     // Try to parse as JSON first, fall back to text

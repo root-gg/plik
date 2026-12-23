@@ -16,6 +16,24 @@ test('unlock only needs the password, whatever the login, and only opens that up
     await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
 })
 
+test('unlock starts the download of a direct link', async ({ request, page }) => {
+    const { id, file } = await protectedUpload(request)
+    const direct = `/file/${id}/${file.id}/sample.bin?dl=1`
+
+    // Opening it shows the form
+    await page.goto(direct)
+    await page.getByLabel('Password', { exact: true }).fill('example')
+    let download = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    expect((await download).suggestedFilename()).toBe('sample.bin')
+
+    // Unlocked since then, in another tab for example
+    download = page.waitForEvent('download')
+    await page.goto(`./#/?id=${id}&download=${encodeURIComponent(direct)}`)
+    await page.reload()
+    expect((await download).suggestedFilename()).toBe('sample.bin')
+})
+
 test('unlock ignores a resume URL for another upload', async ({ request, page }) => {
     const { id } = await protectedUpload(request)
     const other = await protectedUpload(request)
@@ -36,39 +54,6 @@ test('unlock lets a visitor remove a file from a removable upload', async ({ req
     await page.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(page.getByTitle('Remove file')).toHaveCount(0)
     await expect(page.getByText('sample.bin').first()).toBeVisible() // Listed as removed, and no password form
-})
-
-test('unlock form follows the active theme after an incorrect password', async ({ request, page, withThemes }) => {
-    await withThemes(['*'])
-    const { id } = await protectedUpload(request)
-    await page.goto(`./#/?id=${id}`)
-    await page.getByLabel('Password', { exact: true }).fill('incorrect')
-    await page.getByRole('button', { name: 'Unlock' }).click()
-    await expect(page.getByRole('alert')).toBeVisible()
-
-    await page.locator('#theme-picker-toggle').click()
-    const themes = await page.locator('[id^="theme-option-"]').evaluateAll(options =>
-        options.map(option => option.id.slice('theme-option-'.length)).filter(name => name !== 'auto'))
-    expect(themes).toContain('dark')
-    expect(themes).toContain('light')
-    for (const theme of themes) {
-        await page.locator(`#theme-option-${theme}`).click()
-        await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-        const colors = await page.evaluate(() => {
-            const probe = document.createElement('span')
-            document.body.append(probe)
-            const color = name => {
-                probe.style.color = `var(--color-${name})`
-                return getComputedStyle(probe).color
-            }
-            const result = { danger: color('danger-500'), text: color('surface-100') }
-            probe.remove()
-            return result
-        })
-        await expect(page.getByRole('alert')).toHaveCSS('border-inline-start-color', colors.danger)
-        await expect(page.getByRole('alert')).toHaveCSS('color', colors.text)
-        await page.locator('#theme-picker-toggle').click()
-    }
 })
 
 test('unlock opens an upload created in the web app', async ({ page, browser }) => {

@@ -37,11 +37,11 @@ func (ctx *Context) CreateUpload(params *common.Upload) (upload *common.Upload, 
 		return nil, err
 	}
 
-	// Handle Basic Auth parameters
+	// Set password
 	if params.ProtectedByPassword && params.Password == "" {
 		return nil, fmt.Errorf("upload password is empty")
 	}
-	err = ctx.setBasicAuth(upload, params.Login, params.Password)
+	err = ctx.setPassword(upload, params.Login, params.Password)
 	if err != nil {
 		return nil, err
 	}
@@ -245,7 +245,7 @@ func (ctx *Context) setTTL(upload *common.Upload, params *common.Upload) (err er
 	return nil
 }
 
-func (ctx *Context) setBasicAuth(upload *common.Upload, login string, password string) (err error) {
+func (ctx *Context) setPassword(upload *common.Upload, login string, password string) (err error) {
 	config := ctx.GetConfig()
 	if config.FeaturePassword == common.FeatureDisabled && password != "" {
 		return fmt.Errorf("upload password protection is disabled")

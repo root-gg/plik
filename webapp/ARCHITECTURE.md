@@ -240,7 +240,7 @@ All views use the same reusable error components for consistent look and feel:
 
 ### Password-protected downloads
 
-When the server marks a 401 with `X-Plik-Password: required`, `DownloadView` pauses the metadata request for `UnlockForm`. After a successful unlock it retries using the HttpOnly cookie. The uploader gets the same cookie with the upload token, so previews and download links don't ask for the password. Direct links resume only within the configured app path and the same upload. Other 401 responses keep their usual handling.
+When the server marks a 401 with `X-Plik-Password: required`, `getUnlockedUpload()` in `DownloadView` shows `UnlockForm`, then gets the upload again with the HttpOnly cookie. The uploader gets the same cookie with the upload token, so previews and download links don't ask for the password. The server redirects a direct link to the page with `download=<path>`: `downloadTarget()` only accepts a file of the same upload, and the download starts once the upload is unlocked.
 
 ### Separated error states in DownloadView
 

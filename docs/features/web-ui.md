@@ -19,7 +19,7 @@ See [Download Counters](../reference/api#download-counters) for what counts as a
 
 ## Password Protection
 
-With the "Password" option, visitors type the password once to see the upload and download its files. Their browser can then open it for 24 hours, or until the upload expires.
+With the "Password" option, visitors type the password once to see the upload and download its files. Their browser can then open it for 24 hours.
 
 The uploader doesn't have to type it in the browser used for the upload.
 

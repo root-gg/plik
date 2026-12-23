@@ -18,7 +18,7 @@ async function submit() {
   try {
     await unlockUpload(props.id, { password: password.value })
     password.value = ''
-    emit('unlocked', props.id)
+    emit('unlocked')
   } catch (e) {
     error.value = t(e.status === 401 ? 'loginView.invalidCredentials' : 'downloadView.failedToLoadUpload')
     input.value?.select()

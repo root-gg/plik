@@ -65,9 +65,11 @@ When `AssumeHTTPS` is enabled, session cookies have the `Secure` flag and can **
 
 When `FeaturePassword` is enabled, uploads can be protected with a password. The CLI and API use HTTP Basic authentication, with any login.
 
-When the web app and files share a host, an upload can be unlocked with its password on the download page. Direct download links resume once the upload is unlocked.
+In a browser, the download page asks for the password:
 
-The browser receives an HttpOnly cookie (`plik-unlock-<upload ID>`) that gives the same access as the password. The uploader's browser gets it too, without typing the password. It expires after 24 hours or when the upload expires, whichever comes first. Use HTTPS and set `AssumeHTTPS` behind a TLS-terminating proxy so the cookie is marked Secure. Servers without the web interface or with a separate download domain continue to use HTTP Basic authentication.
+- A direct link to a file opens that page first, then the download starts.
+- The browser gets a cookie (`plik-unlock-<upload ID>`) that gives the same access as the password for 24 hours. The uploader's browser gets it too, without typing the password.
+- Without the web interface, or with a separate [`DownloadDomain`](#download-domain), the browser shows its own login pop-up instead.
 
 Passwords are hashed using **bcrypt(sha256(credentials))** before storage; the plaintext is never persisted. The SHA-256 pre-hash ensures credentials of any length are securely handled within bcrypt's input constraints.
 

@@ -4,12 +4,42 @@ import (
 	"crypto/subtle"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/gorilla/mux"
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
 )
+
+// askPassword refuses a request without the right password, and asks for it:
+//   - the web app gets X-Plik-Password, and shows its password form
+//   - a browser opening a direct link is redirected to that form
+//   - other clients get HTTP Basic authentication
+func askPassword(ctx *context.Context, resp http.ResponseWriter, req *http.Request, message string) {
+	config := ctx.GetConfig()
+
+	// The cookie of the form isn't sent to a separate download domain
+	hasForm := !config.NoWebInterface && config.DownloadDomain == ""
+
+	// curl and wget don't ask for HTML
+	if hasForm && req.Method == http.MethodGet && strings.Contains(req.Header.Get("Accept"), "text/html") {
+		query := url.Values{"id": {ctx.GetUpload().ID}, "download": {req.RequestURI}}
+		http.Redirect(resp, req, config.Path+"/#/?"+query.Encode(), http.StatusSeeOther)
+		return
+	}
+
+	if hasForm && common.IsPlikWebapp(req) {
+		resp.Header().Set("X-Plik-Password", "required")
+	} else {
+		resp.Header().Set("WWW-Authenticate", "Basic realm=\"plik\"")
+	}
+
+	// Shouldn't redirect here to let the browser ask for credentials and retry
+	ctx.SetRedirectOnFailure(false)
+	ctx.Unauthorized("please provide valid credentials to access this upload : %s", message)
+}
 
 // Upload retrieve the requested upload metadata from the metadataBackend and save it to the request context.
 func Upload(ctx *context.Context, next http.Handler) http.Handler {
@@ -81,34 +111,21 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 			}
 		}
 
-		forbidden := func(message string) {
-			if browserChallenge(ctx, resp, req, upload) {
-				return
-			}
-			resp.Header().Set("WWW-Authenticate", "Basic realm=\"plik\"")
-
-			message = fmt.Sprintf("please provide valid credentials to access this upload : %s", message)
-
-			// Shouldn't redirect here to let the browser ask for credentials and retry
-			ctx.SetRedirectOnFailure(false)
-			ctx.Fail(message, nil, http.StatusUnauthorized)
-		}
-
 		if upload.ProtectedByPassword {
 			// Or a CDN could serve the files without the password
 			resp.Header().Set("Cache-Control", "private")
 		}
 
-		// Handle basic auth if upload is password protected
-		if upload.ProtectedByPassword && !upload.IsAdmin && !isUnlocked(ctx, req, upload) {
+		// Check the unlock cookie or the password if upload is password protected
+		if upload.ProtectedByPassword && !upload.IsAdmin && !ctx.GetAuthenticator().CheckUnlockCookie(req, upload) {
 			// The password is enough: any login is accepted, as recipients rarely know it
 			_, password, ok := req.BasicAuth()
 			if !ok {
-				forbidden("missing or invalid Authorization header")
+				askPassword(ctx, resp, req, "missing or invalid Authorization header")
 				return
 			}
 			if !common.CheckUploadPassword(upload, password) {
-				forbidden("invalid credentials")
+				askPassword(ctx, resp, req, "invalid credentials")
 				return
 			}
 		}

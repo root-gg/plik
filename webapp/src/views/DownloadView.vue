@@ -273,13 +273,23 @@ const streamTimeoutLabel = computed(() => {
 })
 
 const locked = ref(false)
-let resume
-function finishUnlock() {
-  locked.value = false
-  resume()
+let onUnlocked
+
+// Get the upload, and ask for its password when it needs one
+async function getUnlockedUpload() {
+  try {
+    return await getUpload(props.id, uploadToken.value)
+  } catch (err) {
+    if (!err.passwordRequired) throw err
+    locked.value = true
+    await new Promise(resolve => { onUnlocked = resolve })
+    locked.value = false
+    return getUpload(props.id, uploadToken.value)
+  }
 }
 
-// The hash is user-editable. Only resume a download for this upload on this app.
+// The direct link that led here for its password.
+// The hash is user-editable: only accept a download of this upload on this app.
 function downloadTarget() {
   const target = route.query.download
   if (typeof target !== 'string' || !/^\/[^/\\]/.test(target)) return
@@ -296,25 +306,17 @@ async function fetchUpload() {
   loading.value = true
   error.value = null
   try {
-    try {
-      const found = await getUpload(props.id, uploadToken.value)
-      // An <img> or a download link can't send the upload token, but the browser adds the cookie.
-      // Refused with a separate download domain: the browser then asks for the password.
-      if (found.protectedByPassword && uploadToken.value) {
-        await unlockUpload(props.id, { uploadToken: uploadToken.value }).catch(() => {})
-      }
-      upload.value = found
-    } catch (err) {
-      if (!err.passwordRequired) throw err
-      // Keep the caller's deep-link and decryption handling pending until unlock.
-      locked.value = true
-      await new Promise(resolve => { resume = resolve })
-      upload.value = await getUpload(props.id, uploadToken.value)
-      const target = downloadTarget()
-      if (target) {
-        await router.replace({ query: { id: props.id } })
-        location.assign(target)
-      }
+    const found = await getUnlockedUpload()
+    // An <img> or a download link can't send the upload token, but the browser adds the cookie
+    if (found.protectedByPassword && uploadToken.value) {
+      await unlockUpload(props.id, { uploadToken: uploadToken.value }).catch(() => {})
+    }
+    upload.value = found
+
+    const target = downloadTarget()
+    if (target) {
+      await router.replace({ query: { id: props.id } })
+      location.assign(target)
     }
   } catch (err) {
     error.value = err.status
@@ -720,7 +722,7 @@ onMounted(async () => {
 
 // Auto-show view panel if the upload contains exactly one file and it's a text file
 watch(activeFiles, (files) => {
-  // A direct link will already fetch the file after the password prompt.
+  // The direct link that led here already gets the file
   if (downloadTarget()) return
   // Only auto-view when the entire upload has exactly one file
   const totalUploadFiles = upload.value?.files?.filter(f => f.status !== 'removed' && f.status !== 'deleted')
@@ -737,7 +739,7 @@ watch(activeFiles, (files) => {
 </script>
 
 <template>
-  <UnlockForm v-if="locked" :id="id" @unlocked="finishUnlock" />
+  <UnlockForm v-if="locked" :id="id" @unlocked="onUnlocked" />
   <div v-else class="flex justify-center flex-1 min-h-0 overflow-x-hidden">
     <div class="flex flex-col md:flex-row flex-1 max-w-screen-2xl px-4 sm:px-6 min-h-0 overflow-hidden">
       <!-- Sidebar -->

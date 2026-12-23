@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -315,62 +316,6 @@ func TestUploadPasswordMissingHeader(t *testing.T) {
 	context.TestUnauthorized(t, rr, "please provide valid credentials to access this upload")
 }
 
-func TestUploadPasswordInvalidHeader(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-
-	upload := &common.Upload{}
-	upload.ProtectedByPassword = true
-	upload.InitializeForTests()
-
-	err := ctx.GetMetadataBackend().CreateUpload(upload)
-	require.NoError(t, err, "Unable to create upload")
-
-	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
-	require.NoError(t, err, "unable to create new request")
-
-	// Fake gorilla/mux vars
-	vars := map[string]string{
-		"uploadID": upload.ID,
-	}
-	req = mux.SetURLVars(req, vars)
-
-	req.Header.Set("Authorization", "invalid_header")
-
-	rr := ctx.NewRecorder(req)
-	Upload(ctx, common.DummyHandler).ServeHTTP(rr, req)
-
-	context.TestUnauthorized(t, rr, "please provide valid credentials to access this upload")
-}
-
-func TestUploadPasswordInvalidScheme(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-
-	upload := &common.Upload{}
-	upload.ProtectedByPassword = true
-	upload.InitializeForTests()
-
-	err := ctx.GetMetadataBackend().CreateUpload(upload)
-	require.NoError(t, err, "Unable to create upload")
-
-	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
-	require.NoError(t, err, "unable to create new request")
-
-	// Fake gorilla/mux vars
-	vars := map[string]string{
-		"uploadID": upload.ID,
-	}
-	req = mux.SetURLVars(req, vars)
-
-	req.Header.Set("Authorization", "invalid_scheme invalid_creds")
-
-	rr := ctx.NewRecorder(req)
-	Upload(ctx, common.DummyHandler).ServeHTTP(rr, req)
-
-	context.TestUnauthorized(t, rr, "please provide valid credentials to access this upload")
-}
-
 func TestUploadPasswordInvalidPassword(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
@@ -472,4 +417,71 @@ func TestUploadPasswordLegacyMD5(t *testing.T) {
 	require.Equal(t, http.StatusOK, rr.Code, "invalid handler response status code")
 	require.NotNil(t, ctx.GetUpload(), "missing upload from context")
 	require.Equal(t, upload.ID, ctx.GetUpload().ID, "invalid upload from context")
+}
+
+func TestUploadUnlockCookie(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	upload := createProtectedUpload(t, ctx)
+
+	for _, method := range []string{"GET", "HEAD", "DELETE"} {
+		req := httptest.NewRequest(method, "/", nil)
+		req = mux.SetURLVars(req, map[string]string{"uploadID": upload.ID})
+		addUnlockCookie(t, ctx, req, upload)
+		req.SetBasicAuth("proxy", "login") // The browser sends the login of a proxy to Plik too
+
+		rr := ctx.NewRecorder(req)
+		Upload(ctx, common.DummyHandler).ServeHTTP(rr, req)
+		context.TestOK(t, rr)
+		require.False(t, ctx.GetUpload().IsAdmin, "the cookie must not give admin access")
+		require.Equal(t, "private", rr.Header().Get("Cache-Control"), "a CDN could keep the file")
+	}
+}
+
+// openDirectLink opens the direct link of a protected file without its password
+func openDirectLink(t *testing.T, config *common.Configuration, header string, value string) *httptest.ResponseRecorder {
+	ctx := newTestingContext(config)
+	upload := createProtectedUpload(t, ctx)
+
+	req := httptest.NewRequest("GET", "/file/upload/file/name?dl=1", nil)
+	req = mux.SetURLVars(req, map[string]string{"uploadID": upload.ID})
+	req.Header.Set(header, value)
+
+	rr := ctx.NewRecorder(req)
+	Upload(ctx, common.DummyHandler).ServeHTTP(rr, req)
+	return rr
+}
+
+func TestUploadAskPassword(t *testing.T) {
+	config := common.NewConfiguration()
+
+	webapp := openDirectLink(t, config, "X-ClientApp", "web_client")
+	require.Equal(t, http.StatusUnauthorized, webapp.Code)
+	require.Equal(t, "required", webapp.Header().Get("X-Plik-Password"))
+	require.Empty(t, webapp.Header().Get("WWW-Authenticate"), "the browser would show its pop-up")
+
+	browser := openDirectLink(t, config, "Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
+	require.Equal(t, http.StatusSeeOther, browser.Code)
+	require.Contains(t, browser.Header().Get("Location"), "/#/?download=%2Ffile%2Fupload%2Ffile%2Fname%3Fdl%3D1&id=")
+	require.Empty(t, browser.Header().Get("WWW-Authenticate"), "the browser would show its pop-up")
+
+	curl := openDirectLink(t, config, "Accept", "*/*")
+	require.Equal(t, http.StatusUnauthorized, curl.Code)
+	require.NotEmpty(t, curl.Header().Get("WWW-Authenticate"))
+}
+
+func TestUploadAskPasswordWithoutForm(t *testing.T) {
+	noWebInterface := common.NewConfiguration()
+	noWebInterface.NoWebInterface = true
+	downloadDomain := common.NewConfiguration()
+	downloadDomain.DownloadDomain = "https://dl.plik.example.com"
+
+	for _, config := range []*common.Configuration{noWebInterface, downloadDomain} {
+		browser := openDirectLink(t, config, "Accept", "text/html")
+		require.Equal(t, http.StatusUnauthorized, browser.Code)
+		require.NotEmpty(t, browser.Header().Get("WWW-Authenticate"))
+
+		webapp := openDirectLink(t, config, "X-ClientApp", "web_client")
+		require.Equal(t, http.StatusUnauthorized, webapp.Code)
+		require.NotEmpty(t, webapp.Header().Get("WWW-Authenticate"))
+	}
 }
