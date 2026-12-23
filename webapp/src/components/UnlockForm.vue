@@ -31,28 +31,31 @@ async function submit() {
 </script>
 
 <template>
-  <div class="flex flex-1 items-start justify-center overflow-y-auto px-5 py-12 sm:py-20">
-    <form class="w-full max-w-sm space-y-4" @submit.prevent="submit">
-      <h1 class="text-xl font-semibold text-surface-100">{{ t('downloadView.protectedUpload') }}</h1>
-      <label v-if="customLogin" class="block">
-        {{ t('downloadSidebar.login') }}
-        <input v-model="login" class="input-field w-full mt-1.5" autocomplete="username" autocapitalize="off" required />
-      </label>
-      <label class="block">
-        {{ t('downloadSidebar.password') }}
-        <input ref="input" v-model="password" class="input-field w-full mt-1.5" type="password"
-               autocomplete="current-password" required autofocus :aria-invalid="!!error" aria-describedby="unlock-error" />
-      </label>
-      <p v-if="error" id="unlock-error" role="alert" class="rounded-lg border-s-4 border-danger-500 bg-danger-500/10 px-3 py-2 text-sm text-surface-100">
-        {{ error }}
-      </p>
-      <button type="submit" class="btn-primary w-full py-2.5" :disabled="busy">
-        {{ busy ? t('common.loading') : t('downloadView.unlock') }}
-      </button>
-      <label class="flex items-center gap-2 text-sm cursor-pointer">
-        <input v-model="customLogin" type="checkbox" class="accent-accent-500" />
-        {{ t('downloadView.customLogin') }}
-      </label>
-    </form>
+  <div class="w-full min-h-[calc(100vh-3.5rem)] flex items-center justify-center p-4">
+    <div class="w-full max-w-sm">
+      <h1 class="text-surface-400 text-sm text-center mb-4">{{ t('downloadView.protectedUpload') }}</h1>
+
+      <form class="glass-card p-6 space-y-4" @submit.prevent="submit">
+        <p v-if="error" id="unlock-error" role="alert" class="rounded-lg border-s-4 border-danger-500 bg-danger-500/10 px-3 py-2 text-sm text-surface-100">
+          {{ error }}
+        </p>
+        <label v-if="customLogin" class="block">
+          <span class="text-xs text-surface-400 block mb-1.5">{{ t('downloadSidebar.login') }}</span>
+          <input v-model="login" class="input-field w-full" autocomplete="username" autocapitalize="off" required />
+        </label>
+        <label class="block">
+          <span class="text-xs text-surface-400 block mb-1.5">{{ t('downloadSidebar.password') }}</span>
+          <input ref="input" v-model="password" class="input-field w-full" type="password"
+                 autocomplete="current-password" required autofocus :aria-invalid="!!error" aria-describedby="unlock-error" />
+        </label>
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input v-model="customLogin" type="checkbox" class="accent-accent-500" />
+          {{ t('downloadView.customLogin') }}
+        </label>
+        <button type="submit" class="btn-primary w-full py-2.5" :disabled="busy">
+          {{ busy ? t('common.loading') : t('downloadView.unlock') }}
+        </button>
+      </form>
+    </div>
   </div>
 </template>
