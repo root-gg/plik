@@ -15,11 +15,11 @@ const maxAPIBodySize = 1 << 20
 // oversized payloads on API endpoints that expect small JSON bodies.
 //
 // It skips requests that don't carry a body (GET, HEAD, DELETE, OPTIONS)
-// and file upload paths which have their own stream-based size limiting.
+// and file uploads (PUT and some paths) which have their own stream-based size limiting.
 func LimitBody(ctx *context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		// Only limit methods that carry a request body
-		if req.Method != http.MethodPost && req.Method != http.MethodPatch && req.Method != http.MethodPut {
+		// Only limit methods that carry a JSON body
+		if req.Method != http.MethodPost && req.Method != http.MethodPatch {
 			next.ServeHTTP(resp, req)
 			return
 		}
