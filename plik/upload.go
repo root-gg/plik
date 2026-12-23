@@ -328,7 +328,7 @@ func (upload *Upload) Upload() (err error) {
 					}
 				}
 			}
-			return fmt.Errorf("failed to upload at least one file. Check each file status for more details")
+			return fmt.Errorf("failed to upload at least one file : %w", err)
 		}
 	}
 

@@ -88,6 +88,7 @@ Features can be set to one of four states:
 | `FeatureApiTokens` | `enabled` | API token creation, usage via `X-PlikToken` header, and CLI auth flow. When `disabled` + `FeatureAuthentication=forced`, `FeatureClients` is also auto-disabled (enable/disable only) |
 | `FeatureGithub` | `enabled` | Show source code link in UI |
 | `FeatureText` | `enabled` | Text upload dialog |
+| `FeatureE2EE` | `enabled` | [End-to-end encryption](../features/encryption#feature-flag) (`forced` = files that aren't encrypted are refused) |
 | `FeatureLocalLogin` | `enabled` | Local login form (enable/disable only) |
 | `FeatureDeleteAccount` | `enabled` | Allow users to delete their own account (enable/disable only) |
 
