@@ -63,6 +63,8 @@ Runs on every push to `master` (only in the `root-gg` org). Builds multi-arch Do
 
 Triggered by a `docker build` comment on a PR. Builds a Docker image tagged `rootgg/plik:pr-{number}` and pushes it to Docker Hub. Reports back with a comment.
 
+The code can come from a fork, so `docker-build-reusable.yaml` uses two jobs: `build` runs the code without any secret, `push` has the Docker Hub login and only copies the image.
+
 ### `docker-build-preview.yaml` — PR Preview Build
 
 Triggered by the `preview` label on a PR, then on every push. Builds the same image, which is deployed at `https://pr-{number}.plik.bodji.net`. Only for branches of this repository: use the `docker build` comment for forks.

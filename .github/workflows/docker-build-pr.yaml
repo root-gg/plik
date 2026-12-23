@@ -4,6 +4,9 @@ on:
   issue_comment:
     types: [created]
 
+permissions:
+  pull-requests: write # reaction and comments
+
 jobs:
   check-permissions:
     name: Check Permissions
@@ -11,7 +14,7 @@ jobs:
     if: github.event.issue.pull_request && github.event.comment.body == 'docker build'
     runs-on: ubuntu-latest
     outputs:
-      head_ref: ${{ steps.pr.outputs.head_ref }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
       head_repo: ${{ steps.pr.outputs.head_repo }}
     steps:
       - name: Check permissions
@@ -50,16 +53,18 @@ jobs:
               repo: context.repo.repo,
               pull_number: context.issue.number,
             });
-            core.setOutput('head_ref', pr.head.ref);
+            core.setOutput('head_sha', pr.head.sha);
             core.setOutput('head_repo', pr.head.repo.full_name);
 
   build:
     name: Build
     needs: check-permissions
+    permissions:
+      contents: read
     uses: ./.github/workflows/docker-build-reusable.yaml
     with:
       pr_number: ${{ github.event.issue.number }}
-      head_ref: ${{ needs.check-permissions.outputs.head_ref }}
+      head_sha: ${{ needs.check-permissions.outputs.head_sha }}
       head_repo: ${{ needs.check-permissions.outputs.head_repo }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
