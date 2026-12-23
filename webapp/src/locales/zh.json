@@ -71,8 +71,7 @@
         "passphraseEmpty": "密码短语不能为空",
         "copyPassphrase": "复制密码短语",
         "password": "密码",
-        "passwordHelp": "使用 HTTP 基本认证凭据保护上传",
-        "loginPlaceholder": "用户名",
+        "passwordHelp": "使用密码保护上传",
         "passwordPlaceholder": "密码",
         "copyPassword": "复制密码",
         "shortLink": "短链接",
@@ -111,8 +110,6 @@
         "deleteUpload": "删除上传",
         "shareFailed": "分享失败",
         "shareTitle": "Plik 上传",
-        "credentials": "凭据",
-        "login": "用户名",
         "password": "密码"
     },
     "dailyStats": {
@@ -162,7 +159,7 @@
         "creatingUpload": "正在创建上传...",
         "commentRequired": "备注为必填项",
         "e2eePassphraseEmpty": "E2EE 已启用但密码短语为空",
-        "passwordCredentialsIncomplete": "密码保护已启用 — 登录名和密码均为必填项",
+        "passwordEmpty": "密码保护已启用但密码为空",
         "failedToCreateUpload": "创建上传失败",
         "textUpload": "文本上传",
         "filename": "文件名",
@@ -173,6 +170,8 @@
         "createEmptyUploadTooltip": "允许在创建后向上传中添加文件"
     },
     "downloadView": {
+        "protectedUpload": "受密码保护的上传",
+        "unlock": "解锁",
         "loadingUpload": "正在加载上传...",
         "comment": "备注",
         "e2eeIndicator": "使用 {link} 端到端加密",

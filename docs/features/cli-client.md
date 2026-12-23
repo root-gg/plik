@@ -49,8 +49,8 @@ Upload Options:
   -t, --ttl TTL             Time before expiration (e.g. 30m, 24h, 7d)
   --extend-ttl              Extend expiration on each download
   --short-link              Get a short link, easier to copy but also easier to guess
-  -p                        Prompt for upload login and password
-  --password PASSWD         Protect upload with login:password (default login: "plik")
+  -p                        Prompt for a password to protect the upload
+  --password PASSWD         Protect upload with a password (or login:password)
   --comments COMMENT        Set upload comments (Markdown)
   -n, --name NAME           Set filename when piping from STDIN
 
@@ -134,15 +134,23 @@ File names must be different within an upload. To send files that share a name, 
 No CLI needed — upload with a single curl command:
 
 ```bash
-curl --form 'file=@/path/to/file' http://127.0.0.1:8080
+curl --upload-file /path/to/file http://127.0.0.1:8080/
 ```
 
 With authentication token:
 ```bash
-curl --form 'file=@/path/to/file' \
+curl --upload-file /path/to/file \
      --header 'X-PlikToken: xxxx-xxx-xxxx-xxxxx-xxxxxxxx' \
-     http://127.0.0.1:8080
+     http://127.0.0.1:8080/
 ```
+
+End the address with a `/`: curl adds the file name to it. To choose another name, or to send the output of a command, give the name:
+
+```bash
+mysqldump mydb | curl --upload-file - http://127.0.0.1:8080/mydb.sql
+```
+
+A form works too: `curl --form 'file=@/path/to/file' http://127.0.0.1:8080`
 
 ::: tip
 The `DownloadDomain` configuration option must be set for quick upload to work properly.
@@ -238,8 +246,8 @@ ShortLink = false               # Get a short link, easier to copy but also easi
 Comments = ""                   # Default upload comments (Markdown)
 
 # --- Authentication ---
-Login = ""                      # HTTP basic auth login
-Password = ""                   # HTTP basic auth password
+Login = ""                      # Login to use with the password (default: plik)
+Password = ""                   # Protect uploads with a password
 
 # --- Archive ---
 Archive = false                 # Archive files before upload
@@ -456,4 +464,4 @@ chmod +x plik.sh
 wget https://github.com/root-gg/plik/releases/download/__VERSION__/plik-__VERSION__.sh
 ```
 
-Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, basic auth, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age/PGP encryption.
+Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age/PGP encryption.

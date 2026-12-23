@@ -39,7 +39,6 @@ function togglePassword() {
     emit('update:settings', {
       ...props.settings,
       passwordEnabled: true,
-      login: 'user',
       password: generatePassword(),
     })
   } else {
@@ -260,12 +259,7 @@ const hasAnySettings = computed(() =>
             <span class="setting-tooltip">{{ $t('uploadSidebar.passwordHelp') }}</span>
           </span>
         </label>
-        <div v-if="settings.passwordEnabled" class="mt-2 space-y-2">
-          <input type="text"
-                 class="input-field"
-                 :placeholder="$t('uploadSidebar.loginPlaceholder')"
-                 :value="settings.login"
-                 @input="updateSetting('login', $event.target.value)" />
+        <div v-if="settings.passwordEnabled" class="mt-2">
           <div class="relative">
             <input type="text"
                    class="input-field pr-9 font-mono text-xs"

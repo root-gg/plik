@@ -23,6 +23,14 @@ With the "Short link" option, the upload gets a short link such as `https://plik
 
 A short link is easier to copy, but also [easier to guess](../guide/security#short-links).
 
+## Password Protection
+
+With the "Password" option, visitors type the password once to see the upload and download its files. Their browser can then open it for 24 hours.
+
+The uploader doesn't have to type it in the browser used for the upload.
+
+See [Upload Password Protection](../guide/security#upload-password-protection) for how it works.
+
 ## Server Statistics
 
 The Stats page of the admin section shows:

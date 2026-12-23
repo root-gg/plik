@@ -71,8 +71,7 @@
         "passphraseEmpty": "La passphrase no puede estar vacía",
         "copyPassphrase": "Copiar passphrase",
         "password": "Contraseña",
-        "passwordHelp": "Proteger la subida con credenciales de autenticación HTTP básica",
-        "loginPlaceholder": "Usuario",
+        "passwordHelp": "Proteger la subida con una contraseña",
         "passwordPlaceholder": "Contraseña",
         "copyPassword": "Copiar contraseña",
         "shortLink": "Enlace corto",
@@ -111,8 +110,6 @@
         "deleteUpload": "Eliminar subida",
         "shareFailed": "Error al compartir",
         "shareTitle": "Carga Plik",
-        "credentials": "Credenciales",
-        "login": "Usuario",
         "password": "Contraseña"
     },
     "dailyStats": {
@@ -162,7 +159,7 @@
         "creatingUpload": "Creando subida...",
         "commentRequired": "Se requiere un comentario",
         "e2eePassphraseEmpty": "El cifrado E2EE está activado pero la passphrase está vacía",
-        "passwordCredentialsIncomplete": "La contraseña está activada — se requieren usuario y contraseña",
+        "passwordEmpty": "La contraseña está activada pero está vacía",
         "failedToCreateUpload": "No se pudo crear la subida",
         "textUpload": "Subida de texto",
         "filename": "Nombre de archivo",
@@ -173,6 +170,8 @@
         "createEmptyUploadTooltip": "Permite añadir archivos después de la creación"
     },
     "downloadView": {
+        "protectedUpload": "Subida protegida con contraseña",
+        "unlock": "Desbloquear",
         "loadingUpload": "Cargando subida...",
         "comment": "Comentario",
         "e2eeIndicator": "Cifrado de extremo a extremo con {link}",

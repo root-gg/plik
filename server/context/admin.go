@@ -39,11 +39,3 @@ func (ctx *Context) SaveOriginalUser() {
 		ctx.originalUser = ctx.user
 	}
 }
-
-// GetAuthenticatorSafe get authenticator from the context (nil-safe, no panic).
-func (ctx *Context) GetAuthenticatorSafe() *common.SessionAuthenticator {
-	ctx.mu.RLock()
-	defer ctx.mu.RUnlock()
-
-	return ctx.authenticator
-}

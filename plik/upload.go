@@ -26,8 +26,8 @@ type UploadParams struct {
 
 	Token string `json:"token,omitempty" jsonschema:"Authentication token to link an upload to a Plik user"`
 
-	Login    string `json:"login,omitempty" jsonschema:"HTTP basic auth username for the upload"`
-	Password string `json:"password,omitempty" jsonschema:"HTTP basic auth password for the upload"`
+	Login    string `json:"login,omitempty" jsonschema:"Login to use with the password (default: plik)"`
+	Password string `json:"password,omitempty" jsonschema:"Protect the upload with a password"`
 }
 
 // Upload store the necessary data to upload files to a Plik server

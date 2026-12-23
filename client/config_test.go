@@ -134,6 +134,24 @@ func TestUnmarshalArgs_Password_DefaultLogin(t *testing.T) {
 	require.Equal(t, "mysecret", config.Password)
 }
 
+func TestUnmarshalArgs_Password_Prompt(t *testing.T) {
+	stdin, input, err := os.Pipe()
+	require.NoError(t, err)
+	_, err = input.WriteString("mysecret\n")
+	require.NoError(t, err)
+	defer func(old *os.File) { os.Stdin = old }(os.Stdin)
+	os.Stdin = stdin
+
+	config := NewUploadConfig()
+	opts := makeOpts()
+	opts["-p"] = true
+
+	err = config.UnmarshalArgs(opts)
+	require.NoError(t, err)
+	require.Equal(t, "plik", config.Login)
+	require.Equal(t, "mysecret", config.Password)
+}
+
 func TestUnmarshalArgs_Password_ColonInPassword(t *testing.T) {
 	config := NewUploadConfig()
 	opts := makeOpts()

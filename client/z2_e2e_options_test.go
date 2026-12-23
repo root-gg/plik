@@ -143,33 +143,16 @@ func TestCLI_Password(t *testing.T) {
 	createTestFile(t, dir, "FILE1", testContent)
 
 	config := newTestConfig()
+	config.Quiet = false
 
 	result := runCLI(t, config, map[string]any{
 		"FILE":       []string{dir + "/FILE1"},
-		"--password": "foo:bar",
+		"--password": "foo bar:baz",
 	})
 
-	meta := getUploadMetadataAuth(t, result.Stdout, "foo", "bar")
+	meta := getUploadMetadataAuth(t, result.Stdout, "foo bar", "baz")
 	require.Equal(t, true, meta["protectedByPassword"], "protectedByPassword should be true")
-}
-
-func TestCLI_PromptedPassword(t *testing.T) {
-	// This test verifies the -p flag path, which prompts for login/password.
-	// We simulate by directly setting config.Login and config.Password
-	// since the actual prompt requires interactive stdin.
-	dir := t.TempDir()
-	createTestFile(t, dir, "FILE1", testContent)
-
-	config := newTestConfig()
-	config.Login = "foo"
-	config.Password = "bar"
-
-	result := runCLI(t, config, map[string]any{
-		"FILE": []string{dir + "/FILE1"},
-	})
-
-	meta := getUploadMetadataAuth(t, result.Stdout, "foo", "bar")
-	require.Equal(t, true, meta["protectedByPassword"], "protectedByPassword should be true")
+	require.Contains(t, result.Stdout, `curl -s -u 'foo bar' "`, "the printed command should ask for the password")
 }
 
 func TestCLI_Comments(t *testing.T) {

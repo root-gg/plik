@@ -47,7 +47,7 @@ AssumeHTTPS = true
 
 This enables:
 - **Strict-Transport-Security (HSTS)**: `max-age=31536000` — instructs browsers to always use HTTPS
-- **Secure Cookies**: session cookies include the `Secure` flag and are only transmitted over HTTPS connections
+- **Secure Cookies**: session cookies and the cookies of [unlocked uploads](#upload-password-protection) include the `Secure` flag and are only transmitted over HTTPS connections
 
 ### Auto-Detection
 
@@ -63,7 +63,13 @@ When `AssumeHTTPS` is enabled, session cookies have the `Secure` flag and can **
 
 ## Upload Password Protection
 
-When `FeaturePassword` is enabled, uploads can be protected with a login/password pair. Credentials are transmitted via HTTP Basic Authentication.
+When `FeaturePassword` is enabled, uploads can be protected with a password. The CLI and API use HTTP Basic authentication, with any login.
+
+In a browser, the download page asks for the password:
+
+- A direct link to a file opens that page first, then the download starts.
+- The browser gets a cookie (`plik-unlock-<upload ID>`) that gives the same access as the password for 24 hours. The uploader's browser gets it too, without typing the password.
+- Without the web interface, or with a separate [`DownloadDomain`](#download-domain), the browser shows its own login pop-up instead.
 
 Passwords are hashed using **bcrypt(sha256(credentials))** before storage; the plaintext is never persisted. The SHA-256 pre-hash ensures credentials of any length are securely handled within bcrypt's input constraints.
 
@@ -133,6 +139,7 @@ Setting `PlikDomain` alone does **not** enforce any domain check on file downloa
 - File/archive download requests are rejected unless the `Host` header matches the download domain (or an alias)
 - Non-file requests (webapp UI, API) on the download domain are **blocked** when `PlikDomain` is also set (see below)
 - The computed `downloadURL` field (returned in `/config` and upload API responses) equals `DownloadDomain + Path`
+- Browsers ask for the password of a [protected upload](#upload-password-protection) in their own pop-up, not in the form of the web app
 
 
 **`DownloadDomainAlias`** — Additional hostnames accepted for file downloads. Useful when:

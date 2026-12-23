@@ -18,9 +18,11 @@ Authentication: session cookie or `X-PlikToken` header.
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/` | Quick upload: create upload + add file |
+| `PUT` | `/{filename}` | Quick upload, the request body is the file: `curl --upload-file beach.jpg https://plik.example.com/` |
 | `POST` | `/upload` | Create upload with options |
 | `GET` | `/upload/{uploadID}` | Get upload metadata |
 | `DELETE` | `/upload/{uploadID}` | Delete upload |
+| `POST` | `/upload/{uploadID}/unlock` | [Unlock a password-protected upload in the web app](#unlock-an-upload-in-the-web-app-post-upload-uploadid-unlock) |
 | `POST` | `/file/{uploadID}` | Add file (multipart) |
 | `POST` | `/file/{uploadID}/{fileID}/{filename}` | Add file with known ID (stream mode) |
 | `DELETE` | `/file/{uploadID}/{fileID}/{filename}` | Remove file |
@@ -98,7 +100,7 @@ File names must be different within an upload: creating an upload with two files
 
 ### Download File
 
-The upload token is not required for public uploads. For password-protected uploads, provide HTTP Basic auth with the upload's login/password.
+The upload token is not required for public uploads. For password-protected uploads, provide HTTP Basic auth with the upload's password. Any login works: `curl -u :password`.
 
 HTTP Range requests (`Range` header) are supported on file downloads, allowing partial content retrieval (206 responses).
 
@@ -116,6 +118,14 @@ An archive download counts as one download of each of its files. These are not c
 - previews on the download page of the web app (`preview` query parameter)
 - [link preview bots](../guide/security#link-preview-bot-protection)
 - `HEAD` and `Range` requests, so resuming a download or playing a video or an audio file in the browser adds nothing
+
+### Unlock an upload in the web app (POST /upload/{uploadID}/unlock)
+
+For the web app only: API clients should keep sending HTTP Basic credentials.
+
+- **When:** a request with `X-ClientApp: web_client` got a `401` with `X-Plik-Password: required`
+- **Request:** either a JSON body containing `password`, or an `X-UploadToken` header
+- **Response:** the `plik-unlock-{uploadID}` cookie, which gives the same access as the password for 24 hours, or `401` if the password or token is wrong
 
 ### GET /config — Selected Response Fields
 

@@ -33,11 +33,7 @@ func GetConfiguration(ctx *context.Context, resp http.ResponseWriter, req *http.
 
 // Logout delete session cookies
 func Logout(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	authenticator := ctx.GetAuthenticatorSafe()
-	if authenticator == nil {
-		return
-	}
-	common.Logout(resp, authenticator)
+	common.Logout(resp, ctx.GetAuthenticator())
 }
 
 // GetQrCode return a QRCode for the requested URL

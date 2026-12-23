@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -43,6 +44,47 @@ func TestSessionAuthenticator(t *testing.T) {
 	time.Sleep(time.Second)
 	uid, xsrf, err = sa.ParseSessionCookie(sessionCookie.Value)
 	require.Error(t, err, "session timeout")
+}
+
+func TestUnlockCookie(t *testing.T) {
+	sa := &SessionAuthenticator{SignatureKey: "key", SecureCookies: true, Path: "/path"}
+	upload := &Upload{ID: "upload"}
+
+	cookie, err := sa.GenUnlockCookie(upload)
+	require.NoError(t, err, "unable to generate cookie")
+	require.Equal(t, "plik-unlock-upload", cookie.Name, "invalid cookie name")
+	require.Equal(t, 24*60*60, cookie.MaxAge, "invalid cookie max age")
+	require.Equal(t, "/path", cookie.Path, "invalid cookie path")
+	require.True(t, cookie.Secure, "cookie is not secure")
+	require.True(t, cookie.HttpOnly, "cookie is not http only")
+	require.Equal(t, http.SameSiteLaxMode, cookie.SameSite, "invalid cookie SameSite")
+
+	req := httptest.NewRequest("GET", "/", nil)
+	require.False(t, sa.CheckUnlockCookie(req, upload), "missing cookie")
+	req.AddCookie(cookie)
+	require.True(t, sa.CheckUnlockCookie(req, upload), "valid cookie")
+
+	otherKey := &SessionAuthenticator{SignatureKey: "other"}
+	require.False(t, otherKey.CheckUnlockCookie(req, upload), "cookie signed with another key")
+
+	// The cookie of an upload renamed to open another one
+	other := &Upload{ID: "other"}
+	req = httptest.NewRequest("GET", "/", nil)
+	req.AddCookie(&http.Cookie{Name: unlockCookieName(other), Value: cookie.Value})
+	require.False(t, sa.CheckUnlockCookie(req, other), "cookie of another upload")
+}
+
+func TestUnlockCookieExpired(t *testing.T) {
+	sa := &SessionAuthenticator{SignatureKey: "key"}
+	upload := &Upload{ID: "upload"}
+
+	claims := jwt.MapClaims{"upload": upload.ID, "exp": time.Now().Add(-time.Second).Unix()}
+	value, err := jwt.NewWithClaims(jwt.SigningMethodHS512, claims).SignedString([]byte(sa.SignatureKey))
+	require.NoError(t, err, "unable to sign cookie")
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.AddCookie(&http.Cookie{Name: unlockCookieName(upload), Value: value})
+	require.False(t, sa.CheckUnlockCookie(req, upload), "expired cookie")
 }
 
 func TestLogout(t *testing.T) {
