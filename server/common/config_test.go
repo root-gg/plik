@@ -62,7 +62,7 @@ func TestIsWhitelisted(t *testing.T) {
 	require.True(t, config.IsWhitelisted(net.ParseIP("1.2.3.4").To4()), "no whitelist should be always ok")
 	require.True(t, config.IsWhitelisted(net.ParseIP("1234::1").To16()), "no whitelist should be always ok")
 
-	config.UploadWhitelist = []string{"1.1.1.1", "127.0.0.0/24", "1234::/64"}
+	config.UploadWhitelist = []string{"1.1.1.1", "127.0.0.0/24", "1234::/64", "2001:db8::1"}
 	err := config.Initialize()
 	require.NoError(t, err, "unable to initialize invalid config")
 
@@ -73,6 +73,8 @@ func TestIsWhitelisted(t *testing.T) {
 	require.True(t, config.IsWhitelisted(net.ParseIP("1.1.1.1").To4()), "no be whitelisted")
 	require.True(t, config.IsWhitelisted(net.ParseIP("127.0.0.42").To4()), "no be whitelisted")
 	require.True(t, config.IsWhitelisted(net.ParseIP("1234::42").To16()), "no be whitelisted")
+	require.True(t, config.IsWhitelisted(net.ParseIP("2001:db8::1").To16()), "should be whitelisted")
+	require.False(t, config.IsWhitelisted(net.ParseIP("2001:db8::2").To16()), "should not be whitelisted")
 }
 
 func TestInitializeConfigAuthentication(t *testing.T) {

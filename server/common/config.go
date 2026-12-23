@@ -235,13 +235,17 @@ func (config *Configuration) Initialize() (err error) {
 	// UploadWhitelist is only parsed once at startup time
 	for _, cidr := range config.UploadWhitelist {
 		if !strings.Contains(cidr, "/") {
-			cidr += "/32"
+			if strings.Contains(cidr, ":") {
+				cidr += "/128"
+			} else {
+				cidr += "/32"
+			}
 		}
-		if _, cidr, err := net.ParseCIDR(cidr); err == nil {
-			config.uploadWhitelist = append(config.uploadWhitelist, cidr)
-		} else {
-			return fmt.Errorf("failed to parse upload whitelist : %s", cidr)
+		_, ipNet, err := net.ParseCIDR(cidr)
+		if err != nil {
+			return fmt.Errorf("failed to parse upload whitelist : %s", err)
 		}
+		config.uploadWhitelist = append(config.uploadWhitelist, ipNet)
 	}
 
 	err = config.initializeFeatureFlags()
