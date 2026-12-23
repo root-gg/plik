@@ -55,6 +55,26 @@ test.describe('Mermaid diagram rendering', () => {
         await expect(svgs).toHaveCount(2, { timeout: 10_000 })
     })
 
+    test('keeps the icons and the maths of a diagram', async ({ page }) => {
+        await uploadTestFile(page, 'icons.md', [
+            '```mermaid', 'architecture-beta', '    service db(database)[Users]', '```', '',
+            '```mermaid', 'graph TD', '    A["$$x^2$$"]', '```',
+        ].join('\n'))
+
+        const svg = page.locator('#file-viewer-panel .mermaid svg')
+        await expect(svg.locator('.architecture-service svg path').first()).toBeVisible({ timeout: 10_000 })
+        await expect(svg.locator('math')).toContainText('x')
+    })
+
+    test('a diagram can\'t show a login form', async ({ page }) => {
+        const label = '<form><input type=\'password\'><button>Log in</button></form>'.replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+        await uploadTestFile(page, 'form.md', `\`\`\`mermaid\ngraph TD\n    A["${label}"]\n\`\`\`\n`)
+
+        const svg = page.locator('#file-viewer-panel .mermaid svg')
+        await expect(svg).toContainText('Log in', { timeout: 10_000 })
+        await expect(svg.locator('form, input, button')).toHaveCount(0)
+    })
+
     test('mermaid in upload comment renders as SVG', async ({ page }) => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')
