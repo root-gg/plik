@@ -554,7 +554,7 @@ App.vue
 │   ├── CopyButton         — clipboard copy for tokens
 │   ├── EditUserModal      — shared edit-user modal (quotas, name, email, password)
 │   ├── UploadControls     — sort/order/badge filters with active-filters slot
-│   └── UploadCard         — shared upload card (files with status badges and download counts, tokens, actions)
+│   └── UploadCard         — shared upload card (first line of the comment, files with status badges and download counts, tokens, actions)
 ├── AdminView.vue          — admin panel (stats/users/uploads)
 │   ├── DailyStats         — total and bar chart of each metric over the last 30 days (plain HTML, no chart library)
 │   ├── ErrorBanner        — inline dismissible error banner
