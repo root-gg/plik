@@ -1,5 +1,5 @@
 # --- Server ---
-URL = "https://plik.root.gg"    # URL of the plik server
+URL = "https://plik.example.com" # URL of the plik server
 Token = ""                      # Authentication token (created via web UI or --login)
 Insecure = false                # Skip TLS certificate validation
 

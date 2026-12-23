@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -187,9 +188,8 @@ func saveToken(cfg *CliConfig, token string) error {
 	return os.WriteFile(path, patched, 0600)
 }
 
-// tokenLineRe matches a TOML Token assignment, regardless of whitespace or
-// inline comments:  Token = "value"  # optional comment
-var tokenLineRe = regexp.MustCompile(`^(\s*)Token\s*=\s*(?:"[^"]*"|'[^']*')(.*)$`)
+// tokenLineRe matches a TOML Token assignment, whatever its case:  token = 'value'  # optional comment
+var tokenLineRe = regexp.MustCompile(`^(\s*)(?i:Token)\s*=\s*(?:"[^"]*"|'[^']*')(.*)$`)
 
 // sectionHeaderRe matches a TOML table header like [Profiles.work] or [ArchiveOptions].
 var sectionHeaderRe = regexp.MustCompile(`^\s*\[`)
@@ -197,123 +197,64 @@ var sectionHeaderRe = regexp.MustCompile(`^\s*\[`)
 // urlLineRe matches a TOML URL assignment like:  URL = "https://..."
 var urlLineRe = regexp.MustCompile(`^\s*URL\s*=`)
 
-// patchToken performs an in-place edit of the raw .plikrc bytes, updating only
-// the Token value. When profileName is empty, it patches the top-level Token.
-// Otherwise it patches Token inside [Profiles.<profileName>].
+// patchToken sets the Token in the raw .plikrc bytes: at the top level, or in
+// the given profile. Everything else is kept as is.
 //
-// If a Token line already exists in the target section, its value is replaced
-// in-place (preserving any trailing inline comment). If no Token line exists,
-// a new one is inserted after the URL line (if present), otherwise right after
-// the section header.
+// An existing Token line keeps its place and its comment. Otherwise a new one
+// goes after the URL line, or at the start of the section.
 func patchToken(data []byte, profileName string, token string) ([]byte, error) {
 	lines := strings.Split(string(data), "\n")
 
-	if profileName == "" {
-		return patchTopLevelToken(lines, token)
+	start := 0
+	if profileName != "" {
+		header := findProfileHeader(lines, profileName)
+		if header == -1 {
+			return nil, fmt.Errorf("profile %q not found in config", profileName)
+		}
+		start = header + 1
 	}
-	return patchProfileToken(lines, profileName, token)
+
+	// The section ends at the next [Table] header or at the end of the file.
+	end := start
+	for end < len(lines) && !sectionHeaderRe.MatchString(lines[end]) {
+		end++
+	}
+
+	section := setToken(lines[start:end], token)
+	return []byte(strings.Join(slices.Concat(lines[:start], section, lines[end:]), "\n")), nil
 }
 
-// patchTopLevelToken patches Token in the top-level section (before the first
-// TOML table header).
-func patchTopLevelToken(lines []string, token string) ([]byte, error) {
-	// Find the boundary: first line that starts a [Table] section.
-	firstSection := len(lines)
-	for i, line := range lines {
-		if sectionHeaderRe.MatchString(line) {
-			firstSection = i
-			break
-		}
-	}
+// findProfileHeader returns the index of the profile's header line, or -1.
+// The name can be quoted: [Profiles.work], [Profiles."my.corp"] or [Profiles.'my.corp'].
+func findProfileHeader(lines []string, profileName string) int {
+	name := regexp.QuoteMeta(profileName)
+	headerRe := regexp.MustCompile(`^\s*\[\s*Profiles\s*\.\s*(?:` + name + `|"` + name + `"|'` + name + `')\s*\]\s*(#.*)?$`)
+	return slices.IndexFunc(lines, headerRe.MatchString)
+}
 
-	// Look for an existing Token line in the top-level section.
-	for i := 0; i < firstSection; i++ {
-		if tokenLineRe.MatchString(lines[i]) {
-			lines[i] = replaceTokenValue(lines[i], token)
-			return []byte(strings.Join(lines, "\n")), nil
-		}
-	}
-
-	// No Token line found — insert one. Place it after URL if present,
-	// otherwise at the start of the file.
+// setToken returns the lines of a section with a single, up to date Token line.
+//
+// Older versions added a second line next to a lowercase token: it is removed.
+func setToken(lines []string, token string) []string {
+	var result []string
+	found := false
 	insertAt := 0
-	for i := 0; i < firstSection; i++ {
-		if urlLineRe.MatchString(lines[i]) {
-			insertAt = i + 1
-			break
+	for _, line := range lines {
+		if m := tokenLineRe.FindStringSubmatch(line); m != nil {
+			if found {
+				continue
+			}
+			found = true
+			line = fmt.Sprintf("%sToken = %q%s", m[1], token, m[2])
+		}
+		result = append(result, line)
+		if insertAt == 0 && urlLineRe.MatchString(line) {
+			insertAt = len(result)
 		}
 	}
-
-	newLine := fmt.Sprintf("Token = %q", token)
-	lines = insertLine(lines, insertAt, newLine)
-	return []byte(strings.Join(lines, "\n")), nil
-}
-
-// patchProfileToken patches Token inside [Profiles.<name>].
-func patchProfileToken(lines []string, profileName string, token string) ([]byte, error) {
-	header := fmt.Sprintf("[Profiles.%s]", profileName)
-
-	// Find the profile section header.
-	headerIdx := -1
-	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if trimmed == header {
-			headerIdx = i
-			break
-		}
+	if !found {
+		result = slices.Insert(result, insertAt, fmt.Sprintf("Token = %q", token))
 	}
-	if headerIdx == -1 {
-		return nil, fmt.Errorf("profile %q not found in config", profileName)
-	}
-
-	// Find the end of this profile section (next [Table] header or EOF).
-	sectionEnd := len(lines)
-	for i := headerIdx + 1; i < len(lines); i++ {
-		if sectionHeaderRe.MatchString(lines[i]) {
-			sectionEnd = i
-			break
-		}
-	}
-
-	// Look for an existing Token line within this section.
-	for i := headerIdx + 1; i < sectionEnd; i++ {
-		if tokenLineRe.MatchString(lines[i]) {
-			lines[i] = replaceTokenValue(lines[i], token)
-			return []byte(strings.Join(lines, "\n")), nil
-		}
-	}
-
-	// No Token line — insert one after URL if present, otherwise right
-	// after the section header.
-	insertAt := headerIdx + 1
-	for i := headerIdx + 1; i < sectionEnd; i++ {
-		if urlLineRe.MatchString(lines[i]) {
-			insertAt = i + 1
-			break
-		}
-	}
-
-	newLine := fmt.Sprintf("Token = %q", token)
-	lines = insertLine(lines, insertAt, newLine)
-	return []byte(strings.Join(lines, "\n")), nil
-}
-
-// replaceTokenValue replaces the value in a Token = "..." line, preserving
-// leading whitespace and any trailing content (inline comments, etc.).
-func replaceTokenValue(line string, token string) string {
-	m := tokenLineRe.FindStringSubmatch(line)
-	if m == nil {
-		return line // shouldn't happen — caller verified match
-	}
-	return fmt.Sprintf("%sToken = %q%s", m[1], token, m[2])
-}
-
-// insertLine inserts a new line at the given index in a slice of lines.
-func insertLine(lines []string, at int, newLine string) []string {
-	result := make([]string, 0, len(lines)+1)
-	result = append(result, lines[:at]...)
-	result = append(result, newLine)
-	result = append(result, lines[at:]...)
 	return result
 }
 

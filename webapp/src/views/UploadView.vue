@@ -467,11 +467,13 @@ async function doUpload() {
                       @click.stop="createEmptyUpload">
                 {{ $t('uploadView.createEmptyUpload') }}
               </button>
-              <span class="text-surface-600 text-xs">·</span>
-              <button v-if="isFeatureEnabled('text')" class="text-xs text-surface-400 hover:text-accent-400 transition-colors"
-                      @click.stop="textMode = true; userEditedFilename = false">
-                {{ $t('uploadView.pasteText') }}
-              </button>
+              <template v-if="isFeatureEnabled('text')">
+                <span class="text-surface-600 text-xs">·</span>
+                <button class="text-xs text-surface-400 hover:text-accent-400 transition-colors"
+                        @click.stop="textMode = true; userEditedFilename = false">
+                  {{ $t('uploadView.pasteText') }}
+                </button>
+              </template>
             </div>
           </div>
         </div>

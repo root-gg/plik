@@ -224,7 +224,7 @@ Key settings:
 <!-- BEGIN:PLIKRC -->
 ```toml
 # --- Server ---
-URL = "https://plik.root.gg"    # URL of the plik server
+URL = "https://plik.example.com" # URL of the plik server
 Token = ""                      # Authentication token (created via web UI or --login)
 Insecure = false                # Skip TLS certificate validation
 
@@ -335,7 +335,7 @@ Add `[Profiles.<name>]` sections to your `.plikrc`. Each profile inherits all to
 
 ```toml
 # ~/.plikrc — shared defaults
-URL = "https://plik.root.gg"
+URL = "https://plik.example.com"
 Token = "your-default-token"
 AutoUpdate = true
 DefaultProfile = "local"        # Optional (can also be set via PLIK_PROFILE env var)

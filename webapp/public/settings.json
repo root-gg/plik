@@ -30,7 +30,7 @@
   "customCSS": "",
   // Path to a custom JavaScript file (e.g. "/js/custom.js")
   "customJS": "",
-  // Custom footer HTML (e.g. "Powered by <a href='https://plik.root.gg'>Plik</a>")
+  // Custom footer HTML (e.g. "Powered by <a href='https://github.com/root-gg/plik'>Plik</a>")
   // Overrides the deprecated AbuseContact from plikd.cfg when set.
   "footer": ""
 }

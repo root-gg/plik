@@ -228,7 +228,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 
 		for _, name := range names {
 			profile := plikrc.Profiles[name]
-			fmt.Fprintf(w, "[Profiles.%s]\n", name)
+			fmt.Fprintf(w, "[%s]\n", toml.Key{"Profiles", name})
 			writeProfileSection(w, &profile, name, plikrc.metadata)
 			fmt.Fprintln(w)
 		}
@@ -266,7 +266,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 // consistent with the serialization code (DRY).
 func WritePlikrcTemplate(w io.Writer) error {
 	config := NewUploadConfig()
-	config.URL = "https://plik.root.gg"
+	config.URL = "https://plik.example.com"
 	config.AutoUpdate = true
 
 	plikrc := &PlikrcFile{CliConfig: *config}
@@ -341,7 +341,7 @@ func writeProfileSection(w io.Writer, profile *CliConfig, profileName string, md
 		// Handle map fields as TOML sub-tables
 		if field.Type.Kind() == reflect.Map {
 			if fieldVal.Len() > 0 {
-				fmt.Fprintf(w, "\n[Profiles.%s.%s]\n", profileName, field.Name)
+				fmt.Fprintf(w, "\n[%s]\n", toml.Key{"Profiles", profileName, field.Name})
 				writeMapSection(w, fieldVal.Interface().(map[string]any))
 			}
 			continue

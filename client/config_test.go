@@ -967,6 +967,37 @@ Token = ""
 	require.NotContains(t, output, "hand-crafted config")
 }
 
+func TestUpdatePlikrc_QuotedProfileName(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	original := `URL = "https://plik.root.gg"
+
+[Profiles."my.corp"]
+URL = "https://plik.my.corp"
+Token = "corp-token"
+
+[Profiles."my.corp".SecureOptions]
+Recipient = "me"
+
+[Profiles.work]
+OneShot = true
+`
+	require.NoError(t, os.WriteFile(path, []byte(original), 0600))
+
+	require.NoError(t, updatePlikrc(&CliConfig{ConfigPath: path, Yes: true}))
+
+	loaded, err := LoadConfigFromFile(path, "my.corp")
+	require.NoError(t, err)
+	require.Equal(t, []string{"my.corp", "work"}, loaded.AvailableProfiles)
+	require.Equal(t, "https://plik.my.corp", loaded.URL)
+	require.Equal(t, "corp-token", loaded.Token)
+	require.Equal(t, "me", loaded.SecureOptions["Recipient"])
+
+	// Names that don't need quotes stay as they are
+	content, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Contains(t, string(content), "[Profiles.work]\n")
+}
+
 func TestUpdatePlikrc_FileNotFound(t *testing.T) {
 	cfg := &CliConfig{
 		ConfigPath: "/nonexistent/path/.plikrc",
@@ -1439,6 +1470,81 @@ Token = 'work-token'
 	loaded, err = LoadConfigFromFile(path, "work")
 	require.NoError(t, err)
 	require.Equal(t, "new-work-token", loaded.Token)
+}
+
+func TestSaveToken_ProfileHeaderWithCommentAndSpaces(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, ".plikrc")
+
+	original := `URL = "https://plik.root.gg"
+
+[Profiles.work]   # company server
+URL = "https://plik.work.corp"
+Token = "work-token"
+
+[ Profiles.home ]
+URL = "https://plik.home.lan"
+Token = "home-token"
+`
+	err := os.WriteFile(path, []byte(original), 0600)
+	require.NoError(t, err)
+
+	err = saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}}, "new-work-token")
+	require.NoError(t, err)
+
+	err = saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{"home"}}, "new-home-token")
+	require.NoError(t, err)
+
+	loaded, err := LoadConfigFromFile(path, "work")
+	require.NoError(t, err)
+	require.Equal(t, "new-work-token", loaded.Token)
+
+	loaded, err = LoadConfigFromFile(path, "home")
+	require.NoError(t, err)
+	require.Equal(t, "new-home-token", loaded.Token)
+}
+
+func TestSaveToken_QuotedProfileName(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	original := `URL = "https://plik.root.gg"
+
+[Profiles."my.corp"]
+URL = "https://plik.my.corp"
+Token = "corp-token"
+
+[Profiles.'home'] # single quotes
+URL = "https://plik.home.lan"
+Token = "home-token"
+`
+	require.NoError(t, os.WriteFile(path, []byte(original), 0600))
+
+	for _, profile := range []string{"my.corp", "home"} {
+		require.NoError(t, saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{profile}}, "new-"+profile))
+	}
+
+	for _, profile := range []string{"my.corp", "home"} {
+		loaded, err := LoadConfigFromFile(path, profile)
+		require.NoError(t, err)
+		require.Equal(t, "new-"+profile, loaded.Token)
+	}
+}
+
+func TestSaveToken_LowercaseToken(t *testing.T) {
+	for name, original := range map[string]string{
+		"lowercase only":            "URL = \"https://plik.root.gg\"\ntoken = \"old\" # mine\n",
+		"line added by old --login": "URL = \"https://plik.root.gg\"\nToken = \"older\" # mine\ntoken = \"old\"\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), ".plikrc")
+			require.NoError(t, os.WriteFile(path, []byte(original), 0600))
+
+			require.NoError(t, saveToken(&CliConfig{ConfigPath: path}, "new"))
+
+			content, err := os.ReadFile(path)
+			require.NoError(t, err)
+			require.Equal(t, "URL = \"https://plik.root.gg\"\nToken = \"new\" # mine\n", string(content))
+		})
+	}
 }
 
 func TestDefaultProfile_ResolutionPrecedence(t *testing.T) {
