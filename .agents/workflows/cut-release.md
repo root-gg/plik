@@ -374,7 +374,7 @@ After the release is published:
   ```bash
   curl -s https://root-gg.github.io/plik/index.yaml | grep <VERSION>
   ```
-- [ ] **Verify Debian packages** — boot a Debian container and test APT repo setup + package install:
+- [ ] **Verify Debian packages** (stable releases only) — boot a Debian container and test APT repo setup + package install:
   ```bash
   docker run --rm debian:bookworm bash -c '
     set -e
@@ -403,7 +403,7 @@ After the release is published:
 ## Important Notes
 
 - **Never push tags, create PRs, or publish releases without explicit user approval** — this is a hard rule
-- **RC releases** do NOT update `README.md` and do NOT get the `latest` Docker tag
-- **Stable releases** update `README.md` and get the `latest` Docker tag
+- **RC releases** do NOT update `README.md`, do NOT get the `latest` Docker tag and do NOT go to the APT repository
+- **Stable releases** update `README.md`, get the `latest` Docker tag and go to the APT repository
 - The Helm chart `Chart.yaml` uses `__VERSION__` placeholders — do NOT replace them manually; `helm_release.sh` handles this at build time
 - The `release.yaml` workflow handles the actual build, Docker push, Helm packaging, and artifact upload — this workflow only prepares the release metadata

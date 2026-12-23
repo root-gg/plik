@@ -198,7 +198,7 @@ Set `DRY_RUN=true` to test locally — packages the chart, generates `index.yaml
 Called by the `release.yaml` workflow after `helm_release.sh`. Takes the release tag as argument. Builds `.deb` packages and maintains an APT repository on `gh-pages`:
 
 1. **Build `.deb` packages**: For each release archive (`releases/plik-server-*.tar.gz`), extracts the contents into `release/`, runs `nfpm pkg` with the nfpm configs to produce `plik-server` and `plik-client` `.deb` files for each architecture
-2. **Update APT repo**: Checks out `gh-pages` via git worktree, copies `.deb` files into `apt/pool/main/`, generates `Packages`, `Release`, signs with GPG → `InRelease` + `Release.gpg`, and pushes
+2. **Update APT repo**: Checks out `gh-pages` via git worktree, copies `.deb` files into `apt/pool/main/`, generates `Packages`, `Release`, signs with GPG → `InRelease` + `Release.gpg`, and pushes. A release candidate like `1.5.0-RC1` is never pushed: its `.deb` files are only attached to the GitHub release
 
 ### Two packages
 
@@ -230,7 +230,7 @@ Called by the `release.yaml` workflow after `helm_release.sh`. Takes the release
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DRY_RUN` | *(unset)* | Skip gh-pages push, print repo structure |
+| `DRY_RUN` | *(unset)*, `true` for a release candidate | Skip gh-pages push, print repo structure |
 | `SKIP_BUILD` | *(unset)* | Skip nfpm build, use existing `.deb` files in `releases/` |
 | `GPG_PRIVATE_KEY` | *(required)* | Armored GPG private key for signing |
 | `GIT_REMOTE` | `origin` | Git remote for gh-pages |
@@ -258,7 +258,7 @@ apt/
 
 1. Update `changelog/{version}` with release notes
 2. Create a release from GitHub (this creates the tag)
-3. The `release` GitHub Actions workflow runs automatically — it builds archives, client binaries, Docker images, packages the Helm chart, builds `.deb` packages, updates both the Helm repo index and APT repository on `gh-pages`, and uploads everything to the release page
+3. The `release` GitHub Actions workflow runs automatically — it builds archives, client binaries, Docker images, packages the Helm chart, builds `.deb` packages, updates the Helm repo index and, for stable releases, the APT repository on `gh-pages`, and uploads everything to the release page
 
 > The Helm chart version and `.deb` package versions are automatically synchronized with the release tag — no manual update needed.
 

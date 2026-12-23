@@ -50,7 +50,7 @@ Triggered when a GitHub release is created (tag push). Runs the full release pip
 1. Builds multi-arch Docker images
 2. Builds release archives and client binaries
 3. Packages the Helm chart and updates `index.yaml` on `gh-pages` (via `releaser/helm_release.sh`)
-4. Builds `.deb` packages and updates the APT repository on `gh-pages` (via `releaser/apt_release.sh`)
+4. Builds `.deb` packages and, for stable releases only, updates the APT repository on `gh-pages` (via `releaser/apt_release.sh`)
 5. Uploads all artifacts (including `.tgz`, `.deb` files) to the GitHub release
 
 See [releaser/ARCHITECTURE.md](../releaser/ARCHITECTURE.md) for the build details.
