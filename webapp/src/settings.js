@@ -24,7 +24,6 @@ const BUILTIN_THEMES = [
 // Sorted by label, the order of the picker.
 export const BUILTIN_LANGUAGES = [
     { name: 'auto', label: 'Auto' },
-    { name: 'bn', label: 'বাংলা', flag: 'flags/bn.svg' },
     { name: 'de', label: 'Deutsch', flag: 'flags/de.svg' },
     { name: 'en', label: 'English', flag: 'flags/en.svg' },
     { name: 'es', label: 'Español', flag: 'flags/es.svg' },
@@ -39,6 +38,7 @@ export const BUILTIN_LANGUAGES = [
     { name: 'tr', label: 'Türkçe', flag: 'flags/tr.svg' },
     { name: 'ru', label: 'Русский', flag: 'flags/ru.svg' },
     { name: 'hi', label: 'हिन्दी', flag: 'flags/hi.svg' },
+    { name: 'bn', label: 'বাংলা', flag: 'flags/bn.svg' },
     { name: 'zh', label: '中文', flag: 'flags/zh.svg' },
     { name: 'ja', label: '日本語', flag: 'flags/ja.svg' },
 ]
