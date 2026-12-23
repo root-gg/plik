@@ -75,7 +75,7 @@ func (ctx *Context) checkUserTotalUploadedSize(adding int64) error {
 
 	// Check user user upload size
 	if stats.TotalSize+adding > ctx.GetUserMaxSize() {
-		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUser().MaxUserSize)))
+		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUserMaxSize())))
 	}
 
 	return nil
@@ -105,7 +105,7 @@ func (ctx *Context) CheckUserFreeSpaceForUpload(upload *common.Upload) error {
 
 	// Check user user upload size
 	if uploadSize > ctx.GetUserMaxSize() {
-		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUser().MaxUserSize)))
+		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUserMaxSize())))
 	}
 
 	return ctx.checkUserTotalUploadedSize(uploadSize)

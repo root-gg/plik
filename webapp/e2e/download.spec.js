@@ -417,6 +417,24 @@ test.describe('Add files', () => {
         await expect(page.getByRole('link', { name: 'second.txt' })).toBeVisible({ timeout: 5_000 })
     })
 
+    test('uploads a renamed file under its new name', async ({ page }) => {
+        await uploadTestFile(page, 'first.txt', 'first file')
+
+        await page.locator('input[type="file"]').setInputFiles({
+            name: 'second.txt',
+            mimeType: 'text/plain',
+            buffer: Buffer.from('second file'),
+        })
+        await expect(page.getByText('1 file to add')).toBeVisible()
+        const name = page.locator('[contenteditable="true"]')
+        await name.fill('renamed.txt')
+        await name.press('Enter')
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+
+        await expect(page.getByRole('link', { name: 'renamed.txt' })).toBeVisible()
+        await expect(page.getByRole('heading', { name: '2 files' })).toBeVisible()
+    })
+
     test('refuses a file with the name of an uploaded file', async ({ page }) => {
         await uploadTestFile(page, 'notes.txt', 'first')
 

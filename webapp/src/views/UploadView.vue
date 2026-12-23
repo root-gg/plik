@@ -130,7 +130,7 @@ function addFiles(rawFiles) {
     // Check max file size (user-specific or server default)
     const maxSize = effectiveMaxFileSize.value
     if (maxSize > 0 && file.size > maxSize) {
-      errors.push(`File "${file.name}" is too big (${humanReadableSize(file.size)}). Max: ${humanReadableSize(maxSize)}`)
+      errors.push($t('uploadView.fileSizeError', { name: file.name, size: humanReadableSize(file.size), max: humanReadableSize(maxSize) }))
       continue
     }
     if (files.value.some(f => f.fileName === file.name)) {
