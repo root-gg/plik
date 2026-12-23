@@ -153,8 +153,12 @@ const canAddFiles = computed(() => props.upload.admin && !props.upload.stream)
         </label>
       </div>
 
+      <div class="flex items-center gap-2 p-2 rounded bg-surface-800/50 border border-surface-700 min-w-0 overflow-hidden">
+        <span class="text-xs text-surface-300 truncate flex-1">{{ shareUrl }}</span>
+        <CopyButton :text="shareUrl" size="sm" />
+      </div>
       <button v-if="canNativeShare"
-              class="btn-primary w-full"
+              class="btn-primary w-full mt-2"
               :class="shareSuccess ? 'bg-success-500/20 text-success-500' : ''"
               @click="nativeShare">
         <svg v-if="shareSuccess" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,10 +170,6 @@ const canAddFiles = computed(() => props.upload.admin && !props.upload.stream)
         </svg>
         {{ shareSuccess ? $t('downloadSidebar.shared') : $t('downloadSidebar.share') }}
       </button>
-      <div v-else class="flex items-center gap-2 p-2 rounded bg-surface-800/50 border border-surface-700 min-w-0 overflow-hidden">
-        <span class="text-xs text-surface-300 truncate flex-1">{{ shareUrl }}</span>
-        <CopyButton :text="shareUrl" size="sm" />
-      </div>
     </div>
 
     <!-- Admin URL (only for admins) -->

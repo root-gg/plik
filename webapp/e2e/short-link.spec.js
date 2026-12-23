@@ -2,6 +2,7 @@ import { test, expect, uploadTestFile } from './fixtures.js'
 
 test('upload with a short link shares short links', async ({ page, withConfig }) => {
     await withConfig({ feature_short_link: 'default' }) // the switch is already on
+    await page.addInitScript(() => { navigator.share = async () => {} }) // the link stays visible next to the Share button
     await uploadTestFile(page, 'short.txt', 'short content')
 
     // Share box
