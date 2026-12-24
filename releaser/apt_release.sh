@@ -34,6 +34,12 @@ fi
 
 GIT_REMOTE=${GIT_REMOTE:-origin}
 
+# Only publish stable releases to the APT repository (no suffix like -RC1, -alpha, -test, etc.)
+# The .deb files of the others are still built and attached to the GitHub release
+if [[ "$TAG" =~ - ]]; then
+  DRY_RUN=true
+fi
+
 # Map Go architecture names to Debian architecture names
 declare -A ARCH_MAP=(
   ["amd64"]="amd64"

@@ -3,7 +3,7 @@ name: release
 on:
   workflow_dispatch:
   release:
-    types: [created]
+    types: [published]
 
 permissions:
   contents: write # gh-pages and the files of the release
@@ -45,14 +45,6 @@ jobs:
     - name: Make plik release
       run: make release-and-push-to-docker-hub
 
-    - name: Install Helm
-      if: github.event_name == 'release'
-      uses: azure/setup-helm@v5
-
-    - name: Package and publish Helm chart
-      if: github.event_name == 'release'
-      run: releaser/helm_release.sh ${GITHUB_REF#refs/tags/}
-
     - name: Set up Go
       if: github.event_name == 'release'
       uses: actions/setup-go@v7
@@ -77,6 +69,14 @@ jobs:
         GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
       run: releaser/apt_release.sh ${GITHUB_REF#refs/tags/}
+
+    - name: Install Helm
+      if: github.event_name == 'release'
+      uses: azure/setup-helm@v5
+
+    - name: Package and publish Helm chart
+      if: github.event_name == 'release'
+      run: releaser/helm_release.sh ${GITHUB_REF#refs/tags/}
 
     - name: Upload artifacts to release
       uses: softprops/action-gh-release@v3
