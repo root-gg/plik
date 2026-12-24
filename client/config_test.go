@@ -775,6 +775,35 @@ Insecure = true
 	}
 }
 
+func TestLoadConfigFromFile_ProfileLowercase(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	err := os.WriteFile(path, []byte(`
+url = "https://base.example.com"
+token = "base-token"
+oneshot = true
+
+[profiles.other]
+url = "https://other.example.com"
+token = "other-token"
+secure = true
+oneshot = false
+
+[Profiles.notoken]
+url = "https://other.example.com"
+`), 0600)
+	require.NoError(t, err)
+
+	config, err := LoadConfigFromFile(path, "other")
+	require.NoError(t, err)
+	require.Equal(t, "https://other.example.com", config.URL)
+	require.Equal(t, "other-token", config.Token)
+	require.True(t, config.Secure)
+	require.False(t, config.OneShot)
+
+	_, err = LoadConfigFromFile(path, "notoken")
+	require.ErrorContains(t, err, "defines URL but not Token")
+}
+
 func TestLoadConfigFromFile_ProfileBooleanOverride(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
@@ -1621,6 +1650,17 @@ func TestSaveToken_LowercaseToken(t *testing.T) {
 			require.Equal(t, "URL = \"https://plik.root.gg\"\nToken = \"new\" # mine\n", string(content))
 		})
 	}
+}
+
+func TestSaveToken_LowercaseProfile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	require.NoError(t, os.WriteFile(path, []byte("[profiles.work]\ntoken = \"old\"\n"), 0600))
+
+	require.NoError(t, saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}}, "new"))
+
+	content, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, "[profiles.work]\nToken = \"new\"\n", string(content))
 }
 
 func TestDefaultProfile_ResolutionPrecedence(t *testing.T) {

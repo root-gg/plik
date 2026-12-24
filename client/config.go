@@ -301,7 +301,7 @@ func writeMapSection(w io.Writer, m map[string]any) {
 }
 
 // writeProfileSection writes the explicitly-defined fields of a CliConfig profile.
-// When TOML metadata is available (from DecodeFile), it uses IsDefined() to determine
+// When TOML metadata is available (from DecodeFile), it uses isDefinedInProfile() to determine
 // which fields were explicitly set — preserving intentional zero values like `false` or `""`.
 // When metadata is not available (programmatic profiles), it falls back to writing
 // only non-zero fields.
@@ -332,7 +332,7 @@ func writeProfileSection(w io.Writer, profile *CliConfig, profileName string, md
 		fieldVal := profVal.Field(i)
 		zeroVal := reflect.Zero(field.Type)
 		isZero := reflect.DeepEqual(fieldVal.Interface(), zeroVal.Interface())
-		isDefined := hasMetadata && md.IsDefined("Profiles", profileName, field.Name)
+		isDefined := hasMetadata && isDefinedInProfile(md, profileName, field.Name)
 
 		// Write field if it was explicitly defined in TOML (preserves intentional
 		// zero values like `false`) OR if it has a non-zero value (catches
@@ -566,11 +566,22 @@ func (c *CliConfig) NewClient(name string) *plik.Client {
 	return client
 }
 
+// isDefinedInProfile returns true if the profile sets this field, even to a zero value like `false`.
+// "url" works like "URL", as at the top level.
+func isDefinedInProfile(md toml.MetaData, profileName string, fieldName string) bool {
+	for _, key := range md.Keys() {
+		if len(key) >= 3 && strings.EqualFold(key[0], "Profiles") && key[1] == profileName && strings.EqualFold(key[2], fieldName) {
+			return true
+		}
+	}
+	return false
+}
+
 // validateProfile checks that a profile doesn't inherit sensitive fields by accident.
 // If a profile changes the server URL, it *must* also define Token (even Token = "")
 // to prevent the base config's token from leaking to a different server.
 func validateProfile(md toml.MetaData, profileName string) error {
-	if md.IsDefined("Profiles", profileName, "URL") && !md.IsDefined("Profiles", profileName, "Token") {
+	if isDefinedInProfile(md, profileName, "URL") && !isDefinedInProfile(md, profileName, "Token") {
 		return fmt.Errorf("profile %q defines URL but not Token — add Token = \"\" for anonymous or set your token to prevent credential leakage", profileName)
 	}
 	return nil
@@ -593,7 +604,7 @@ func mergeProfile(base *CliConfig, profile *CliConfig, md toml.MetaData, profile
 	profVal := reflect.ValueOf(profile).Elem()
 	baseType := baseVal.Type()
 
-	if md.IsDefined("Profiles", profileName, "URL") {
+	if isDefinedInProfile(md, profileName, "URL") {
 		base.setServer(profile.URL)
 	}
 
@@ -610,7 +621,7 @@ func mergeProfile(base *CliConfig, profile *CliConfig, md toml.MetaData, profile
 			continue
 		}
 
-		if md.IsDefined("Profiles", profileName, field.Name) {
+		if isDefinedInProfile(md, profileName, field.Name) {
 			baseVal.Field(i).Set(profVal.Field(i))
 		}
 	}
