@@ -47,7 +47,7 @@ type CliConfig struct {
 
 	// --- Encryption ---
 	Secure        bool           // Encrypt files before upload
-	SecureMethod  string         // Crypto backend: age | openssl | pgp
+	SecureMethod  string         // Crypto backend: age | openssl
 	SecureOptions map[string]any // Backend-specific options (Passphrase, Cipher, etc.)
 
 	// --- Output ---
@@ -161,7 +161,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	// --- Encryption (scalars only) ---
 	fmt.Fprintf(w, "# --- Encryption ---\n")
 	configLine(w, fmt.Sprintf("Secure = %t", c.Secure), "Encrypt files before upload")
-	configLine(w, fmt.Sprintf("SecureMethod = %q", c.SecureMethod), "Crypto backend (age | openssl | pgp)")
+	configLine(w, fmt.Sprintf("SecureMethod = %q", c.SecureMethod), "Crypto backend (age | openssl)")
 	fmt.Fprintln(w)
 
 	// --- Output ---
@@ -202,11 +202,9 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 		fmt.Fprintf(w, "# [SecureOptions]\n")
 		fmt.Fprintf(w, "#   Passphrase = \"\"             # [age|openssl] Encryption passphrase (auto-generated if omitted)\n")
 		fmt.Fprintf(w, "#   Recipient = \"\"              # [age] @github_user, ssh://host, URL, ssh key, or age1...\n")
-		fmt.Fprintf(w, "#                               # [pgp] Name or email to search in keyring\n")
 		fmt.Fprintf(w, "#   Cipher = \"\"                 # [openssl] Cipher (default: aes-256-cbc)\n")
 		fmt.Fprintf(w, "#   Options = \"-md sha512 -pbkdf2 -iter 120000\"  # [openssl] Additional command line options\n")
 		fmt.Fprintf(w, "#   Openssl = \"\"                # [openssl] Path to openssl binary (default: /usr/bin/openssl)\n")
-		fmt.Fprintf(w, "#   Keyring = \"\"                # [pgp] Path to GnuPG keyring (default: $GNUPGHOME/pubring.gpg or ~/.gnupg/pubring.gpg)\n")
 		fmt.Fprintln(w)
 	}
 

@@ -110,8 +110,7 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 		}
 		cli.CryptoBackend.SetStderr(cli.Stderr)
 
-		// Emit deprecation warnings for legacy backends
-		if cli.Config.SecureMethod == "openssl" || cli.Config.SecureMethod == "pgp" {
+		if cli.Config.SecureMethod == "openssl" {
 			configHint := "~/.plikrc"
 			if cli.Config.ConfigPath != "" {
 				configHint = cli.Config.ConfigPath
