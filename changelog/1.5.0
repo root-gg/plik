@@ -1,0 +1,97 @@
+Plik 1.5.0
+
+Hi, today we're releasing Plik 1.5.0, with short links, a real password page and
+security fixes !
+
+Upgrading is recommended, the server and the command line both have security fixes (GHSA-h5jf-592m-m5h5, GHSA-mcpc-4m2c-xw2j).
+
+Before upgrading:
+ - Back up the database, it is migrated when the server starts.
+ - plik.sh doesn't update itself: download it again from your server after the upgrade.
+ - If something breaks, you can go back to 1.4.5 with the same database. Only short links stop
+   working.
+ - Everyone has to log in to the webapp again after the upgrade. If you use GitHub or Google
+   logins, log in right after the upgrade and delete the accounts nobody uses: Plik saves the
+   permanent ID of each account at the first login.
+ - Debian packages: apt asks which plikd.cfg to use, keep your version. Without a terminal the
+   upgrade stops halfway, use "apt-get -y -o Dpkg::Options::=--force-confold upgrade".
+ - Short links are easier to guess than long ones. Nobody gets one without asking, but on a
+   public server we recommend ShortLinkLength = 12, or FeatureShortLink = "disabled".
+ - Two files of an upload can't have the same name anymore. Scripts that send the same name
+   twice now get an error 400.
+ - With FeatureE2EE = "forced", the server now refuses the files that aren't encrypted with age,
+   those sent with curl, openssl or plik.sh included. With "disabled", it refuses "plik -s".
+ - API clients that send "e2ee": "age" with plain files now get an error 400. This line was in the
+   example of the API docs: remove it.
+ - plik exits with 1 when a file isn't uploaded. Scripts that use "plik -q" can now see it.
+ - "plik --mcp" only accepts --profile, --quiet and --yes. It ignored the other options.
+ - The pgp encryption of the command line is removed, use age instead. Recipient must change too, to
+   an SSH or age key like @github_user.
+ - A .plikrc profile with its own URL no longer inherits AutoUpdate and Insecure from the top of the
+   file. Set them in the profile if you need them, for example for a self-signed certificate.
+ - Lowercase settings in a .plikrc profile, like "secure = true", were ignored and now work. Check
+   your profiles before upgrading.
+ - On a server with a self-signed certificate, the first run of plik and "plik --server" need
+   --insecure.
+ - plik.root.gg doesn't exist anymore, and we don't own this domain. If your .plikrc still
+   has it, replace it with the address of your server.
+ - If your reverse proxy only allows some HTTP methods, or restricts who can upload, include
+   PUT: "curl --upload-file" uses it.
+
+If you uploaded files with "plik --passphrase -" and age, remove them: they were encrypted with
+the passphrase "-" instead of asking for one. Same for the files uploaded with "plik.sh -s" on
+macOS: the passphrase could be empty.
+
+Here is the changelog:
+
+Security, server:
+ - GitHub and Google logins: a username or an address given to someone else no longer gives access to the account of its previous owner
+ - Changing a password ends the open sessions of the user
+ - Keep password hashes and tokens out of the logs and of the upload lists
+ - UploadWhitelist: an IPv6 address without a mask only allows this address, not its /32 network
+ - Comments and Markdown files can't show forms or change the style of the page
+
+Security, command line:
+ - plik.sh: file names, TTLs and servers can't run commands, and tokens are only sent to their server
+ - plik.sh on macOS: "-s" could encrypt with an empty passphrase
+ - "--passphrase", "--recipient", "--cipher" and "--secure-options" encrypt without "-s" too, and plik.sh follows Secure = true
+ - "--passphrase -" asks for the passphrase with age too
+ - No automatic update from a server given with --server, or with --insecure
+ - The certificate of the server is checked on the first run
+ - MCP server: refuse to upload when Secure = true, because it can't encrypt
+
+New:
+ - Short links: https://plik.example.com/k7m2-x9qr opens an upload, and /k7m2-x9qr/beach.jpg downloads a file. Available in the webapp, the command line (--short-link), the API, the Go library and the MCP server (#689, #783, based on an idea of @dalva24)
+ - Password-protected uploads: the download page asks for the password in a form instead of the browser's pop-up, and the login is no longer needed (@dedene)
+ - Command line: "plik -p" only asks for a password
+ - Upload with "curl --upload-file beach.jpg https://plik.example.com/" (#747)
+ - The upload lists show the first line of the comment (#830)
+ - FeatureE2EE is applied by the server, not only by the webapp
+
+Fix:
+ - Refuse two files with the same name in an upload: extracting the zip archive could lose one of them
+ - Downloads: previews are no longer counted, downloads by the owner and the admins now are
+ - The download command printed by the command line works with password-protected uploads
+ - plik --login: save the token in .plikrc files with single quotes, comments or quoted profile names (@basil-k-aji-dev)
+ - plik.sh on macOS: "-t 1h" and file names with accents work
+ - plik --update-plikrc: keep the profiles with a dot in their name
+ - Backslashes in a file name no longer break its download name (@basil-k-aji-dev)
+ - Quota errors show the limit of the server instead of "0 B"
+ - MySQL and MariaDB: saving a user without changing anything no longer fails
+ - Debian packages: the server starts again after an upgrade, and can read its configuration after a first install
+ - Docker: the image has a data folder that Plik can write to, /var/lib/plik, and the docs use it. Setups on /data don't change
+ - Webapp: renaming a file before adding it to an existing upload works
+ - Webapp: hide the Upload link where it does nothing (#867)
+ - Webapp: "Copy link at current time" works under a sub-path
+ - plikd file show works when the upload is deleted, and plikd file delete --upload reports an unknown upload
+
+Removed:
+ - Command line: pgp encryption, deprecated since 1.4 (#186)
+
+Dependency upgrades:
+ - PostgreSQL driver: bump pgx to v5.13.0 (GHSA-j38q-h3ph-jjpq, GHSA-95fj-3fxw-g62g)
+
+Binaries will be built with Go 1.27.5
+
+Faithfully,
+The Plik team
