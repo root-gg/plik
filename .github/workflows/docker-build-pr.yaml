@@ -10,15 +10,13 @@ permissions:
 jobs:
   check-permissions:
     name: Check Permissions
-    # Trigger only on pull request comments and when the comment contains "docker build"
+    # Only on a pull request, and when the comment is exactly "docker build"
     if: github.event.issue.pull_request && github.event.comment.body == 'docker build'
     runs-on: ubuntu-latest
     outputs:
       head_sha: ${{ steps.pr.outputs.head_sha }}
-      head_repo: ${{ steps.pr.outputs.head_repo }}
     steps:
       - name: Check permissions
-        id: check_perms
         uses: actions/github-script@v9
         with:
           script: |
@@ -54,7 +52,6 @@ jobs:
               pull_number: context.issue.number,
             });
             core.setOutput('head_sha', pr.head.sha);
-            core.setOutput('head_repo', pr.head.repo.full_name);
 
   build:
     name: Build
@@ -65,7 +62,6 @@ jobs:
     with:
       pr_number: ${{ github.event.issue.number }}
       head_sha: ${{ needs.check-permissions.outputs.head_sha }}
-      head_repo: ${{ needs.check-permissions.outputs.head_repo }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -74,18 +70,21 @@ jobs:
     name: Notify
     needs: [check-permissions, build]
     runs-on: ubuntu-latest
-    if: always()
+    if: always() && needs.build.result != 'skipped'
     steps:
       - name: Post success comment
         if: needs.build.result == 'success'
         uses: actions/github-script@v9
+        env:
+          HEAD_SHA: ${{ needs.check-permissions.outputs.head_sha }}
         with:
           script: |
-            github.rest.issues.createComment({
+            const image = `rootgg/plik:pr-${context.issue.number}`;
+            await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: `✅ Docker build and push successful!\n\nImage: \`rootgg/plik:pr-${context.issue.number}\``
+              body: `✅ Docker build and push successful!\n\nImage: \`${image}\` (this commit: \`${image}-${process.env.HEAD_SHA.slice(0, 7)}\`)`
             });
 
       - name: Post failure comment
@@ -93,7 +92,7 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
-            github.rest.issues.createComment({
+            await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
