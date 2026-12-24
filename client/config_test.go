@@ -463,7 +463,7 @@ URL = "https://plik.root.gg"
 Token = "base-token"
 DownloadBinary = "wget"
 TTL = 3600
-SecureMethod = "pgp"
+SecureMethod = "openssl"
 
 [Profiles.minimal]
 URL = "http://localhost:9090"
@@ -477,7 +477,7 @@ Token = "minimal-token"
 	require.Equal(t, "minimal-token", config.Token, "Token should come from profile")
 	require.Equal(t, "wget", config.DownloadBinary, "DownloadBinary should be inherited")
 	require.Equal(t, 3600, config.TTL, "TTL should be inherited")
-	require.Equal(t, "pgp", config.SecureMethod, "SecureMethod should be inherited")
+	require.Equal(t, "openssl", config.SecureMethod, "SecureMethod should be inherited")
 }
 
 func TestLoadConfigFromFile_DefaultProfile(t *testing.T) {
@@ -874,7 +874,6 @@ func TestWriteConfig_EmptySecureOptionsOmitted(t *testing.T) {
 	require.Contains(t, output, "#   Cipher")
 	require.Contains(t, output, "#   Options")
 	require.Contains(t, output, "#   Openssl")
-	require.Contains(t, output, "#   Keyring")
 
 	// ArchiveOptions with values should produce an active block
 	require.Contains(t, output, "[ArchiveOptions]")

@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/root-gg/plik/server/common"
 )
 
 func TestCLI_DisableStdin(t *testing.T) {
@@ -33,6 +35,24 @@ func TestCLI_DisableStdin(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, config.DisableStdin, "--stdin should override DisableStdin")
 	})
+}
+
+// A script must see that the server refused a file
+func TestCLI_RefusedFile(t *testing.T) {
+	serverConfig := testServer.GetConfig()
+	serverConfig.FeatureE2EE = common.FeatureForced
+	defer func() { serverConfig.FeatureE2EE = common.FeatureEnabled }()
+
+	dir := t.TempDir()
+	createTestFile(t, dir, "FILE1", testContent)
+
+	for _, option := range []string{"--quiet", "--json"} {
+		_, err := runCLIExpectError(t, newTestConfig(), map[string]any{
+			"FILE": []string{dir + "/FILE1"},
+			option: true,
+		})
+		require.ErrorContains(t, err, "only files encrypted with age are accepted", option)
+	}
 }
 
 func TestCLI_OneShot(t *testing.T) {

@@ -6,7 +6,6 @@ import (
 
 	agebackend "github.com/root-gg/plik/client/crypto/age"
 	"github.com/root-gg/plik/client/crypto/openssl"
-	"github.com/root-gg/plik/client/crypto/pgp"
 )
 
 // Backend interface describe methods that the different
@@ -26,7 +25,7 @@ func NewCryptoBackend(name string, config map[string]any) (backend Backend, err 
 	case "openssl":
 		backend, err = openssl.NewOpenSSLBackend(config)
 	case "pgp":
-		backend = pgp.NewPgpBackend(config)
+		err = errors.New("the pgp backend was removed in Plik 1.5, use age instead. Recipient must change too, to an SSH or age key like @github_user")
 	case "age":
 		backend = agebackend.NewAgeBackend(config)
 	default:

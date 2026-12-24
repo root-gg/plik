@@ -192,6 +192,9 @@ func (ctx *Context) setParams(upload *common.Upload, params *common.Upload) (err
 	}
 
 	upload.E2EE = params.E2EE
+	if upload.E2EE != "" && config.FeatureE2EE == common.FeatureDisabled {
+		return fmt.Errorf("end-to-end encryption is disabled")
+	}
 	if upload.E2EE != "" && !common.IsValidE2EEScheme(upload.E2EE) {
 		return fmt.Errorf("invalid e2ee scheme %q", upload.E2EE)
 	}

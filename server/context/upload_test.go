@@ -192,6 +192,17 @@ func TestUpload_StreamForced(t *testing.T) {
 	require.True(t, upload.Stream)
 }
 
+func TestUpload_E2EEDisabled(t *testing.T) {
+	ctx := newTestContext()
+	ctx.config.FeatureE2EE = common.FeatureDisabled
+
+	_, err := ctx.CreateUpload(&common.Upload{})
+	require.NoError(t, err)
+
+	_, err = ctx.CreateUpload(&common.Upload{E2EE: "age"})
+	require.ErrorContains(t, err, "end-to-end encryption is disabled")
+}
+
 func TestUpload_PasswordDisabled(t *testing.T) {
 	ctx := newTestContext()
 	ctx.config.FeaturePassword = common.FeatureDisabled

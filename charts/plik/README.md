@@ -123,6 +123,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.FeatureClients | string | `"enabled"` | Enable pre-built CLI clients download page |
 | plikd.FeatureComments | string | `"enabled"` | Enable upload comments |
 | plikd.FeatureDeleteAccount | string | `"enabled"` | Allow users to delete their account |
+| plikd.FeatureE2EE | string | `"enabled"` | Enable end-to-end encryption (`forced` = files that aren't encrypted are refused) |
 | plikd.FeatureExtendTTL | string | `"disabled"` | Allow users to extend an existing TTL |
 | plikd.FeatureGithub | string | `"enabled"` | Show GitHub link in the footer |
 | plikd.FeatureLocalLogin | string | `"enabled"` | Enable local login |

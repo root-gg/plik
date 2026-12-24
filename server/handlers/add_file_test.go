@@ -794,6 +794,49 @@ func TestAddFileE2EEMimeType(t *testing.T) {
 	require.False(t, fileResult.IsText, "E2EE uploads should not be detected as text")
 }
 
+func TestAddFileE2EECheck(t *testing.T) {
+	encrypted := "age-encryption.org/v1\n-> scrypt ...\nencrypted payload"
+
+	for _, test := range []struct {
+		name    string
+		feature string
+		e2ee    string
+		content string
+		status  int
+	}{
+		{"plain file in an encrypted upload", common.FeatureEnabled, "age", content, http.StatusBadRequest},
+		{"plain file when encryption is forced", common.FeatureForced, "", content, http.StatusBadRequest},
+		{"file shorter than the header", common.FeatureForced, "", "age", http.StatusBadRequest},
+		{"encrypted file when encryption is forced", common.FeatureForced, "", encrypted, http.StatusOK},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
+			ctx.GetConfig().FeatureE2EE = test.feature
+
+			upload := &common.Upload{IsAdmin: true, E2EE: test.e2ee}
+			file := upload.NewFile()
+			file.Name = "file"
+			createTestUpload(t, ctx, upload)
+
+			reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBufferString(test.content))
+			require.NoError(t, err)
+
+			req := getUploadRequest(t, upload, file, reader, contentType)
+			rr := ctx.NewRecorder(req)
+			AddFile(ctx, rr, req)
+			require.Equal(t, test.status, rr.Code)
+
+			saved, err := ctx.GetMetadataBackend().GetFile(file.ID)
+			require.NoError(t, err)
+			if test.status == http.StatusOK {
+				require.Equal(t, int64(len(test.content)), saved.Size, "the header must be saved too")
+			} else {
+				require.Equal(t, common.FileMissing, saved.Status, "the file can still be sent encrypted")
+			}
+		})
+	}
+}
+
 func TestAddFilePNGMimeType(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
