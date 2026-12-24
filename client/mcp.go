@@ -328,8 +328,10 @@ All upload tools support these optional parameters:
 - removable: Allow anyone to delete the file
 - stream: Don't store the file on the server, stream directly to downloader (blocking)
 - extend_ttl: Extend upload expiration date by TTL when accessed
+- short_link: Get short links to the upload and its files, easier to copy but also easier to guess
 - comments: Arbitrary markdown comment to attach to the upload
-- login / password: HTTP basic auth protection for the upload
+- password: Protect the upload with a password
+- login: Login to use with the password (default: plik)
 - token: Authentication token to link the upload to a specific user
 
 Note: Some features may or may not be enabled on the server. Use the server_info tool to discover the server configuration.
@@ -354,20 +356,21 @@ Feature flags can be "enabled", "disabled", or "forced" and map to upload parame
   - feature_one_shot → one_shot
   - feature_removable → removable
   - feature_stream → stream
-  - feature_password → login / password
+  - feature_password → password
   - feature_comments → comments
   - feature_set_ttl → ttl
   - feature_extend_ttl → extend_ttl
+  - feature_short_link → short_link
   - feature_authentication → token
 
 ## Understanding the result
 Upload tools return a JSON object with:
-- upload_url: Link to the upload page (shows all files, can be shared)
-- files: Array of objects with name and download_url (direct download link for each file)
+- url: Link to the upload page (shows all files, can be shared)
+- files: Array of objects with fileName and url (direct download link for each file)
 - ttl: Server-applied time to live in seconds (may differ from requested value)
-- expires_at: ISO 8601 expiration timestamp (if TTL > 0)
+- expireAt: ISO 8601 expiration timestamp (null if the upload never expires)
 
-Share the upload_url for a web page view, or individual download_url for direct file downloads.`
+Share the url of the upload for a web page view, or the url of a file for a direct download.`
 
 // --- RunMCPServer ---
 

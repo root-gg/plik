@@ -20,6 +20,10 @@ SourceIpHeader = "X-Forwarded-For"
 
 If the header holds several addresses, Plik uses the last one, added by the proxy in front of it: clients can forge the others. With several proxies in a row, make the last one send the client address in its own header, for example `X-Real-IP`, and set `SourceIpHeader` to it.
 
+## Uploads with curl
+
+`curl --upload-file` sends `PUT /<file name>`. If your proxy only allows some HTTP methods, or restricts who can upload, include it.
+
 ## Nginx Example
 
 ```nginx

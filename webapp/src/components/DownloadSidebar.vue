@@ -2,7 +2,8 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../utils.js'
-import { getArchiveURL, getAdminURL } from '../api.js'
+import { getArchiveURL } from '../api.js'
+import { getUploadURL } from '../address.js'
 import CopyButton from './CopyButton.vue'
 import UploadBadges from './UploadBadges.vue'
 
@@ -10,7 +11,6 @@ const passphrase = defineModel('passphrase', { type: String, default: null })
 
 const props = defineProps({
   upload: { type: Object, required: true },
-  login: { type: String, default: null },
   password: { type: String, default: null },
 })
 
@@ -32,22 +32,18 @@ const expirationText = computed(() => {
   return t('downloadSidebar.expiresInMinutes', { minutes: diffMins })
 })
 
-const archiveUrl = computed(() => getArchiveURL(props.upload.id))
+const archiveUrl = computed(() => getArchiveURL(props.upload))
 
 const adminUrl = computed(() => {
   if (!props.upload.admin || !props.upload.uploadToken) return null
-  return getAdminURL(props.upload.id, props.upload.uploadToken)
+  return getUploadURL(props.upload, { uploadToken: props.upload.uploadToken })
 })
 
 // Share URL (download page without upload token)
 const includePassphrase = ref(false)
-const shareUrl = computed(() => {
-  let url = `${window.location.origin}${window.location.pathname}#/?id=${props.upload.id}`
-  if (includePassphrase.value && passphrase.value) {
-    url += `&key=${encodeURIComponent(passphrase.value)}`
-  }
-  return url
-})
+const shareUrl = computed(() =>
+  getUploadURL(props.upload, includePassphrase.value && passphrase.value ? { key: passphrase.value } : {})
+)
 
 // Native share support (mobile + Chrome/Edge desktop)
 const canNativeShare = typeof navigator !== 'undefined' && !!navigator.share
@@ -109,20 +105,12 @@ const canAddFiles = computed(() => props.upload.admin && !props.upload.stream)
     <div class="sidebar-section">
       <h3 class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">{{ $t('downloadSidebar.share') }}</h3>
 
-      <!-- Basic auth credentials display (transient — only for the uploader) -->
-      <div v-if="login || password" class="mb-3">
-        <label class="text-xs text-surface-500 mb-1 block">{{ $t('downloadSidebar.credentials') }}</label>
-        <div class="space-y-1.5">
-          <div v-if="login" class="flex items-center gap-2 p-2 rounded bg-surface-800/50 border border-surface-700 min-w-0 overflow-hidden">
-            <span class="text-xs text-surface-400 shrink-0">{{ $t('downloadSidebar.login') }}</span>
-            <span class="text-xs text-yellow-400 font-mono truncate flex-1">{{ login }}</span>
-            <CopyButton :text="login" size="sm" />
-          </div>
-          <div v-if="password" class="flex items-center gap-2 p-2 rounded bg-surface-800/50 border border-surface-700 min-w-0 overflow-hidden">
-            <span class="text-xs text-surface-400 shrink-0">{{ $t('downloadSidebar.password') }}</span>
-            <span class="text-xs text-yellow-400 font-mono truncate flex-1">{{ password }}</span>
-            <CopyButton :text="password" size="sm" />
-          </div>
+      <!-- Password display (transient — only for the uploader) -->
+      <div v-if="password" class="mb-3">
+        <label class="text-xs text-surface-500 mb-1 block">{{ $t('downloadSidebar.password') }}</label>
+        <div class="flex items-center gap-2 p-2 rounded bg-surface-800/50 border border-surface-700 min-w-0 overflow-hidden">
+          <span class="text-xs text-yellow-400 font-mono truncate flex-1">{{ password }}</span>
+          <CopyButton :text="password" size="sm" />
         </div>
       </div>
 
@@ -153,8 +141,12 @@ const canAddFiles = computed(() => props.upload.admin && !props.upload.stream)
         </label>
       </div>
 
+      <div class="flex items-center gap-2 p-2 rounded bg-surface-800/50 border border-surface-700 min-w-0 overflow-hidden">
+        <span class="text-xs text-surface-300 wrap-anywhere flex-1">{{ shareUrl }}</span>
+        <CopyButton :text="shareUrl" size="sm" />
+      </div>
       <button v-if="canNativeShare"
-              class="btn-primary w-full"
+              class="btn-primary w-full mt-2"
               :class="shareSuccess ? 'bg-success-500/20 text-success-500' : ''"
               @click="nativeShare">
         <svg v-if="shareSuccess" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,10 +158,6 @@ const canAddFiles = computed(() => props.upload.admin && !props.upload.stream)
         </svg>
         {{ shareSuccess ? $t('downloadSidebar.shared') : $t('downloadSidebar.share') }}
       </button>
-      <div v-else class="flex items-center gap-2 p-2 rounded bg-surface-800/50 border border-surface-700 min-w-0 overflow-hidden">
-        <span class="text-xs text-surface-300 truncate flex-1">{{ shareUrl }}</span>
-        <CopyButton :text="shareUrl" size="sm" />
-      </div>
     </div>
 
     <!-- Admin URL (only for admins) -->

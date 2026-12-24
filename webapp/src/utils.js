@@ -79,13 +79,6 @@ export function generateRef() {
     return `ref-${Date.now()}-${++refCounter}`
 }
 
-/**
- * Encode basic auth header value
- */
-export function encodeBasicAuth(login, password) {
-    return btoa(`${login}:${password}`)
-}
-
 // ── Quota & unit conversion helpers ──
 // Used by HomeView and AdminView for user/admin edit forms
 
@@ -96,13 +89,6 @@ export const TTL_UNITS = [
     { label: 'hours', i18nKey: 'uploadSidebar.hours', seconds: 3600 },
     { label: 'days', i18nKey: 'uploadSidebar.days', seconds: 86400 },
 ]
-
-/**
- * Build the hash-based URL for an upload
- */
-export function getUploadUrl(upload) {
-    return `${window.location.origin}${window.location.pathname}#/?id=${upload.id}`
-}
 
 /**
  * Display label for a quota value (bytes)

@@ -71,10 +71,11 @@
         "passphraseEmpty": "パスフレーズを空にすることはできません",
         "copyPassphrase": "パスフレーズをコピー",
         "password": "パスワード",
-        "passwordHelp": "HTTP Basic 認証の資格情報でアップロードを保護します",
-        "loginPlaceholder": "ログインID",
+        "passwordHelp": "パスワードでアップロードを保護します",
         "passwordPlaceholder": "パスワード",
         "copyPassword": "パスワードをコピー",
+        "shortLink": "短縮リンク",
+        "shortLinkHelp": "手で書き写しやすい短いリンクを取得します。推測もされやすくなるため、非公開のファイルにはパスワードを追加してください",
         "comment": "コメント",
         "commentHelp": "ダウンロードページに Markdown 形式のメッセージを追加します",
         "extendTTL": "アクセス時に TTL を延長",
@@ -109,8 +110,6 @@
         "deleteUpload": "アップロードを削除",
         "shareFailed": "共有に失敗しました",
         "shareTitle": "共有",
-        "credentials": "資格情報",
-        "login": "ログインID",
         "password": "パスワード"
     },
     "dailyStats": {
@@ -160,7 +159,7 @@
         "creatingUpload": "アップロードを作成中…",
         "commentRequired": "コメントは必須です",
         "e2eePassphraseEmpty": "E2EE が有効ですが、パスフレーズが空です",
-        "passwordCredentialsIncomplete": "パスワードが有効です — ログインIDとパスワードの両方が必要です",
+        "passwordEmpty": "パスワードが有効ですが、空です",
         "failedToCreateUpload": "アップロードの作成に失敗しました",
         "textUpload": "テキストのアップロード",
         "filename": "ファイル名",
@@ -171,6 +170,8 @@
         "createEmptyUploadTooltip": "作成後にアップロードへファイルを追加できるようにします"
     },
     "downloadView": {
+        "protectedUpload": "パスワードで保護されたアップロード",
+        "unlock": "ロックを解除",
         "loadingUpload": "アップロードを読み込み中…",
         "comment": "コメント",
         "e2eeIndicator": "{link} でエンドツーエンド暗号化されています",

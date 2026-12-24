@@ -6,7 +6,6 @@ require (
 	cloud.google.com/go/storage v1.72.0
 	filippo.io/age v1.4.0
 	github.com/BurntSushi/toml v1.6.0
-	github.com/ProtonMail/go-crypto v1.5.2
 	github.com/boombuler/barcode v1.2.0
 	github.com/camathieu/pb v1.0.29-0.20190403132434-889de99fc8d5
 	github.com/docopt/docopt-go v0.0.0-20180111231733-ee0de3bc6815
@@ -57,7 +56,6 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
-	github.com/cloudflare/circl v1.6.3 // indirect
 	github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 // indirect
 	github.com/envoyproxy/go-control-plane/envoy v1.40.1-0.20261014170222-9c4befd3c419 // indirect
 	github.com/envoyproxy/protoc-gen-validate v1.3.3 // indirect

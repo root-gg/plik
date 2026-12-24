@@ -34,6 +34,14 @@ export function renderMarkdown(text) {
 }
 
 /**
+ * First line of a Markdown text, without its formatting: "# **Photos** for Bob" gives "Photos for Bob".
+ */
+export function markdownFirstLine(text) {
+    const html = renderMarkdown((text || '').trim().split('\n')[0])
+    return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim()
+}
+
+/**
  * Detect the mermaid theme from the current document color scheme.
  */
 function getMermaidTheme() {

@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/pilagod/gorm-cursor-paginator/v2/paginator"
@@ -20,11 +21,12 @@ func (b *Backend) UpdateUploadExpirationDate(upload *common.Upload) (err error) 
 	return b.db.Model(upload).Update("expire_at", upload.ExpireAt).Error
 }
 
-// GetUpload return an upload from the DB ( return nil and no error if not found )
+// GetUpload return an upload from the DB, from its ID or its short ID ( return nil and no error if not found )
+// The two can't be confused, only short IDs have dashes
 func (b *Backend) GetUpload(ID string) (upload *common.Upload, err error) {
 	upload = &common.Upload{}
 
-	err = b.db.Take(upload, &common.Upload{ID: ID}).Error
+	err = b.db.Where("id = ? OR short_id = ?", ID, strings.ToLower(ID)).Take(upload).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
 	} else if err != nil {

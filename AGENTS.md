@@ -32,7 +32,7 @@ Plik is a temporary file upload system (WeTransfer-like) written in Go, with a V
 | Config    | TOML (server), TOML (client `.plikrc`) |
 | Data      | File, OpenStack Swift, S3, Google Cloud Storage |
 | Metadata  | SQLite3, PostgreSQL, MySQL (via GORM) |
-| CI        | GitHub Actions (tests, docker build/deploy on PR comment, release, Helm chart publish) |
+| CI        | GitHub Actions (tests, docker build on PR comment or label, release, Helm chart publish) |
 
 ## Repo Layout
 
@@ -81,8 +81,8 @@ cd server && ./plikd        # Run server on http://127.0.0.1:8080
 ```
 
 #### Pull Request Deployments (GitHub Actions)
-- `docker build` (comment on PR): Builds and pushes image `rootgg/plik:pr-{PR_NUMBER}`
-- `docker deploy` (comment on PR): Deploy PR image to `plik.root.gg` (requires secrets)
+- `docker build` (comment on PR): Builds and pushes image `rootgg/plik:pr-<N>`
+- `preview` (label on PR): Builds the image on every push and deploys it to `https://pr-<N>.plik.bodji.net` (for a fork, comment `docker build` after each push)
 
 ## Test
 
@@ -120,7 +120,7 @@ make vuln                   # govulncheck (report only)
 - **Feature flags**: Four states — `disabled`, `enabled` (opt-in), `default` (opt-out), `forced`. Some flags use only a binary subset: e.g. `FeatureClients`, `FeatureApiTokens` (`disabled`/`enabled` only). `FeatureApiTokens=disabled` + `FeatureAuthentication=forced` auto-disables `FeatureClients`.
 - **Special values**: `0` = use server default, `-1` = unlimited (for file size, TTL, etc.)
 - **Error handling**: Handlers return HTTP errors; middleware chain panics on missing required context values
-- **ID generation**: Random hex strings (16 chars for files, 16 chars for uploads); CLI tokens use prefixed opaque format (`plik_` + 30 Base62 + 6 CRC32, 41 chars total)
+- **ID generation**: Random hex strings (16 chars for files, 16 chars for uploads); short IDs are 8 or 12 characters in groups of 4, like `k7m2-x9qr` (`GenerateShortID`); CLI tokens use prefixed opaque format (`plik_` + 30 Base62 + 6 CRC32, 41 chars total)
 - **Backend interface**: `data.Backend` is the storage abstraction; implementations are swappable via config
 - **Archive compression**: Enabled by default (`EnableArchiveCompression = true`). Can be disabled to `zip.Store` (no compression) on public instances to prevent CPU exhaustion DoS.
 - **Default admin provisioning**: `DefaultAdminLogin` / `DefaultAdminPassword` config options (+ `PLIKD_DEFAULT_ADMIN_LOGIN` / `PLIKD_DEFAULT_ADMIN_PASSWORD` env vars) create a local admin user on first startup via `ensureDefaultAdmin()`. Idempotent — skipped if the user already exists. Intended for bootstrap only; remove from config once a real admin account exists.

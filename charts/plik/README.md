@@ -123,6 +123,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.FeatureClients | string | `"enabled"` | Enable pre-built CLI clients download page |
 | plikd.FeatureComments | string | `"enabled"` | Enable upload comments |
 | plikd.FeatureDeleteAccount | string | `"enabled"` | Allow users to delete their account |
+| plikd.FeatureE2EE | string | `"enabled"` | Enable end-to-end encryption (`forced` = files that aren't encrypted are refused) |
 | plikd.FeatureExtendTTL | string | `"disabled"` | Allow users to extend an existing TTL |
 | plikd.FeatureGithub | string | `"enabled"` | Show GitHub link in the footer |
 | plikd.FeatureLocalLogin | string | `"enabled"` | Enable local login |
@@ -130,6 +131,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.FeaturePassword | string | `"enabled"` | Enable password-protected uploads |
 | plikd.FeatureRemovable | string | `"enabled"` | Enable removable uploads |
 | plikd.FeatureSetTTL | string | `"enabled"` | Allow users to set a custom TTL |
+| plikd.FeatureShortLink | string | `"enabled"` | Enable short links, easier to copy but also easier to guess (`forced` = every upload gets one) |
 | plikd.FeatureStream | string | `"enabled"` | Enable streaming uploads |
 | plikd.FeatureText | string | `"enabled"` | Enable plain-text paste mode |
 | plikd.GitHubApiClientID | string | `""` | GitHub OAuth app client ID |
@@ -156,6 +158,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.Path | string | `""` | URL path prefix (e.g. `/plik`) |
 | plikd.PlikDomain | string | `""` | Public webapp URL for OAuth redirects, CORS, and download domain redirects (e.g., `https://plik.example.com`) |
 | plikd.SessionTimeout | string | `"365d"` | User session timeout (e.g. `365d`, `24h`) |
+| plikd.ShortLinkLength | int | `8` | Characters in the ID of a short link: 8, or 12 which is much harder to guess |
 | plikd.SourceIpHeader | string | `""` | HTTP header to use for source IP (e.g. `X-Forwarded-For`) |
 | plikd.SslCert | string | `"plik.crt"` | Path to TLS certificate |
 | plikd.SslEnabled | bool | `false` | Enable HTTPS |

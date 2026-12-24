@@ -71,10 +71,11 @@
         "passphraseEmpty": "Lösenfrasen får inte vara tom",
         "copyPassphrase": "Kopiera lösenfras",
         "password": "Lösenord",
-        "passwordHelp": "Skydda uppladdningen med HTTP-grundautentisering",
-        "loginPlaceholder": "Användarnamn",
+        "passwordHelp": "Skydda uppladdningen med ett lösenord",
         "passwordPlaceholder": "Lösenord",
         "copyPassword": "Kopiera lösenord",
+        "shortLink": "Kort länk",
+        "shortLinkHelp": "Få en kort länk som är lätt att skriva av. Den är också lättare att gissa: lägg till ett lösenord om filerna är privata",
         "comment": "Kommentar",
         "commentHelp": "Lägg till ett Markdown-formaterat meddelande på nedladdningssidan",
         "extendTTL": "Förläng TTL vid åtkomst",
@@ -109,8 +110,6 @@
         "deleteUpload": "Radera uppladdning",
         "shareFailed": "Delning misslyckades",
         "shareTitle": "Dela",
-        "credentials": "Inloggningsuppgifter",
-        "login": "Användarnamn",
         "password": "Lösenord"
     },
     "dailyStats": {
@@ -160,7 +159,7 @@
         "creatingUpload": "Skapar uppladdning…",
         "commentRequired": "En kommentar krävs",
         "e2eePassphraseEmpty": "E2EE är aktiverat men lösenfrasen är tom",
-        "passwordCredentialsIncomplete": "Lösenordsskydd är aktiverat — både användarnamn och lösenord krävs",
+        "passwordEmpty": "Lösenordsskydd är aktiverat men lösenordet är tomt",
         "failedToCreateUpload": "Kunde inte skapa uppladdning",
         "textUpload": "Textuppladdning",
         "filename": "Filnamn",
@@ -171,6 +170,8 @@
         "createEmptyUploadTooltip": "Tillåt att lägga till filer i en uppladdning efter att den skapats"
     },
     "downloadView": {
+        "protectedUpload": "Lösenordsskyddad uppladdning",
+        "unlock": "Lås upp",
         "loadingUpload": "Laddar uppladdning…",
         "comment": "Kommentar",
         "e2eeIndicator": "End-to-end-krypterad med {link}",

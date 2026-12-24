@@ -12,7 +12,7 @@
  * browser-native fetch paths. This mirrors how api.js works in production.
  */
 
-import { test, expect } from '@playwright/test'
+import { test, expect, protectedUpload } from './fixtures.js'
 
 const ADMIN_LOGIN = 'admin'
 const ADMIN_PASSWORD = 'plikplik'
@@ -191,6 +191,18 @@ test.describe('Subpath — upload and download', () => {
         await expect(page.getByText('subpath-test.txt').first()).toBeVisible({ timeout: 5_000 })
     })
 
+    test('short link opens the download page', async ({ page }) => {
+        await loginAs(page, ADMIN_LOGIN, ADMIN_PASSWORD)
+        await page.locator('input[type="file"]').setInputFiles({ name: 'short.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') })
+        await page.getByText('Short link', { exact: true }).click()
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await expect(page).toHaveURL(/\/sub\/\w{4}-\w{4}$/)
+
+        await page.reload()
+        await expect(page.getByText('short.txt').first()).toBeVisible()
+        await expect(page).toHaveURL(/\/sub\/\w{4}-\w{4}$/)
+    })
+
     test('API calls use subpath-relative URLs', async ({ page }) => {
         // Verify that fetch('/upload') from the SPA actually hits /sub/upload
         const apiRequests = []
@@ -209,4 +221,13 @@ test.describe('Subpath — upload and download', () => {
             `API calls outside /sub/:\n${nonSubpath.join('\n')}`
         ).toHaveLength(0)
     })
+})
+
+test('unlock resumes a direct download under a subpath', async ({ page, request }) => {
+    const { id, file } = await protectedUpload(request)
+    await page.goto(`./file/${id}/${file.id}/sample.bin?dl=1`)
+    await page.getByLabel('Password', { exact: true }).fill('example')
+    const download = page.waitForEvent('download', { timeout: 5000 })
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    expect((await download).suggestedFilename()).toBe('sample.bin')
 })

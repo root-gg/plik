@@ -48,8 +48,9 @@ Upload Options:
   -S, --stream              Stream upload (blocks until receiver downloads)
   -t, --ttl TTL             Time before expiration (e.g. 30m, 24h, 7d)
   --extend-ttl              Extend expiration on each download
-  -p                        Prompt for upload login and password
-  --password PASSWD         Protect upload with login:password (default login: "plik")
+  --short-link              Get a short link, easier to copy but also easier to guess
+  -p                        Prompt for a password to protect the upload
+  --password PASSWD         Protect upload with a password (or login:password)
   --comments COMMENT        Set upload comments (Markdown)
   -n, --name NAME           Set filename when piping from STDIN
 
@@ -67,12 +68,11 @@ Archive Options:
 Encryption Options:
   -s                        Encrypt files using default settings from ~/.plikrc
   --not-secure              Disable encryption even if enabled in ~/.plikrc
-  --secure MODE             Encrypt files with backend (age | openssl | pgp, default: age)
+  --secure MODE             Encrypt files with backend (age | openssl, default: age)
   --passphrase PASSPHRASE   [age|openssl] Encryption passphrase (use '-' to prompt)
   --recipient RECIPIENT     [age] @github_user, ssh://host, URL, key, or age1...
-                            [pgp] Recipient name or email
   --cipher CIPHER           [openssl] Cipher algorithm (default: aes-256-cbc)
-  --secure-options OPTIONS  [openssl|pgp] Additional command line options
+  --secure-options OPTIONS  [openssl] Additional command line options
 
 Output Options:
   -q, --quiet               Suppress progress and non-essential output
@@ -133,15 +133,23 @@ File names must be different within an upload. To send files that share a name, 
 No CLI needed — upload with a single curl command:
 
 ```bash
-curl --form 'file=@/path/to/file' http://127.0.0.1:8080
+curl --upload-file /path/to/file http://127.0.0.1:8080/
 ```
 
 With authentication token:
 ```bash
-curl --form 'file=@/path/to/file' \
+curl --upload-file /path/to/file \
      --header 'X-PlikToken: xxxx-xxx-xxxx-xxxxx-xxxxxxxx' \
-     http://127.0.0.1:8080
+     http://127.0.0.1:8080/
 ```
+
+End the address with a `/`: curl adds the file name to it. To choose another name, or to send the output of a command, give the name:
+
+```bash
+mysqldump mydb | curl --upload-file - http://127.0.0.1:8080/mydb.sql
+```
+
+A form works too: `curl --form 'file=@/path/to/file' http://127.0.0.1:8080`
 
 ::: tip
 The `DownloadDomain` configuration option must be set for quick upload to work properly.
@@ -223,7 +231,7 @@ Key settings:
 <!-- BEGIN:PLIKRC -->
 ```toml
 # --- Server ---
-URL = "https://plik.root.gg"    # URL of the plik server
+URL = "https://plik.example.com" # URL of the plik server
 Token = ""                      # Authentication token (created via web UI or --login)
 Insecure = false                # Skip TLS certificate validation
 
@@ -233,11 +241,12 @@ Removable = false               # Allow anyone to delete the file (if available 
 Stream = false                  # Stream upload, blocks until download starts (if available server side)
 TTL = 0                         # Upload time-to-live in seconds (0 = server default)
 ExtendTTL = false               # Extend expiration on access (if available server side)
+ShortLink = false               # Get a short link, easier to copy but also easier to guess (if available server side)
 Comments = ""                   # Default upload comments (Markdown)
 
 # --- Authentication ---
-Login = ""                      # HTTP basic auth login
-Password = ""                   # HTTP basic auth password
+Login = ""                      # Login to use with the password (default: plik)
+Password = ""                   # Protect uploads with a password
 
 # --- Archive ---
 Archive = false                 # Archive files before upload
@@ -245,7 +254,7 @@ ArchiveMethod = "tar"           # Archive backend (tar | zip)
 
 # --- Encryption ---
 Secure = false                  # Encrypt files before upload
-SecureMethod = "age"            # Crypto backend (age | openssl | pgp)
+SecureMethod = "age"            # Crypto backend (age | openssl)
 
 # --- Output ---
 Debug = false                   # Verbose debug output
@@ -267,11 +276,9 @@ DefaultProfile = ""             # Default profile to use (can also be set via PL
 # [SecureOptions]
 #   Passphrase = ""             # [age|openssl] Encryption passphrase (auto-generated if omitted)
 #   Recipient = ""              # [age] @github_user, ssh://host, URL, ssh key, or age1...
-#                               # [pgp] Name or email to search in keyring
 #   Cipher = ""                 # [openssl] Cipher (default: aes-256-cbc)
 #   Options = "-md sha512 -pbkdf2 -iter 120000"  # [openssl] Additional command line options
 #   Openssl = ""                # [openssl] Path to openssl binary (default: /usr/bin/openssl)
-#   Keyring = ""                # [pgp] Path to GnuPG keyring (default: $GNUPGHOME/pubring.gpg or ~/.gnupg/pubring.gpg)
 
 # --- Profiles ---
 # Named profiles let you maintain different configurations
@@ -311,11 +318,9 @@ The `[SecureOptions]` table configures encryption backend-specific settings. Ava
 |-----|---------|-------------|---------|
 | `Passphrase` | age, openssl | Encryption passphrase (auto-generated if omitted) | — |
 | `Recipient` | age | `@github_user`, `ssh://host`, URL, ssh key, or `age1…` | — |
-| `Recipient` | pgp | Name or email to search in keyring | — |
 | `Cipher` | openssl | Cipher algorithm | `aes-256-cbc` |
 | `Options` | openssl | Additional command line options | `-md sha512 -pbkdf2 -iter 120000` |
 | `Openssl` | openssl | Path to openssl binary | `/usr/bin/openssl` |
-| `Keyring` | pgp | Path to GnuPG public keyring | `$GNUPGHOME/pubring.gpg` or `~/.gnupg/pubring.gpg` |
 
 ::: tip Passphrase vs Recipient
 For age, `Passphrase` and `Recipient` are mutually exclusive. If neither is set, a random passphrase is auto-generated.
@@ -333,7 +338,7 @@ Add `[Profiles.<name>]` sections to your `.plikrc`. Each profile inherits all to
 
 ```toml
 # ~/.plikrc — shared defaults
-URL = "https://plik.root.gg"
+URL = "https://plik.example.com"
 Token = "your-default-token"
 AutoUpdate = true
 DefaultProfile = "local"        # Optional (can also be set via PLIK_PROFILE env var)
@@ -454,4 +459,4 @@ chmod +x plik.sh
 wget https://github.com/root-gg/plik/releases/download/__VERSION__/plik-__VERSION__.sh
 ```
 
-Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, basic auth, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age/PGP encryption.
+Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age encryption.

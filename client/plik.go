@@ -28,8 +28,9 @@ Upload Options:
   -S, --stream              Stream upload (blocks until receiver downloads)
   -t, --ttl TTL             Time before expiration (e.g. 30m, 24h, 7d)
   --extend-ttl              Extend expiration on each download
-  -p                        Prompt for upload login and password
-  --password PASSWD         Protect upload with login:password (default login: "plik")
+  --short-link              Get a short link, easier to copy but also easier to guess
+  -p                        Prompt for a password to protect the upload
+  --password PASSWD         Protect upload with a password (or login:password)
   --comments COMMENT        Set upload comments (Markdown)
   -n, --name NAME           Set filename when piping from STDIN
 
@@ -47,12 +48,11 @@ Archive Options:
 Encryption Options:
   -s                        Encrypt files using default settings from ~/.plikrc
   --not-secure              Disable encryption even if enabled in ~/.plikrc
-  --secure MODE             Encrypt files with backend (age | openssl | pgp, default: age)
+  --secure MODE             Encrypt files with backend (age | openssl, default: age)
   --passphrase PASSPHRASE   [age|openssl] Encryption passphrase (use '-' to prompt)
   --recipient RECIPIENT     [age] @github_user, ssh://host, URL, key, or age1...
-                            [pgp] Recipient name or email
   --cipher CIPHER           [openssl] Cipher algorithm (default: aes-256-cbc)
-  --secure-options OPTIONS  [openssl|pgp] Additional command line options
+  --secure-options OPTIONS  [openssl] Additional command line options
 
 Output Options:
   -q, --quiet               Suppress progress and non-essential output

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bufio"
 	"bytes"
 	"crypto/md5"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/dustin/go-humanize"
+	"github.com/gorilla/mux"
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
@@ -20,6 +22,40 @@ type preprocessOutputReturn struct {
 	mimeType string
 	isText   bool
 	err      error
+}
+
+// ageHeader is the first line of the files encrypted with age, unless --armor was used
+const ageHeader = "age-encryption.org/v1\n"
+
+// readFile return the name and the content of the file to add
+//   - PUT /beach.jpg : the request body
+//   - POST : the "file" part of a multipart form
+func readFile(req *http.Request) (name string, content io.Reader, err error) {
+	if req.Method == http.MethodPut {
+		return mux.Vars(req)["filename"], req.Body, nil
+	}
+
+	multiPartReader, err := req.MultipartReader()
+	if err != nil {
+		return "", nil, fmt.Errorf("invalid multipart form : %s", err)
+	}
+
+	// Read multipart body until the "file" part
+	for {
+		part, err := multiPartReader.NextPart()
+		if err == io.EOF {
+			return "", nil, fmt.Errorf("missing file from multipart form")
+		}
+		if err != nil {
+			return "", nil, fmt.Errorf("invalid multipart form : %s", err)
+		}
+		if part.FormName() == "file" {
+			if part.FileName() == "" {
+				return "", nil, fmt.Errorf("missing file name from multipart form")
+			}
+			return part.FileName(), part, nil
+		}
+	}
 }
 
 // AddFile add a file to an existing upload.
@@ -39,38 +75,21 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		return
 	}
 
-	// Get file handle form multipart request
-	var fileReader io.Reader
-	multiPartReader, err := req.MultipartReader()
+	fileName, fileReader, err := readFile(req)
 	if err != nil {
-		ctx.InvalidParameter("multipart form : %s", err)
+		ctx.BadRequest("%s", err)
 		return
 	}
 
-	// Read multipart body until the "file" part
-	var fileName string
-	for {
-		part, errPart := multiPartReader.NextPart()
-		if errPart == io.EOF {
-			break
-		}
-		if errPart != nil {
-			ctx.InvalidParameter("multipart form : %s", errPart)
+	// Only the header is checked : without the passphrase the server can't tell more
+	if upload.E2EE != "" || config.FeatureE2EE == common.FeatureForced {
+		reader := bufio.NewReader(fileReader)
+		header, _ := reader.Peek(len(ageHeader))
+		if string(header) != ageHeader {
+			ctx.BadRequest("only files encrypted with age are accepted, for example with plik --secure age")
 			return
 		}
-		if part.FormName() == "file" {
-			fileReader = part
-			fileName = part.FileName()
-			break
-		}
-	}
-	if fileReader == nil {
-		ctx.MissingParameter("file from multipart form")
-		return
-	}
-	if fileName == "" {
-		ctx.MissingParameter("file name from multipart form")
-		return
+		fileReader = reader
 	}
 
 	// Get file from context
@@ -222,7 +241,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 
 	if ctx.IsQuick() {
 		// Do our best to print the file url in the response.
-		fileURL := ctx.GetConfig().GetFileURL(upload.ID, file.ID, file.Name, upload.Stream)
+		fileURL := ctx.GetConfig().GetFileURL(upload, file)
 		_, _ = resp.Write([]byte(fileURL + "\n"))
 	} else {
 		common.WriteJSONResponse(resp, file)
@@ -262,8 +281,7 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter io.Writ
 
 		// Detect the content-type using the 512 first bytes
 		if totalBytes == 0 {
-			ageHeader := []byte("age-encryption.org")
-			if bytesRead >= len(ageHeader) && bytes.HasPrefix(buf[:bytesRead], ageHeader) {
+			if bytes.HasPrefix(buf[:bytesRead], []byte(ageHeader)) {
 				mimeType = "application/octet-stream"
 			} else {
 				mimeType, isText = common.DetectMIME(buf[:bytesRead])

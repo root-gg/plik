@@ -107,7 +107,7 @@ plikd token delete --token xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 
 ## File & Upload Management
 
-Manage uploads and individual files in the system.
+Manage uploads and individual files in the system. `--upload` takes the ID of an upload or its short ID, such as `k7m2-x9qr`.
 
 ### List files
 

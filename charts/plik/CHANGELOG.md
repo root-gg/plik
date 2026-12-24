@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- New `plikd.FeatureShortLink` and `plikd.ShortLinkLength` values to configure short links (default: `enabled`, 8 characters)
+- New `plikd.FeatureE2EE` value to configure end-to-end encryption (default: `enabled`)
+
 ## [1.4.5]
 
 No Helm chart changes in this release.

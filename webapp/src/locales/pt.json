@@ -71,10 +71,11 @@
         "passphraseEmpty": "A passphrase não pode estar vazia",
         "copyPassphrase": "Copiar passphrase",
         "password": "Senha",
-        "passwordHelp": "Proteger o envio com credenciais de autenticação HTTP básica",
-        "loginPlaceholder": "Usuário",
+        "passwordHelp": "Proteger o envio com uma senha",
         "passwordPlaceholder": "Senha",
         "copyPassword": "Copiar senha",
+        "shortLink": "Link curto",
+        "shortLinkHelp": "Obter um link curto e fácil de copiar à mão. Também é mais fácil de adivinhar: adicione uma senha se os arquivos forem privados",
         "comment": "Comentário",
         "commentHelp": "Adicionar uma mensagem em Markdown à página de download",
         "extendTTL": "Estender TTL com acesso",
@@ -109,8 +110,6 @@
         "deleteUpload": "Excluir envio",
         "shareFailed": "Falha ao compartilhar",
         "shareTitle": "Upload Plik",
-        "credentials": "Credenciais",
-        "login": "Utilizador",
         "password": "Senha"
     },
     "dailyStats": {
@@ -160,7 +159,7 @@
         "creatingUpload": "Criando envio...",
         "commentRequired": "Um comentário é obrigatório",
         "e2eePassphraseEmpty": "A criptografia E2EE está ativada, mas a passphrase está vazia",
-        "passwordCredentialsIncomplete": "A proteção por senha está ativada — utilizador e senha são obrigatórios",
+        "passwordEmpty": "A proteção por senha está ativada, mas a senha está vazia",
         "failedToCreateUpload": "Não foi possível criar o envio",
         "textUpload": "Envio de texto",
         "filename": "Nome do arquivo",
@@ -171,6 +170,8 @@
         "createEmptyUploadTooltip": "Permite adicionar arquivos após a criação"
     },
     "downloadView": {
+        "protectedUpload": "Envio protegido por senha",
+        "unlock": "Desbloquear",
         "loadingUpload": "Carregando envio...",
         "comment": "Comentário",
         "e2eeIndicator": "Criptografado de ponta a ponta com {link}",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { renderMarkdown } from '../markdown.js'
+import { renderMarkdown, markdownFirstLine } from '../markdown.js'
 
 describe('renderMarkdown', () => {
     // ── Basic rendering ──
@@ -96,5 +96,16 @@ describe('renderMarkdown', () => {
     it('strips iframe tags', () => {
         const html = renderMarkdown('<iframe src="https://evil.com"></iframe>')
         expect(html).not.toContain('<iframe')
+    })
+})
+
+describe('markdownFirstLine', () => {
+    it('returns the first line without its formatting', () => {
+        expect(markdownFirstLine('# **Photos** for [Bob](https://example.com)\nThe best ones')).toBe('Photos for Bob')
+    })
+
+    it('returns nothing without a comment', () => {
+        expect(markdownFirstLine('')).toBe('')
+        expect(markdownFirstLine(undefined)).toBe('')
     })
 })

@@ -20,7 +20,7 @@ Plik is a temporary file upload system with three main components:
 
 | Type | Package | Description |
 |------|---------|-------------|
-| `Upload` | `server/common` | Container for files — has TTL, options (OneShot, Stream, Removable), password protection, E2EE scheme |
+| `Upload` | `server/common` | Container for files — has TTL, options (OneShot, Stream, Removable, ShortLink), password protection, E2EE scheme |
 | `File` | `server/common` | Individual file within an upload — has status, size, type, md5 |
 | `User` | `server/common` | Authenticated user (local, Google, GitHub, OVH, OIDC) — has quotas |
 | `Token` | `server/common` | Upload token (prefixed opaque: `plik_` + Base62 + CRC32) — authenticates CLI clients on behalf of a user |
@@ -215,9 +215,11 @@ When processing a request, limits are resolved via the custom `Context`:
 | Method | Path | Handler | Auth | Description |
 |--------|------|---------|------|-------------|
 | POST | `/` | `AddFile` | Token | Quick upload (auto-create upload + add file) |
+| PUT | `/{filename}` | `AddFile` | Token | Quick upload with the file as the request body (`curl --upload-file`) |
 | POST | `/upload` | `CreateUpload` | Token | Create upload with options |
 | GET | `/upload/{uploadID}` | `GetUpload` | Token | Get upload metadata |
 | DELETE | `/upload/{uploadID}` | `RemoveUpload` | Token | Delete upload |
+| POST | `/upload/{uploadID}/unlock` | `UnlockUpload` | Upload password or upload token | Set the cookie that lets a browser read a password-protected upload (`stdChain`) |
 | POST | `/file/{uploadID}` | `AddFile` | Token | Add file to upload |
 | POST | `/file/{uploadID}/{fileID}/{filename}` | `AddFile` | Token | Add file with known ID (stream mode) |
 | DELETE | `/file/{uploadID}/{fileID}/{filename}` | `RemoveFile` | Token | Remove file |
@@ -225,6 +227,10 @@ When processing a request, limits are resolved via the custom `Context`:
 | POST | `/stream/{uploadID}/{fileID}/{filename}` | `AddFile` | Token | Stream upload |
 | HEAD/GET | `/stream/{uploadID}/{fileID}/{filename}` | `GetFile` | Token | Stream download |
 | HEAD/GET | `/archive/{uploadID}/{filename}` | `GetArchive` | Token | Download as zip |
+| HEAD/GET | `/{shortID}` | (webapp) | Open | Page of an upload with a short link |
+| HEAD/GET | `/{shortID}/{filename}` | `GetFile` | Token | Download file of an upload with a short link |
+
+`{uploadID}` can be the ID of an upload or its short ID.
 
 ### Authentication Endpoints
 
@@ -285,6 +291,12 @@ When processing a request, limits are resolved via the custom `Context`:
 2. Server creates JWT session cookie (`plik-session`) signed with server-generated key
 3. XSRF cookie (`plik-xsrf`) must be echoed in `X-XSRFToken` header for mutating requests
 4. Cookies are `Secure` when `AssumeHTTPS` is enabled (auto from `SslEnabled` or HTTPS `PlikDomain`)
+
+### Unlock Cookie (per password-protected upload)
+1. The web app sends the upload password, or the upload token, to `POST /upload/{uploadID}/unlock`
+2. Server sets the `plik-unlock-{uploadID}` cookie, signed with the same server-generated key as the session cookie
+3. The cookie gives the same access as the password, for 24 hours
+4. CLI and API clients, and servers without web interface or with a separate download domain, use HTTP Basic authentication instead
 
 ### Upload Token (per-upload)
 1. Every upload gets a random `UploadToken` on creation (returned in the `POST /upload` response)
@@ -450,7 +462,7 @@ docs/
 
 - **Build**: `make docs` (or `cd docs && npm run dev` for local dev server)
 - **Deploy**: Automated via `.github/workflows/pages.yml` on push to `master` when `docs/**` or any `ARCHITECTURE.md` changes
-- **CI**: Build is verified on every push/PR via `.github/workflows/tests.yaml`. Automated docker build (`docker build` comment) and deploy (`docker deploy` comment) are available on PRs.
+- **CI**: Build is verified on every PR via `.github/workflows/tests.yaml`. On a PR, the `docker build` comment publishes a Docker image and the `preview` label also deploys it.
 
 **Build pipeline** (`make docs`):
 

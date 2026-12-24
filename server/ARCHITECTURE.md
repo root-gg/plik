@@ -46,16 +46,16 @@ Core types used throughout the server:
 
 | File | Content |
 |------|---------|
-| `upload.go` | `Upload` struct — container for files with TTL, options, password, E2EE scheme. `Sanitize()` populates `DownloadURL` (= `config.DownloadURL`) alongside the legacy `DownloadDomain` field for backward compatibility. |
+| `upload.go` | `Upload` struct — container for files with TTL, options, password, E2EE scheme. `Sanitize()` populates `DownloadURL` (= `config.DownloadURL`) alongside the legacy `DownloadDomain` field for backward compatibility. `ShortID` is only set for uploads with a short link. `GetURLPath()` and `GetFileURLPath()` build the links to the upload and its files. |
 | `file.go` | `File` struct + status constants (`missing`/`uploading`/`uploaded`/`removed`/`deleted`). `Downloads` and `LastDownloadedAt` are cleared by `Upload.Sanitize()` unless the caller is an upload admin |
 | `link_preview_bot.go` | `IsLinkPreviewBot()` — detects messaging apps link preview bots from their User-Agent |
 | `user.go` | `User` struct + provider constants (`local`/`google`/`ovh`/`oidc`/`github`), includes `Theme` field for webapp theme preference |
 | `token.go` | `Token` struct — prefixed opaque tokens (`plik_` + Base62 random + CRC32 checksum). Backward-compatible with legacy UUIDv4 tokens. |
 | `cli_auth_session.go` | `CLIAuthSession` struct — ephemeral device auth sessions for CLI login |
-| `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(uploadID, fileID, name, stream)`, `GetArchiveURL(uploadID, name)` — centralise all download link construction. |
+| `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(upload, file)` — centralise all download link construction. |
 | `feature_flags.go` | Feature flag types: `disabled`/`enabled`/`default`/`forced` |
 | `settings.go` | `Setting` struct — server-level key/value (e.g., auth signing key) |
-| `authentication.go` | `SessionAuthenticator` — JWT session cookie management |
+| `authentication.go` | `SessionAuthenticator` — signs and checks the JWT cookies: user session, and unlock cookie of a password-protected upload |
 | `paging.go` | `PagingQuery` — pagination parameters |
 | `stats.go` | `ServerStats` — current upload/file/user counts. `DailyStats` — files uploaded, data uploaded and downloads of one day (`daily_stats` table, one row per UTC day with some activity) |
 | `metrics.go` | `PlikMetrics` — Prometheus metric registry |
@@ -202,15 +202,16 @@ Each middleware is a function that takes a `context.Context` and optionally call
 | `source_ip.go` | `SourceIP` | Extract client IP (supports `X-Forwarded-For` header) |
 | `authenticate.go` | `Authenticate(acceptToken)` | Parse session cookie / X-PlikToken header → set user/token |
 | `impersonate.go` | `Impersonate` | Admin impersonation support |
-| `upload.go` | `Upload` | Resolve `{uploadID}` → load upload + check auth |
-| `file.go` | `File` | Resolve `{fileID}` → load file from upload |
+| `unlock.go` | `UnlockPassword` | Pass the password of the request body to `Upload`, which checks it |
+| `upload.go` | `Upload` | Resolve `{uploadID}`, an ID or a short ID → load upload + check auth. `askPassword()` answers a request without the right password: form in the web app, redirect to it for a direct link in a browser, HTTP Basic for other clients |
+| `file.go` | `File` | Resolve `{fileID}`, or `{filename}` for short links → load file from upload |
 | `create_upload.go` | `CreateUpload` | Parse upload creation params for quick upload |
 | `paginate.go` | `Paginate` | Parse pagination query params |
 | `redirect.go` | `RedirectOnFailure` | Redirect to webapp on error (for browser requests) |
 | `block_bot_download.go` | `BlockBotDownload` | Block messaging app link preview bots from downloading one-shot/streaming files (returns 406) |
 | `user.go` | `User` | Resolve `{userID}` → load user (admin or self) |
 | `cors.go` | `CORSPreflight` | Short-circuits OPTIONS preflight requests with CORS headers (runs before Upload/File middleware). Allows `X-UploadToken` so the webapp can fetch files as the upload admin from the download domain |
-| `limit_body.go` | `LimitBody` | Wraps request body with `http.MaxBytesReader` (1 MiB) to reject oversized payloads on JSON API endpoints. In `stdChain` — auto-skips GET/HEAD/DELETE/OPTIONS and file upload paths (`/`, `/file/*`, `/stream/*`) which have their own stream-based size limiting. |
+| `limit_body.go` | `LimitBody` | Wraps request body with `http.MaxBytesReader` (1 MiB) to reject oversized payloads on JSON API endpoints. In `stdChain` — auto-skips GET/HEAD/DELETE/OPTIONS and file uploads (`PUT`, and the paths `/`, `/file/*`, `/stream/*`) which have their own stream-based size limiting. |
 | `download_domain.go` | `RestrictDownloadDomain` | Router-level middleware: blocks non-file routes on the download domain when PlikDomain is also set (redirects to PlikDomain) |
 
 ---
@@ -222,7 +223,7 @@ Each handler file contains one or more `http.Handler` functions.
 | File | Handlers | Description |
 |------|----------|-------------|
 | `create_upload.go` | `CreateUpload` | Create upload with options, validate config/quotas |
-| `add_file.go` | `AddFile` | Upload file to existing upload (multipart). Without a file ID, sends the file declared under this name when the upload was created, or adds a new one (`Context.CreateFile` refuses a name already used). Detects content type via [`gabriel-vasile/mimetype`](https://github.com/gabriel-vasile/mimetype) magic-number sniffing (200+ formats). E2EE uploads are forced to `application/octet-stream` via age-header detection. On stream upload error, resets file to `missing` (retryable); on regular upload error, purges partial data and marks the file `deleted`. |
+| `add_file.go` | `AddFile` | Upload file to existing upload (multipart). Without a file ID, sends the file declared under this name when the upload was created, or adds a new one (`Context.CreateFile` refuses a name already used). Detects content type via [`gabriel-vasile/mimetype`](https://github.com/gabriel-vasile/mimetype) magic-number sniffing (200+ formats). E2EE uploads, and all of them with `FeatureE2EE = "forced"`, only accept files that start with the age header. Those are saved as `application/octet-stream`. On stream upload error, resets file to `missing` (retryable); on regular upload error, purges partial data and marks the file `deleted`. |
 | `get_upload.go` | `GetUpload` | Return upload metadata |
 | `get_file.go` | `GetFile` | Download file, handle OneShot, extend TTL, support HTTP range requests (via `http.ServeContent` for non-stream/non-oneshot). E2EE uploads: redirects webapp to download page, forces `application/octet-stream` |
 | `get_archive.go` | `GetArchive` | Download all files as zip. Compression method controlled by `EnableArchiveCompression` (default: `zip.Deflate`). Disable to prevent CPU exhaustion DoS on public instances. |

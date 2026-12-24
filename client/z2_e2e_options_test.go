@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/root-gg/plik/server/common"
 )
 
 func TestCLI_DisableStdin(t *testing.T) {
@@ -33,6 +35,24 @@ func TestCLI_DisableStdin(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, config.DisableStdin, "--stdin should override DisableStdin")
 	})
+}
+
+// A script must see that the server refused a file
+func TestCLI_RefusedFile(t *testing.T) {
+	serverConfig := testServer.GetConfig()
+	serverConfig.FeatureE2EE = common.FeatureForced
+	defer func() { serverConfig.FeatureE2EE = common.FeatureEnabled }()
+
+	dir := t.TempDir()
+	createTestFile(t, dir, "FILE1", testContent)
+
+	for _, option := range []string{"--quiet", "--json"} {
+		_, err := runCLIExpectError(t, newTestConfig(), map[string]any{
+			"FILE": []string{dir + "/FILE1"},
+			option: true,
+		})
+		require.ErrorContains(t, err, "only files encrypted with age are accepted", option)
+	}
 }
 
 func TestCLI_OneShot(t *testing.T) {
@@ -120,38 +140,39 @@ func TestCLI_ExtendTTL(t *testing.T) {
 	require.Equal(t, true, meta["extend_ttl"], "extend_ttl should be true")
 }
 
+func TestCLI_ShortLink(t *testing.T) {
+	dir := t.TempDir()
+	createTestFile(t, dir, "FILE1", testContent)
+
+	config := newTestConfig()
+	config.Quiet = false
+
+	result := runCLI(t, config, map[string]any{
+		"FILE":         []string{dir + "/FILE1"},
+		"--short-link": true,
+	})
+
+	link := testServerURL + "/[0-9a-z]{4}-[0-9a-z]{4}"
+	require.Regexp(t, link+"\n", result.Stdout, "missing short link of the upload")
+	require.Regexp(t, link+"/FILE1", result.Stdout, "missing short link of the file")
+	require.NotContains(t, result.Stdout, "/file/", "unexpected long link")
+}
+
 func TestCLI_Password(t *testing.T) {
 	dir := t.TempDir()
 	createTestFile(t, dir, "FILE1", testContent)
 
 	config := newTestConfig()
+	config.Quiet = false
 
 	result := runCLI(t, config, map[string]any{
 		"FILE":       []string{dir + "/FILE1"},
-		"--password": "foo:bar",
+		"--password": "foo bar:baz",
 	})
 
-	meta := getUploadMetadataAuth(t, result.Stdout, "foo", "bar")
+	meta := getUploadMetadataAuth(t, result.Stdout, "foo bar", "baz")
 	require.Equal(t, true, meta["protectedByPassword"], "protectedByPassword should be true")
-}
-
-func TestCLI_PromptedPassword(t *testing.T) {
-	// This test verifies the -p flag path, which prompts for login/password.
-	// We simulate by directly setting config.Login and config.Password
-	// since the actual prompt requires interactive stdin.
-	dir := t.TempDir()
-	createTestFile(t, dir, "FILE1", testContent)
-
-	config := newTestConfig()
-	config.Login = "foo"
-	config.Password = "bar"
-
-	result := runCLI(t, config, map[string]any{
-		"FILE": []string{dir + "/FILE1"},
-	})
-
-	meta := getUploadMetadataAuth(t, result.Stdout, "foo", "bar")
-	require.Equal(t, true, meta["protectedByPassword"], "protectedByPassword should be true")
+	require.Contains(t, result.Stdout, `curl -s -u 'foo bar' "`, "the printed command should ask for the password")
 }
 
 func TestCLI_Comments(t *testing.T) {

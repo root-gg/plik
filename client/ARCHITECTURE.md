@@ -18,12 +18,12 @@ client/
 ├── update.go        ← self-update mechanism (PlikCLI method)
 ├── update_test.go   ← unit tests for update flow (early exits, error handling)
 ├── archive/         ← archive backends (tar, zip) — errors via CloseWithError
-├── crypto/          ← crypto backends (openssl, pgp, age) — errors via CloseWithError
+├── crypto/          ← crypto backends (openssl, age) — errors via CloseWithError
 ├── setup_test.go    ← e2e test infrastructure (TestMain, server lifecycle, helpers)
 ├── z1_e2e_basics_test.go   ← basic CLI tests (info, debug, single/multi file, stdin)
 ├── z2_e2e_options_test.go  ← upload option tests (oneshot, ttl, quiet, JSON, etc.)
 ├── z3_e2e_archive_test.go  ← archive backend tests (tar, zip)
-├── z4_e2e_crypto_test.go   ← crypto backend tests (openssl, pgp, age)
+├── z4_e2e_crypto_test.go   ← crypto backend tests (openssl, age)
 ├── z5_e2e_profiles_test.go ← profile e2e tests (upload, inheritance, info)
 ├── .plikrc          ← example client configuration
 └── plik.sh          ← bash upload wrapper
@@ -100,7 +100,7 @@ The config file supports named profiles via `[Profiles.<name>]` TOML sections. E
 **Key helpers**:
 - `parseProfiles(input string) []string` — splits a comma-separated profile string into a deduplicated ordered list. Trims whitespace, drops empty segments.
 - `SingleProfile() (string, error)` — returns the single active profile name, or errors if multiple profiles are active. Used as the DRY gate by `--login` (in `plik.go`) and `saveToken` (in `login.go`) which require exactly one profile to know where to write the token.
-- `NewClient(name string) *plik.Client` — creates a `plik.Client` from the config with all upload defaults (`Token`, `Stream`, `OneShot`, `Removable`, `TTL`, `ExtendTTL`, `Comments`, `Login`, `Password`) set on the client. `plik.Client.NewUpload()` inherits these automatically via the embedded `*UploadParams` copy. Used by `plik.go` (CLI), `mcp.go` (MCP server), and test helpers.
+- `NewClient(name string) *plik.Client` — creates a `plik.Client` from the config with all upload defaults (`Token`, `Stream`, `OneShot`, `Removable`, `TTL`, `ExtendTTL`, `ShortLink`, `Comments`, `Login`, `Password`) set on the client. `plik.Client.NewUpload()` inherits these automatically via the embedded `*UploadParams` copy. Used by `plik.go` (CLI), `mcp.go` (MCP server), and test helpers.
 
 The runtime `CliConfig` carries `ActiveProfiles []string` (the resolved profile name(s)), `ProfileSource string` (`"flag"` from `-P`, `"env"` from `PLIK_PROFILE`, `"default"` from `DefaultProfile`, or `""` for none), and `AvailableProfiles []string` (list of all profiles defined in the config) — all are `toml:"-"` and not serialized. `DefaultProfile string` (the file-level default) stays a plain string in the config struct. The MCP safety gate only locks profile switching when `ProfileSource == "flag"` (explicit `-P`); `DefaultProfile` does not lock.
 
@@ -136,7 +136,6 @@ Archives wrap multiple files/directories into a single upload file. Errors are p
 | Backend | Description |
 |---------|-------------|
 | `openssl` | Symmetric encryption via OpenSSL CLI (configurable cipher). Uses `binutil.LookupBinary` for portable binary discovery. **Deprecated** — use `age` instead |
-| `pgp` | Asymmetric encryption using pure Go `openpgp` from `github.com/ProtonMail/go-crypto` (no external gpg binary needed). Keyring path respects `$GNUPGHOME` (default: `~/.gnupg/pubring.gpg`). **Deprecated** — use `age` instead |
 | `age` | Modern encryption via [age](https://age-encryption.org/). Supports passphrase, X25519, SSH recipients (`@github_user`, URL, raw key), and SSH host key scanning (`ssh://hostname`). URLs can serve SSH keys **and** native `age1…` recipients. Plain HTTP URLs trigger a MITM security prompt (default: decline). **Default backend.** Sets `upload.E2EE = "age"` for webapp interop (passphrase mode only) |
 
 Encryption wraps the file data stream before upload. Errors are propagated via `io.PipeWriter.CloseWithError()` from the encryption goroutine. All backends expose a `Stderr io.Writer` field (default: `os.Stderr`) and a `SetStderr(w io.Writer)` method so that `PlikCLI` can redirect diagnostic output (passphrase display, recipient resolution progress, warnings) through its injectable writer for test capture.
@@ -189,10 +188,10 @@ End-to-end tests run against an ephemeral `plikd` server (started in `TestMain`)
 | `z1_e2e_basics_test.go` | Info, debug, single/multi file, custom name, stdin |
 | `z2_e2e_options_test.go` | Oneshot, removable, stream, TTL, password, comments, quiet, JSON, not-secure, error paths |
 | `z3_e2e_archive_test.go` | Tar (single, multi, dir, compression, options, name), zip (single, dir, options, name, dir+name) |
-| `z4_e2e_crypto_test.go` | OpenSSL (auto/custom/prompted passphrase + decrypt round-trip, cipher, options), PGP (encrypt+decrypt), Age (passphrase + decrypt round-trip, recipient + decrypt) |
+| `z4_e2e_crypto_test.go` | OpenSSL (auto/custom/prompted passphrase + decrypt round-trip, cipher, options), Age (passphrase + decrypt round-trip, recipient + decrypt) |
 | `z5_e2e_profiles_test.go` | Profile upload (settings flow through), base config inheritance, info output with/without profiles |
 
-Tests requiring external binaries (`tar`, `zip`, `gpg`, `age`, `openssl`) use `requireBinary()` to fail immediately if unavailable.
+Tests requiring external binaries (`tar`, `zip`, `age`, `openssl`) use `requireBinary()` to fail immediately if unavailable.
 
 ---
 

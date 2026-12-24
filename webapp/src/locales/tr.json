@@ -71,10 +71,11 @@
         "passphraseEmpty": "Şifreleme parolası boş olamaz",
         "copyPassphrase": "Şifreleme parolasını kopyala",
         "password": "Parola",
-        "passwordHelp": "Yüklemeyi HTTP temel kimlik doğrulama bilgileriyle koruyun",
-        "loginPlaceholder": "Kullanıcı adı",
+        "passwordHelp": "Yüklemeyi parolayla koruyun",
         "passwordPlaceholder": "Parola",
         "copyPassword": "Parolayı kopyala",
+        "shortLink": "Kısa bağlantı",
+        "shortLinkHelp": "Elle yazması kolay, kısa bir bağlantı alın. Tahmin edilmesi de daha kolaydır: dosyalar özelse parola ekleyin",
         "comment": "Yorum",
         "commentHelp": "İndirme sayfasına Markdown biçiminde bir mesaj ekleyin",
         "extendTTL": "Erişildiğinde TTL'yi uzat",
@@ -109,8 +110,6 @@
         "deleteUpload": "Yüklemeyi sil",
         "shareFailed": "Paylaşılamadı",
         "shareTitle": "Paylaş",
-        "credentials": "Kimlik bilgileri",
-        "login": "Kullanıcı adı",
         "password": "Parola"
     },
     "dailyStats": {
@@ -160,7 +159,7 @@
         "creatingUpload": "Yükleme oluşturuluyor...",
         "commentRequired": "Yorum zorunludur",
         "e2eePassphraseEmpty": "E2EE etkin ancak şifreleme parolası boş",
-        "passwordCredentialsIncomplete": "Parola koruması etkin — hem kullanıcı adı hem de parola gereklidir",
+        "passwordEmpty": "Parola koruması etkin ancak parola boş",
         "failedToCreateUpload": "Yükleme oluşturulamadı",
         "textUpload": "Metin yükleme",
         "filename": "Dosya adı",
@@ -171,6 +170,8 @@
         "createEmptyUploadTooltip": "Yükleme oluşturulduktan sonra dosya eklenmesine izin verir"
     },
     "downloadView": {
+        "protectedUpload": "Parola korumalı yükleme",
+        "unlock": "Kilidi aç",
         "loadingUpload": "Yükleme bilgileri alınıyor...",
         "comment": "Yorum",
         "e2eeIndicator": "Uçtan uca şifreleme: {link}",

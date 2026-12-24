@@ -8,6 +8,8 @@ on:
       - "docs/**"
       - "**/ARCHITECTURE.md"
       - ".github/workflows/pages.yml"
+  release:
+    types: [released] # the site shows the version of the release
 
 permissions:
   contents: write

@@ -24,19 +24,6 @@ func TestFileNoUpload(t *testing.T) {
 	context.TestInternalServerError(t, rr, "missing upload from context")
 }
 
-func TestFileNoFileID(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.SetUpload(&common.Upload{})
-
-	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	File(ctx, common.DummyHandler).ServeHTTP(rr, req)
-
-	context.TestMissingParameter(t, rr, "file ID")
-}
-
 func TestFileNoFileName(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.SetUpload(&common.Upload{})

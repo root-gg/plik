@@ -47,7 +47,7 @@ AssumeHTTPS = true
 
 This enables:
 - **Strict-Transport-Security (HSTS)**: `max-age=31536000` — instructs browsers to always use HTTPS
-- **Secure Cookies**: session cookies include the `Secure` flag and are only transmitted over HTTPS connections
+- **Secure Cookies**: session cookies and the cookies of [unlocked uploads](#upload-password-protection) include the `Secure` flag and are only transmitted over HTTPS connections
 
 ### Auto-Detection
 
@@ -63,7 +63,13 @@ When `AssumeHTTPS` is enabled, session cookies have the `Secure` flag and can **
 
 ## Upload Password Protection
 
-When `FeaturePassword` is enabled, uploads can be protected with a login/password pair. Credentials are transmitted via HTTP Basic Authentication.
+When `FeaturePassword` is enabled, uploads can be protected with a password. The CLI and API use HTTP Basic authentication, with any login.
+
+In a browser, the download page asks for the password:
+
+- A direct link to a file opens that page first, then the download starts.
+- The browser gets a cookie (`plik-unlock-<upload ID>`) that gives the same access as the password for 24 hours. The uploader's browser gets it too, without typing the password.
+- Without the web interface, or with a separate [`DownloadDomain`](#download-domain), the browser shows its own login pop-up instead.
 
 Passwords are hashed using **bcrypt(sha256(credentials))** before storage; the plaintext is never persisted. The SHA-256 pre-hash ensures credentials of any length are securely handled within bcrypt's input constraints.
 
@@ -75,6 +81,16 @@ Passwords are hashed using **bcrypt(sha256(credentials))** before storage; the p
 ::: tip
 Legacy uploads (created before version 1.4) use MD5 hashing and continue to work until they expire.
 :::
+
+## Short Links
+
+An upload can have a short link, such as `https://plik.example.com/k7m2-x9qr`. It is easier to copy, but also easier to guess than a long link. If a server has 10,000 short links, somebody trying 5,000 IDs per second finds one in about 6 hours.
+
+With `ShortLinkLength = 12`, it takes about 700 years. Use it on a public server, or with `FeatureShortLink = "forced"`, which gives every upload a short link.
+
+By default, an upload only gets a short link if its owner asks for one. Protect the upload with a password if the files are private.
+
+With `FeatureShortLink = "disabled"`, no new short link can be created. The existing ones work until their uploads expire.
 
 ## Archive Compression
 
@@ -105,9 +121,9 @@ It is recommended to serve uploaded files on a separate (sub-)domain to:
 When using a download domain, three configuration options work together:
 
 ```toml
-PlikDomain     = "https://plik.root.gg"       # Main webapp URL (recommended when DownloadDomain is set)
-DownloadDomain = "https://dl.plik.root.gg"    # Separate domain for serving files
-DownloadDomainAlias = []                       # Additional accepted download hosts
+PlikDomain     = "https://plik.example.com"       # Main webapp URL (recommended when DownloadDomain is set)
+DownloadDomain = "https://dl.plik.example.com"    # Separate domain for serving files
+DownloadDomainAlias = []                           # Additional accepted download hosts
 ```
 
 **`PlikDomain`** — The public URL where the webapp is served. **Domain only — no path component.** If a path is included (e.g., `https://plik.example.com/app`), Plik will strip it with a startup warning and use the `Path` config option instead. When set:
@@ -123,6 +139,7 @@ Setting `PlikDomain` alone does **not** enforce any domain check on file downloa
 - File/archive download requests are rejected unless the `Host` header matches the download domain (or an alias)
 - Non-file requests (webapp UI, API) on the download domain are **blocked** when `PlikDomain` is also set (see below)
 - The computed `downloadURL` field (returned in `/config` and upload API responses) equals `DownloadDomain + Path`
+- Browsers ask for the password of a [protected upload](#upload-password-protection) in their own pop-up, not in the form of the web app
 
 
 **`DownloadDomainAlias`** — Additional hostnames accepted for file downloads. Useful when:
@@ -133,7 +150,7 @@ Setting `PlikDomain` alone does **not** enforce any domain check on file downloa
 
 When **both** `PlikDomain` and `DownloadDomain` are configured, Plik **blocks** the webapp UI and API endpoints from being served on the download domain. This is critical because:
 
-- An attacker could share a link like `https://dl.plik.root.gg/` — the user sees the familiar Plik UI but on the download domain
+- An attacker could share a link like `https://dl.plik.example.com/` — the user sees the familiar Plik UI but on the download domain
 - If the user logs in on this domain, their session cookie is exposed to uploaded content
 - Uploaded JavaScript could make authenticated API calls on behalf of the user
 
@@ -145,7 +162,7 @@ If only `DownloadDomain` is set without `PlikDomain`, the UI/API restriction is 
 
 | Request type | Download domain behavior |
 |---|---|
-| File/stream/archive | ✅ Served normally |
+| File/stream/archive, and [short links](#short-links) of files | ✅ Served normally |
 | `/health` | ✅ Served normally (for load balancer probes) |
 | Everything else (UI, API) | 🔄 Redirect to `PlikDomain` |
 
@@ -153,8 +170,8 @@ If only `DownloadDomain` is set without `PlikDomain`, the UI/API restriction is 
 For the best security and user experience, configure **both** `PlikDomain` and `DownloadDomain`:
 
 ```toml
-PlikDomain     = "https://plik.root.gg"
-DownloadDomain = "https://dl.plik.root.gg"
+PlikDomain     = "https://plik.example.com"
+DownloadDomain = "https://dl.plik.example.com"
 ```
 
 This gives you:
@@ -174,7 +191,7 @@ When both domains are configured, Plik adds `Access-Control-Allow-Origin: <PlikD
 If you see this error:
 
 ```
-Invalid download domain 127.0.0.1:8080, expected plik.root.gg
+Invalid download domain 127.0.0.1:8080
 ```
 
 `DownloadDomain` checks the `Host` header of incoming HTTP requests. By default, reverse proxies like Nginx and Apache do not forward this header. Make sure to configure:

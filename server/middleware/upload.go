@@ -4,15 +4,43 @@ import (
 	"crypto/subtle"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/gorilla/mux"
 
-	"github.com/root-gg/utils"
-
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
 )
+
+// askPassword refuses a request without the right password, and asks for it:
+//   - the web app gets X-Plik-Password, and shows its password form
+//   - a browser opening a direct link is redirected to that form
+//   - other clients get HTTP Basic authentication
+func askPassword(ctx *context.Context, resp http.ResponseWriter, req *http.Request, message string) {
+	config := ctx.GetConfig()
+
+	// The cookie of the form isn't sent to a separate download domain
+	hasForm := !config.NoWebInterface && config.DownloadDomain == ""
+
+	// curl and wget don't ask for HTML
+	if hasForm && req.Method == http.MethodGet && strings.Contains(req.Header.Get("Accept"), "text/html") {
+		// The ID or the short ID, as in the link
+		page := config.Path + "/#/?id=" + mux.Vars(req)["uploadID"]
+		http.Redirect(resp, req, page+"&download="+url.QueryEscape(req.RequestURI), http.StatusSeeOther)
+		return
+	}
+
+	if hasForm && common.IsPlikWebapp(req) {
+		resp.Header().Set("X-Plik-Password", "required")
+	} else {
+		resp.Header().Set("WWW-Authenticate", "Basic realm=\"plik\"")
+	}
+
+	// Shouldn't redirect here to let the browser ask for credentials and retry
+	ctx.SetRedirectOnFailure(false)
+	ctx.Unauthorized("please provide valid credentials to access this upload : %s", message)
+}
 
 // Upload retrieve the requested upload metadata from the metadataBackend and save it to the request context.
 func Upload(ctx *context.Context, next http.Handler) http.Handler {
@@ -39,7 +67,7 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 		}
 
 		// Update request logger prefix
-		prefix := fmt.Sprintf("%s[%s]", log.Prefix, uploadID)
+		prefix := fmt.Sprintf("%s[%s]", log.Prefix, upload.ID)
 		log.SetPrefix(prefix)
 
 		// Test if upload is not expired
@@ -84,54 +112,22 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 			}
 		}
 
-		forbidden := func(message string) {
-			resp.Header().Set("WWW-Authenticate", "Basic realm=\"plik\"")
-
-			message = fmt.Sprintf("please provide valid credentials to access this upload : %s", message)
-
-			// Shouldn't redirect here to let the browser ask for credentials and retry
-			ctx.SetRedirectOnFailure(false)
-			ctx.Fail(message, nil, http.StatusUnauthorized)
+		if upload.ProtectedByPassword {
+			// Or a CDN could serve the files without the password
+			resp.Header().Set("Cache-Control", "private")
 		}
 
-		// Handle basic auth if upload is password protected
-		if upload.ProtectedByPassword && !upload.IsAdmin {
-			if req.Header.Get("Authorization") == "" {
-				forbidden("missing Authorization header")
+		// Check the unlock cookie or the password if upload is password protected
+		if upload.ProtectedByPassword && !upload.IsAdmin && !ctx.GetAuthenticator().CheckUnlockCookie(req, upload) {
+			// The password is enough: any login is accepted, as recipients rarely know it
+			_, password, ok := req.BasicAuth()
+			if !ok {
+				askPassword(ctx, resp, req, "missing or invalid Authorization header")
 				return
 			}
-
-			// Basic auth Authorization header must be set to
-			// "Basic base64("login:password")". Only the md5sum
-			// of the base64 string is saved in the upload metadata
-			auth := strings.Split(req.Header.Get("Authorization"), " ")
-			if len(auth) != 2 {
-				forbidden("invalid Authorization header")
+			if !common.CheckUploadPassword(upload, password) {
+				askPassword(ctx, resp, req, "invalid credentials")
 				return
-			}
-			if auth[0] != "Basic" {
-				forbidden("invalid http authorization scheme")
-				return
-			}
-			b64Creds := auth[1]
-			if strings.HasPrefix(upload.Password, "$2") {
-				// bcrypt(sha256) hash (new uploads)
-				if !common.CheckUploadPassword(b64Creds, upload.Password) {
-					forbidden("invalid credentials")
-					return
-				}
-			} else {
-				// Legacy MD5 hash (old uploads, will expire naturally)
-				var md5sum string
-				md5sum, err = utils.Md5sum(b64Creds)
-				if err != nil {
-					forbidden("unable to hash credentials")
-					return
-				}
-				if md5sum != upload.Password {
-					forbidden("invalid credentials")
-					return
-				}
 			}
 		}
 

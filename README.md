@@ -29,8 +29,9 @@ https://github.com/user-attachments/assets/9185798a-ab1a-41db-843b-4ef8833f4e41
 - 🔑 Multiple authentication providers (Local, Google, GitHub, OVH, OIDC)
 - ⏱️ Configurable TTL with auto-cleanup
 - 💣 OneShot downloads (file deleted after first download)
+- 🔗 Short links, easy to copy by hand
 - ⚡ Stream mode (uploader → downloader, nothing stored)
-- 🔐 Password-protected uploads (BasicAuth)
+- 🔐 Password-protected uploads
 - 🔒 End-to-end encryption with [Age](https://age-encryption.org/) (CLI ↔ Web interoperable)
 - 🖼️ File preview with syntax highlighting, Markdown rendering, Mermaid diagrams and media player
 - 📦 Archive directly from CLI/Web
@@ -86,8 +87,8 @@ Commands :
 curl -s "http://127.0.0.1:8080/file/vDPmPEUqc5oCt31T/UZzSdZ7zPgfRiTem/myfile.txt" > 'myfile.txt'
 
 # or with just curl
-$ curl --form 'file=@/path/to/myfile.txt' http://127.0.0.1:8080
-https://plik.root.gg/file/eeBKaTQhg5xv0zTL/WWVhZc0PFtvoZgCu/myfile.txt
+$ curl --upload-file /path/to/myfile.txt http://127.0.0.1:8080/
+http://127.0.0.1:8080/file/eeBKaTQhg5xv0zTL/WWVhZc0PFtvoZgCu/myfile.txt
 ```
 
 See: [CLI Client Documentation](https://root-gg.github.io/plik/features/cli-client.html) for installation

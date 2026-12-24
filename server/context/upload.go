@@ -37,11 +37,11 @@ func (ctx *Context) CreateUpload(params *common.Upload) (upload *common.Upload, 
 		return nil, err
 	}
 
-	// Handle Basic Auth parameters
+	// Set password
 	if params.ProtectedByPassword && params.Password == "" {
 		return nil, fmt.Errorf("upload password is empty")
 	}
-	err = ctx.setBasicAuth(upload, params.Login, params.Password)
+	err = ctx.setPassword(upload, params.Login, params.Password)
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +75,7 @@ func (ctx *Context) checkUserTotalUploadedSize(adding int64) error {
 
 	// Check user user upload size
 	if stats.TotalSize+adding > ctx.GetUserMaxSize() {
-		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUser().MaxUserSize)))
+		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUserMaxSize())))
 	}
 
 	return nil
@@ -105,7 +105,7 @@ func (ctx *Context) CheckUserFreeSpaceForUpload(upload *common.Upload) error {
 
 	// Check user user upload size
 	if uploadSize > ctx.GetUserMaxSize() {
-		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUser().MaxUserSize)))
+		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUserMaxSize())))
 	}
 
 	return ctx.checkUserTotalUploadedSize(uploadSize)
@@ -173,6 +173,12 @@ func (ctx *Context) setParams(upload *common.Upload, params *common.Upload) (err
 		return fmt.Errorf("streaming uploads are required")
 	}
 
+	if params.ShortLink && config.FeatureShortLink == common.FeatureDisabled {
+		return fmt.Errorf("short links are disabled")
+	} else if params.ShortLink || config.FeatureShortLink == common.FeatureForced {
+		upload.ShortID = new(common.GenerateShortID(config.ShortLinkLength))
+	}
+
 	if config.FeatureComments == common.FeatureDisabled {
 		upload.Comments = ""
 	} else if config.FeatureComments == common.FeatureForced && strings.TrimSpace(params.Comments) == "" {
@@ -186,6 +192,9 @@ func (ctx *Context) setParams(upload *common.Upload, params *common.Upload) (err
 	}
 
 	upload.E2EE = params.E2EE
+	if upload.E2EE != "" && config.FeatureE2EE == common.FeatureDisabled {
+		return fmt.Errorf("end-to-end encryption is disabled")
+	}
 	if upload.E2EE != "" && !common.IsValidE2EEScheme(upload.E2EE) {
 		return fmt.Errorf("invalid e2ee scheme %q", upload.E2EE)
 	}
@@ -245,7 +254,7 @@ func (ctx *Context) setTTL(upload *common.Upload, params *common.Upload) (err er
 	return nil
 }
 
-func (ctx *Context) setBasicAuth(upload *common.Upload, login string, password string) (err error) {
+func (ctx *Context) setPassword(upload *common.Upload, login string, password string) (err error) {
 	config := ctx.GetConfig()
 	if config.FeaturePassword == common.FeatureDisabled && password != "" {
 		return fmt.Errorf("upload password protection is disabled")

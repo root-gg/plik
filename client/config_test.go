@@ -27,6 +27,7 @@ func makeOpts() docopt.Opts {
 		"--stream":          false,
 		"--ttl":             nil,
 		"--extend-ttl":      false,
+		"--short-link":      false,
 		"--comments":        nil,
 		"-p":                false,
 		"--password":        nil,
@@ -133,6 +134,24 @@ func TestUnmarshalArgs_Password_DefaultLogin(t *testing.T) {
 	require.Equal(t, "mysecret", config.Password)
 }
 
+func TestUnmarshalArgs_Password_Prompt(t *testing.T) {
+	stdin, input, err := os.Pipe()
+	require.NoError(t, err)
+	_, err = input.WriteString("mysecret\n")
+	require.NoError(t, err)
+	defer func(old *os.File) { os.Stdin = old }(os.Stdin)
+	os.Stdin = stdin
+
+	config := NewUploadConfig()
+	opts := makeOpts()
+	opts["-p"] = true
+
+	err = config.UnmarshalArgs(opts)
+	require.NoError(t, err)
+	require.Equal(t, "plik", config.Login)
+	require.Equal(t, "mysecret", config.Password)
+}
+
 func TestUnmarshalArgs_Password_ColonInPassword(t *testing.T) {
 	config := NewUploadConfig()
 	opts := makeOpts()
@@ -158,6 +177,7 @@ func TestUnmarshalArgs_Flags(t *testing.T) {
 		{"--quiet", func(c *CliConfig) bool { return c.Quiet }, "Quiet"},
 		{"--debug", func(c *CliConfig) bool { return c.Debug }, "Debug"},
 		{"--extend-ttl", func(c *CliConfig) bool { return c.ExtendTTL }, "ExtendTTL"},
+		{"--short-link", func(c *CliConfig) bool { return c.ShortLink }, "ShortLink"},
 		{"--yes", func(c *CliConfig) bool { return c.Yes }, "Yes"},
 	}
 	for _, tt := range tests {
@@ -443,7 +463,7 @@ URL = "https://plik.root.gg"
 Token = "base-token"
 DownloadBinary = "wget"
 TTL = 3600
-SecureMethod = "pgp"
+SecureMethod = "openssl"
 
 [Profiles.minimal]
 URL = "http://localhost:9090"
@@ -457,7 +477,7 @@ Token = "minimal-token"
 	require.Equal(t, "minimal-token", config.Token, "Token should come from profile")
 	require.Equal(t, "wget", config.DownloadBinary, "DownloadBinary should be inherited")
 	require.Equal(t, 3600, config.TTL, "TTL should be inherited")
-	require.Equal(t, "pgp", config.SecureMethod, "SecureMethod should be inherited")
+	require.Equal(t, "openssl", config.SecureMethod, "SecureMethod should be inherited")
 }
 
 func TestLoadConfigFromFile_DefaultProfile(t *testing.T) {
@@ -854,7 +874,6 @@ func TestWriteConfig_EmptySecureOptionsOmitted(t *testing.T) {
 	require.Contains(t, output, "#   Cipher")
 	require.Contains(t, output, "#   Options")
 	require.Contains(t, output, "#   Openssl")
-	require.Contains(t, output, "#   Keyring")
 
 	// ArchiveOptions with values should produce an active block
 	require.Contains(t, output, "[ArchiveOptions]")
@@ -963,6 +982,37 @@ Token = ""
 	require.Contains(t, output, "# --- Profiles ---")
 	// Original custom comment is gone (replaced by canonical format)
 	require.NotContains(t, output, "hand-crafted config")
+}
+
+func TestUpdatePlikrc_QuotedProfileName(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	original := `URL = "https://plik.root.gg"
+
+[Profiles."my.corp"]
+URL = "https://plik.my.corp"
+Token = "corp-token"
+
+[Profiles."my.corp".SecureOptions]
+Recipient = "me"
+
+[Profiles.work]
+OneShot = true
+`
+	require.NoError(t, os.WriteFile(path, []byte(original), 0600))
+
+	require.NoError(t, updatePlikrc(&CliConfig{ConfigPath: path, Yes: true}))
+
+	loaded, err := LoadConfigFromFile(path, "my.corp")
+	require.NoError(t, err)
+	require.Equal(t, []string{"my.corp", "work"}, loaded.AvailableProfiles)
+	require.Equal(t, "https://plik.my.corp", loaded.URL)
+	require.Equal(t, "corp-token", loaded.Token)
+	require.Equal(t, "me", loaded.SecureOptions["Recipient"])
+
+	// Names that don't need quotes stay as they are
+	content, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Contains(t, string(content), "[Profiles.work]\n")
 }
 
 func TestUpdatePlikrc_FileNotFound(t *testing.T) {
@@ -1469,6 +1519,49 @@ Token = "home-token"
 	loaded, err = LoadConfigFromFile(path, "home")
 	require.NoError(t, err)
 	require.Equal(t, "new-home-token", loaded.Token)
+}
+
+func TestSaveToken_QuotedProfileName(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	original := `URL = "https://plik.root.gg"
+
+[Profiles."my.corp"]
+URL = "https://plik.my.corp"
+Token = "corp-token"
+
+[Profiles.'home'] # single quotes
+URL = "https://plik.home.lan"
+Token = "home-token"
+`
+	require.NoError(t, os.WriteFile(path, []byte(original), 0600))
+
+	for _, profile := range []string{"my.corp", "home"} {
+		require.NoError(t, saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{profile}}, "new-"+profile))
+	}
+
+	for _, profile := range []string{"my.corp", "home"} {
+		loaded, err := LoadConfigFromFile(path, profile)
+		require.NoError(t, err)
+		require.Equal(t, "new-"+profile, loaded.Token)
+	}
+}
+
+func TestSaveToken_LowercaseToken(t *testing.T) {
+	for name, original := range map[string]string{
+		"lowercase only":            "URL = \"https://plik.root.gg\"\ntoken = \"old\" # mine\n",
+		"line added by old --login": "URL = \"https://plik.root.gg\"\nToken = \"older\" # mine\ntoken = \"old\"\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), ".plikrc")
+			require.NoError(t, os.WriteFile(path, []byte(original), 0600))
+
+			require.NoError(t, saveToken(&CliConfig{ConfigPath: path}, "new"))
+
+			content, err := os.ReadFile(path)
+			require.NoError(t, err)
+			require.Equal(t, "URL = \"https://plik.root.gg\"\nToken = \"new\" # mine\n", string(content))
+		})
+	}
 }
 
 func TestDefaultProfile_ResolutionPrecedence(t *testing.T) {

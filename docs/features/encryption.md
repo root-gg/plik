@@ -91,10 +91,16 @@ Control E2EE availability via `FeatureE2EE` in `plikd.cfg`:
 
 | Value | Behavior |
 |-------|----------|
-| `disabled` | E2EE toggle hidden in web UI |
+| `disabled` | E2EE toggle hidden in web UI, uploads marked as encrypted (web UI, `plik -s`) are refused |
 | `enabled` | E2EE available, off by default (default) |
 | `default` | E2EE available, on by default |
-| `forced` | E2EE always on, cannot be disabled |
+| `forced` | E2EE always on, files that aren't encrypted with `age` are refused |
+
+With `forced`, use `plik --secure age`, or encrypt the file with `age`, without `--armor`, before sending it with curl. Files encrypted with `openssl`, `plik.sh` included, are refused.
+
+The environment variable for this setting is `PLIKD_FEATURE_E_2_EE`.
+
+The server only checks that a file starts like an `age` file. It doesn't have the passphrase, so it can't check the rest.
 
 ::: tip
 E2EE is independent of server-side password protection. Password protection controls access to the upload metadata and download URLs; E2EE protects the file contents themselves.

@@ -71,10 +71,11 @@
         "passphraseEmpty": "Passordfrasen kan ikke være tom",
         "copyPassphrase": "Kopier passordfrase",
         "password": "Passord",
-        "passwordHelp": "Beskytt opplastingen med HTTP Basic Authentication-legitimasjon",
-        "loginPlaceholder": "Brukernavn",
+        "passwordHelp": "Beskytt opplastingen med et passord",
         "passwordPlaceholder": "Passord",
         "copyPassword": "Kopier passord",
+        "shortLink": "Kort lenke",
+        "shortLinkHelp": "Få en kort lenke som er lett å skrive av. Den er også lettere å gjette: legg til et passord hvis filene er private",
         "comment": "Kommentar",
         "commentHelp": "Legg til en Markdown-formatert melding på nedlastingssiden",
         "extendTTL": "Forleng TTL ved tilgang",
@@ -109,8 +110,6 @@
         "deleteUpload": "Slett opplasting",
         "shareFailed": "Deling mislyktes",
         "shareTitle": "Del",
-        "credentials": "Legitimasjon",
-        "login": "Brukernavn",
         "password": "Passord"
     },
     "dailyStats": {
@@ -160,7 +159,7 @@
         "creatingUpload": "Oppretter opplasting...",
         "commentRequired": "Kommentar er påkrevd",
         "e2eePassphraseEmpty": "E2EE er aktivert, men passordfrasen er tom",
-        "passwordCredentialsIncomplete": "Passord er aktivert — både brukernavn og passord er påkrevd",
+        "passwordEmpty": "Passord er aktivert, men passordet er tomt",
         "failedToCreateUpload": "Kunne ikke opprette opplasting",
         "textUpload": "Tekstopplasting",
         "filename": "Filnavn",
@@ -171,6 +170,8 @@
         "createEmptyUploadTooltip": "Tillat at filer legges til i en opplasting etter at den er opprettet"
     },
     "downloadView": {
+        "protectedUpload": "Passordbeskyttet opplasting",
+        "unlock": "Lås opp",
         "loadingUpload": "Laster opplasting...",
         "comment": "Kommentar",
         "e2eeIndicator": "Ende-til-ende-kryptert med {link}",

@@ -3,7 +3,9 @@ package common
 import (
 	"crypto/sha256"
 	"fmt"
+	"strings"
 
+	"github.com/root-gg/utils"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -20,9 +22,17 @@ func HashUploadPassword(login string, password string) (string, error) {
 	return string(hash), nil
 }
 
-// CheckUploadPassword verifies upload credentials against a stored bcrypt(sha256) hash.
-func CheckUploadPassword(b64Creds string, storedHash string) bool {
-	digest := sha256.Sum256([]byte(b64Creds))
-	err := bcrypt.CompareHashAndPassword([]byte(storedHash), fmt.Appendf(nil, "%x", digest))
+// CheckUploadPassword checks a password against the login and the hash saved with the upload.
+func CheckUploadPassword(upload *Upload, password string) bool {
+	b64 := EncodeAuthBasicHeader(upload.Login, password)
+
+	if !strings.HasPrefix(upload.Password, "$2") {
+		// Legacy MD5 hash (old uploads, will expire naturally)
+		md5sum, err := utils.Md5sum(b64)
+		return err == nil && md5sum == upload.Password
+	}
+
+	digest := sha256.Sum256([]byte(b64))
+	err := bcrypt.CompareHashAndPassword([]byte(upload.Password), fmt.Appendf(nil, "%x", digest))
 	return err == nil
 }

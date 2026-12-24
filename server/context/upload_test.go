@@ -192,6 +192,17 @@ func TestUpload_StreamForced(t *testing.T) {
 	require.True(t, upload.Stream)
 }
 
+func TestUpload_E2EEDisabled(t *testing.T) {
+	ctx := newTestContext()
+	ctx.config.FeatureE2EE = common.FeatureDisabled
+
+	_, err := ctx.CreateUpload(&common.Upload{})
+	require.NoError(t, err)
+
+	_, err = ctx.CreateUpload(&common.Upload{E2EE: "age"})
+	require.ErrorContains(t, err, "end-to-end encryption is disabled")
+}
+
 func TestUpload_PasswordDisabled(t *testing.T) {
 	ctx := newTestContext()
 	ctx.config.FeaturePassword = common.FeatureDisabled
@@ -721,6 +732,16 @@ func TestCheckUserFreeSpaceForUploadUploadTooBig(t *testing.T) {
 
 	err := ctx.CheckUserFreeSpaceForUpload(params)
 	common.RequireError(t, err, "maximum user upload size reached")
+}
+
+func TestCheckUserFreeSpaceForUploadServerDefault(t *testing.T) {
+	ctx := newTestContext()
+	ctx.config.MaxUserSize = 1000
+	ctx.user = &common.User{}
+
+	params := &common.Upload{Files: []*common.File{{Name: "foo", Size: 2000}}}
+	err := ctx.CheckUserFreeSpaceForUpload(params)
+	common.RequireError(t, err, "maximum user upload size reached. (1.0 kB)")
 }
 
 func TestCheckUserFreeSpaceForUploadOK(t *testing.T) {

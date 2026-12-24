@@ -1,6 +1,8 @@
 package common
 
 import (
+	"fmt"
+	"net/url"
 	"slices"
 	"time"
 
@@ -9,9 +11,15 @@ import (
 
 // Upload object
 type Upload struct {
-	ID        string `json:"id"`
-	TTL       int    `json:"ttl"`
-	ExtendTTL bool   `json:"extend_ttl"`
+	ID string `json:"id"`
+
+	// ShortLink asks for a short link when creating the upload. The answer has a ShortID instead.
+	ShortLink bool `json:"shortLink,omitempty" gorm:"-"`
+	// ShortID is nil without a short link, because the unique index would refuse a second empty value.
+	ShortID *string `json:"shortId,omitempty" gorm:"size:16;uniqueIndex:idx_upload_short_id"`
+
+	TTL       int  `json:"ttl"`
+	ExtendTTL bool `json:"extend_ttl"`
 
 	DownloadDomain string `json:"downloadDomain" gorm:"-"`
 	DownloadURL    string `json:"downloadURL,omitempty" gorm:"-"` // Computed: DownloadDomain + Path
@@ -106,6 +114,27 @@ func (upload *Upload) GetFileByName(name string) (file *File) {
 	}
 
 	return nil
+}
+
+// GetURLPath returns the path of the page of the upload, the short link if it has one.
+func (upload *Upload) GetURLPath() string {
+	if upload.ShortID != nil {
+		return "/" + *upload.ShortID
+	}
+	return "/#/?id=" + upload.ID
+}
+
+// GetFileURLPath returns the path of the download link of a file, the short link if the upload has one.
+// A streamed file keeps its long link: with several servers, its IDs tell which one has the stream.
+func (upload *Upload) GetFileURLPath(file *File) string {
+	name := url.PathEscape(file.Name)
+	if upload.Stream {
+		return fmt.Sprintf("/stream/%s/%s/%s", upload.ID, file.ID, name)
+	}
+	if upload.ShortID != nil {
+		return fmt.Sprintf("/%s/%s", *upload.ShortID, name)
+	}
+	return fmt.Sprintf("/file/%s/%s/%s", upload.ID, file.ID, name)
 }
 
 // Sanitize clear some fields to hide sensitive information from the API.

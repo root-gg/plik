@@ -33,11 +33,12 @@ type CliConfig struct {
 	Stream    bool   // Block until remote user starts downloading (if available server side)
 	TTL       int    // Upload time-to-live in seconds (0 = server default)
 	ExtendTTL bool   // Extend expiration on access (if available server side)
+	ShortLink bool   // Get a short link, easier to copy but also easier to guess (if available server side)
 	Comments  string // Default upload comments (Markdown)
 
 	// --- Authentication ---
-	Login    string // HTTP basic auth login
-	Password string // HTTP basic auth password
+	Login    string // Login to use with the password (default: plik)
+	Password string // Protect uploads with a password
 
 	// --- Archive ---
 	Archive        bool           // Archive files before upload
@@ -46,7 +47,7 @@ type CliConfig struct {
 
 	// --- Encryption ---
 	Secure        bool           // Encrypt files before upload
-	SecureMethod  string         // Crypto backend: age | openssl | pgp
+	SecureMethod  string         // Crypto backend: age | openssl
 	SecureOptions map[string]any // Backend-specific options (Passphrase, Cipher, etc.)
 
 	// --- Output ---
@@ -141,13 +142,14 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	configLine(w, fmt.Sprintf("Stream = %t", c.Stream), "Stream upload, blocks until download starts (if available server side)")
 	configLine(w, fmt.Sprintf("TTL = %d", c.TTL), "Upload time-to-live in seconds (0 = server default)")
 	configLine(w, fmt.Sprintf("ExtendTTL = %t", c.ExtendTTL), "Extend expiration on access (if available server side)")
+	configLine(w, fmt.Sprintf("ShortLink = %t", c.ShortLink), "Get a short link, easier to copy but also easier to guess (if available server side)")
 	configLine(w, fmt.Sprintf("Comments = %q", c.Comments), "Default upload comments (Markdown)")
 	fmt.Fprintln(w)
 
 	// --- Authentication ---
 	fmt.Fprintf(w, "# --- Authentication ---\n")
-	configLine(w, fmt.Sprintf("Login = %q", c.Login), "HTTP basic auth login")
-	configLine(w, fmt.Sprintf("Password = %q", c.Password), "HTTP basic auth password")
+	configLine(w, fmt.Sprintf("Login = %q", c.Login), "Login to use with the password (default: plik)")
+	configLine(w, fmt.Sprintf("Password = %q", c.Password), "Protect uploads with a password")
 	fmt.Fprintln(w)
 
 	// --- Archive (scalars only) ---
@@ -159,7 +161,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	// --- Encryption (scalars only) ---
 	fmt.Fprintf(w, "# --- Encryption ---\n")
 	configLine(w, fmt.Sprintf("Secure = %t", c.Secure), "Encrypt files before upload")
-	configLine(w, fmt.Sprintf("SecureMethod = %q", c.SecureMethod), "Crypto backend (age | openssl | pgp)")
+	configLine(w, fmt.Sprintf("SecureMethod = %q", c.SecureMethod), "Crypto backend (age | openssl)")
 	fmt.Fprintln(w)
 
 	// --- Output ---
@@ -200,11 +202,9 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 		fmt.Fprintf(w, "# [SecureOptions]\n")
 		fmt.Fprintf(w, "#   Passphrase = \"\"             # [age|openssl] Encryption passphrase (auto-generated if omitted)\n")
 		fmt.Fprintf(w, "#   Recipient = \"\"              # [age] @github_user, ssh://host, URL, ssh key, or age1...\n")
-		fmt.Fprintf(w, "#                               # [pgp] Name or email to search in keyring\n")
 		fmt.Fprintf(w, "#   Cipher = \"\"                 # [openssl] Cipher (default: aes-256-cbc)\n")
 		fmt.Fprintf(w, "#   Options = \"-md sha512 -pbkdf2 -iter 120000\"  # [openssl] Additional command line options\n")
 		fmt.Fprintf(w, "#   Openssl = \"\"                # [openssl] Path to openssl binary (default: /usr/bin/openssl)\n")
-		fmt.Fprintf(w, "#   Keyring = \"\"                # [pgp] Path to GnuPG keyring (default: $GNUPGHOME/pubring.gpg or ~/.gnupg/pubring.gpg)\n")
 		fmt.Fprintln(w)
 	}
 
@@ -226,7 +226,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 
 		for _, name := range names {
 			profile := plikrc.Profiles[name]
-			fmt.Fprintf(w, "[Profiles.%s]\n", name)
+			fmt.Fprintf(w, "[%s]\n", toml.Key{"Profiles", name})
 			writeProfileSection(w, &profile, name, plikrc.metadata)
 			fmt.Fprintln(w)
 		}
@@ -264,7 +264,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 // consistent with the serialization code (DRY).
 func WritePlikrcTemplate(w io.Writer) error {
 	config := NewUploadConfig()
-	config.URL = "https://plik.root.gg"
+	config.URL = "https://plik.example.com"
 	config.AutoUpdate = true
 
 	plikrc := &PlikrcFile{CliConfig: *config}
@@ -339,7 +339,7 @@ func writeProfileSection(w io.Writer, profile *CliConfig, profileName string, md
 		// Handle map fields as TOML sub-tables
 		if field.Type.Kind() == reflect.Map {
 			if fieldVal.Len() > 0 {
-				fmt.Fprintf(w, "\n[Profiles.%s.%s]\n", profileName, field.Name)
+				fmt.Fprintf(w, "\n[%s]\n", toml.Key{"Profiles", profileName, field.Name})
 				writeMapSection(w, fieldVal.Interface().(map[string]any))
 			}
 			continue
@@ -549,6 +549,7 @@ func (c *CliConfig) NewClient(name string) *plik.Client {
 	client.Removable = c.Removable
 	client.TTL = c.TTL
 	client.ExtendTTL = c.ExtendTTL
+	client.ShortLink = c.ShortLink
 	client.Comments = c.Comments
 	client.Login = c.Login
 	client.Password = c.Password
@@ -709,6 +710,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 		config.Removable = common.IsFeatureDefault(serverConfig.FeatureRemovable)
 		config.Stream = common.IsFeatureDefault(serverConfig.FeatureStream)
 		config.ExtendTTL = common.IsFeatureDefault(serverConfig.FeatureExtendTTL)
+		config.ShortLink = common.IsFeatureDefault(serverConfig.FeatureShortLink)
 
 		// Skip interactive login during first-run setup when --login is set,
 		// the --login handler in main() will perform the login flow.
@@ -877,6 +879,10 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 		config.ExtendTTL = true
 	}
 
+	if opts["--short-link"].(bool) {
+		config.ShortLink = true
+	}
+
 	// Enable archive mode ?
 	if opts["-a"].(bool) || opts["--archive"] != nil || config.Archive {
 		config.Archive = true
@@ -898,17 +904,9 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 
 	// Enable password protection ?
 	if opts["-p"].(bool) {
-		fmt.Printf("Login [plik]: ")
-		var err error
-		_, err = fmt.Scanln(&config.Login)
-		if err != nil && err.Error() != "unexpected newline" {
-			return fmt.Errorf("Unable to get login : %s", err)
-		}
-		if config.Login == "" {
-			config.Login = "plik"
-		}
+		config.Login = "plik"
 		fmt.Printf("Password: ")
-		_, err = fmt.Scanln(&config.Password)
+		_, err := fmt.Scanln(&config.Password)
 		if err != nil {
 			return fmt.Errorf("Unable to get password : %s", err)
 		}

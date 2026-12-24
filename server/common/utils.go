@@ -54,6 +54,29 @@ func GenerateRandomID(length int) string {
 	return string(result)
 }
 
+// ShortIDPattern is the regular expression of a short ID, such as k7m2-x9qr or k7m2-x9qr-b4tn.
+const ShortIDPattern = "[0-9A-Za-z]{4}(?:-[0-9A-Za-z]{4}){1,2}"
+
+// GenerateShortID generates a cryptographically random short ID, such as k7m2-x9qr.
+// The length doesn't count the dashes.
+func GenerateShortID(length int) string {
+	const charset = "0123456789abcdefghjkmnpqrstvwxyz" // No i, l, o and u, which are easy to misread
+
+	random := make([]byte, length)
+	if _, err := rand.Read(random); err != nil {
+		panic(fmt.Sprintf("failed to generate short ID: %s", err))
+	}
+
+	var id strings.Builder
+	for i, b := range random {
+		if i > 0 && i%4 == 0 {
+			id.WriteByte('-')
+		}
+		id.WriteByte(charset[b%32]) // No modulo bias, 256 is a multiple of 32
+	}
+	return id.String()
+}
+
 // IsPlikWebapp checks if the request comes from the Plik web application
 func IsPlikWebapp(req *http.Request) bool {
 	return req.Header.Get("X-ClientApp") == "web_client"
