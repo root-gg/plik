@@ -5,6 +5,9 @@ on:
   release:
     types: [created]
 
+permissions:
+  contents: write # gh-pages and the files of the release
+
 jobs:
   build:
     name: build_to_release
