@@ -25,7 +25,7 @@ func NewCryptoBackend(name string, config map[string]any) (backend Backend, err 
 	case "openssl":
 		backend, err = openssl.NewOpenSSLBackend(config)
 	case "pgp":
-		err = errors.New("the pgp backend was removed in Plik 1.5, use age instead")
+		err = errors.New("the pgp backend was removed in Plik 1.5, use age instead. Recipient must change too, to an SSH or age key like @github_user")
 	case "age":
 		backend = agebackend.NewAgeBackend(config)
 	default:
