@@ -16,15 +16,7 @@ func (b *Backend) CreateUser(user *common.User) (err error) {
 
 // UpdateUser update user info in DB
 func (b *Backend) UpdateUser(user *common.User) (err error) {
-	result := b.db.Save(user)
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected != int64(1) {
-		return fmt.Errorf("no user updated")
-	}
-
-	return nil
+	return b.db.Save(user).Error
 }
 
 // GetUser return a user from DB ( return nil and no error if not found )
