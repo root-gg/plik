@@ -212,7 +212,7 @@
         "uploads": "আপলোড",
         "tokens": "টোকেন",
         "signOut": "সাইন আউট",
-        "editAccount": "অ্যাকাউন্ট বদলান",
+        "editAccount": "অ্যাকাউন্ট সম্পাদনা করুন",
         "deleteUploads": "আপলোডগুলো মুছুন",
         "deleteAccount": "অ্যাকাউন্ট মুছুন",
         "userConfiguration": "ব্যবহারকারীর কনফিগারেশন",
@@ -245,7 +245,7 @@
         "uploadsRemoved": "আপলোডগুলো সরানো হয়েছে",
         "revokeTokenConfirm": "{token}... টোকেনটি প্রত্যাহার করবেন? এই টোকেন দিয়ে তৈরি আপলোডগুলো থেকে যাবে।",
         "deleteAccountConfirm": "আপনার অ্যাকাউন্ট ও সব আপলোড মুছবেন? এটি আর ফেরানো যাবে না।",
-        "editAccountTitle": "অ্যাকাউন্ট বদলান",
+        "editAccountTitle": "অ্যাকাউন্ট সম্পাদনা করুন",
         "adminSettings": "অ্যাডমিন সেটিংস",
         "failedToLoadStats": "ব্যবহারকারীর পরিসংখ্যান লোড করা যায়নি",
         "failedToLoadUploads": "আপলোড লোড করা যায়নি",
@@ -333,7 +333,7 @@
         "goToUpload": "আপলোডে যান"
     },
     "editUser": {
-        "editUser": "ব্যবহারকারী বদলান",
+        "editUser": "ব্যবহারকারী সম্পাদনা করুন",
         "quotas": "কোটা",
         "provider": "প্রোভাইডার",
         "login": "লগইন",
@@ -391,7 +391,7 @@
         "maxTTLLabel": "সর্বোচ্চ TTL: {value}",
         "viewUploads": "আপলোডগুলো দেখুন",
         "impersonate": "এই ব্যবহারকারী হিসেবে দেখুন",
-        "edit": "বদলান",
+        "edit": "সম্পাদনা করুন",
         "loadMoreUsers": "আরও ব্যবহারকারী দেখুন",
         "showingUploadsOf": "{total}টির মধ্যে {shown}টি আপলোড দেখানো হচ্ছে",
         "loadingUploads": "আপলোড লোড হচ্ছে...",
@@ -416,7 +416,7 @@
         "quotas": "কোটা",
         "creating": "তৈরি হচ্ছে...",
         "create": "তৈরি করুন",
-        "editUserTitle": "ব্যবহারকারী বদলান"
+        "editUserTitle": "ব্যবহারকারী সম্পাদনা করুন"
     },
     "languagePicker": {
         "switchLanguage": "ভাষা বদলান",
