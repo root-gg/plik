@@ -1066,7 +1066,7 @@ import { renderMarkdown } from '../markdown.js'
 |----------|-------------|
 | `renderMarkdown(text)` | Parses Markdown via `marked`, sanitizes HTML via `DOMPurify` |
 
-Used by both `UploadView` (comment preview) and `DownloadView` (comment display) via `v-html`. DOMPurify prevents stored XSS from user-supplied Markdown comments that could contain malicious HTML/JS.
+Used by both `UploadView` (comment preview) and `DownloadView` (comment display) via `v-html`. DOMPurify prevents stored XSS from user-supplied Markdown comments that could contain malicious HTML/JS. Forms, pop-ups, styles, SVG and classes (except the ones of code blocks and diagrams) are removed too, so that a comment can't imitate a login form. Mermaid sanitizes its diagrams itself: they lose forms and pop-ups, but keep the SVG and styles that they need.
 
 > **Rule**: Never use `marked.parse()` directly with `v-html`. Always use `renderMarkdown()` which applies DOMPurify sanitization.
 

@@ -305,6 +305,20 @@ func (b *Backend) getMigrations() []*gormigrate.Migration {
 				b.log.Criticalf("Something went wrong. Please check database status manually")
 				return nil
 			},
+		}, {
+			ID: "0015-provider-user-id",
+			Migrate: func(tx *gorm.DB) error {
+				type User struct {
+					ProviderUserID string `json:"-"`
+				}
+
+				b.log.Warning("Applying database migration 0015-provider-user-id")
+				return b.setupTxForMigration(tx).AutoMigrate(&User{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				b.log.Criticalf("Something went wrong. Please check database status manually")
+				return nil
+			},
 		},
 	}
 

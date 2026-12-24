@@ -193,6 +193,7 @@ func TestGitHubCallback(t *testing.T) {
 	ctx, b64state := newGitHubCallbackContext(t)
 
 	ghUser := githubUser{
+		ID:        583231,
 		Login:     "octocat",
 		Name:      "The Octocat",
 		Email:     "octocat@github.com",
@@ -274,6 +275,13 @@ func TestGitHubCallback(t *testing.T) {
 	require.NotNil(t, updated, "missing user")
 	require.Equal(t, ghUser.Name, updated.Name, "user name not updated on re-login")
 	require.Equal(t, ghUser.AvatarURL, updated.ProfilePicture, "user profile picture not updated on re-login")
+	require.Equal(t, "583231", updated.ProviderUserID, "provider user ID not saved on re-login")
+
+	// Someone else now has the same username
+	ghUser.ID = 42
+	rr = ctx.NewRecorder(req)
+	GitHubCallback(ctx, rr, req)
+	context.TestForbidden(t, rr, "this GitHub username used to belong to someone else")
 }
 
 func TestGitHubCallbackAuthDisabled(t *testing.T) {

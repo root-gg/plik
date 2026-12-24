@@ -253,6 +253,13 @@ func TestGoogleCallback(t *testing.T) {
 	require.NotNil(t, updated, "missing user")
 	require.Equal(t, googleUser.Name, updated.Name, "user name not updated on re-login")
 	require.Equal(t, googleUser.Picture, updated.ProfilePicture, "user profile picture not updated on re-login")
+	require.Equal(t, googleUser.Id, updated.ProviderUserID, "provider user ID not saved on re-login")
+
+	// Someone else now has the same address
+	googleUser.Id = "someone else"
+	rr = ctx.NewRecorder(req)
+	GoogleCallback(ctx, rr, req)
+	context.TestForbidden(t, rr, "this Google address used to belong to someone else")
 }
 
 func TestGoogleCallbackAuthDisabled(t *testing.T) {

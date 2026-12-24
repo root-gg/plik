@@ -48,9 +48,10 @@ func (sa *SessionAuthenticator) GenAuthCookies(user *User) (sessionCookie *http.
 
 	// Create JWT claims
 	claims := jwt.MapClaims{
-		"uid":        user.ID,
-		"xsrf":       xsrfToken.String(),
-		"created_at": strconv.FormatInt(time.Now().Unix(), 10),
+		"uid":            user.ID,
+		"xsrf":           xsrfToken.String(),
+		"created_at":     strconv.FormatInt(time.Now().Unix(), 10),
+		"session_digest": user.SessionDigest(),
 	}
 	session := jwt.NewWithClaims(jwt.SigningMethodHS512, claims)
 
@@ -95,10 +96,11 @@ func (sa *SessionAuthenticator) getSignatureKey(t *jwt.Token) (any, error) {
 }
 
 // ParseSessionCookie parse and validate the session cookie
-func (sa *SessionAuthenticator) ParseSessionCookie(value string) (uid string, xsrf string, err error) {
+// The caller must check that sessionDigest still matches the user
+func (sa *SessionAuthenticator) ParseSessionCookie(value string) (uid string, xsrf string, sessionDigest string, err error) {
 	session, err := jwt.Parse(value, sa.getSignatureKey)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 
 	// Get the user id
@@ -106,10 +108,10 @@ func (sa *SessionAuthenticator) ParseSessionCookie(value string) (uid string, xs
 	if ok {
 		uid, ok = userValue.(string)
 		if !ok || uid == "" {
-			return "", "", fmt.Errorf("invalid user from session cookie")
+			return "", "", "", fmt.Errorf("invalid user from session cookie")
 		}
 	} else {
-		return "", "", fmt.Errorf("missing user from session cookie")
+		return "", "", "", fmt.Errorf("missing user from session cookie")
 	}
 
 	// Get the xsrf token
@@ -117,10 +119,10 @@ func (sa *SessionAuthenticator) ParseSessionCookie(value string) (uid string, xs
 	if ok {
 		xsrf, ok = xsrfValue.(string)
 		if !ok || xsrf == "" {
-			return "", "", fmt.Errorf("invalid xsrf token from session cookie")
+			return "", "", "", fmt.Errorf("invalid xsrf token from session cookie")
 		}
 	} else {
-		return "", "", fmt.Errorf("missing xsrf token from session cookie")
+		return "", "", "", fmt.Errorf("missing xsrf token from session cookie")
 	}
 
 	// Check that the session didn't expire yet.
@@ -130,20 +132,27 @@ func (sa *SessionAuthenticator) ParseSessionCookie(value string) (uid string, xs
 	if ok {
 		createdAtStrValue, ok := createdAtValue.(string)
 		if !ok || createdAtStrValue == "" {
-			return "", "", fmt.Errorf("invalid creation date from session cookie")
+			return "", "", "", fmt.Errorf("invalid creation date from session cookie")
 		}
 		createdAt, err := strconv.ParseInt(createdAtStrValue, 10, 64)
 		if err != nil {
-			return "", "", fmt.Errorf("unable to parse creation date from session cookie")
+			return "", "", "", fmt.Errorf("unable to parse creation date from session cookie")
 		}
 		if time.Now().After(time.Unix(createdAt, 0).Add(time.Duration(sa.SessionTimeout) * time.Second)) {
-			return "", "", fmt.Errorf("session timeout")
+			return "", "", "", fmt.Errorf("session timeout")
 		}
 	} else {
-		return "", "", fmt.Errorf("missing creation date from session cookie")
+		return "", "", "", fmt.Errorf("missing creation date from session cookie")
 	}
 
-	return uid, xsrf, nil
+	// Sessions opened before Plik 1.5 don't have a session digest. Logging in again
+	// also saves the permanent ID of GitHub and Google users.
+	sessionDigest, ok = session.Claims.(jwt.MapClaims)["session_digest"].(string)
+	if !ok {
+		return "", "", "", fmt.Errorf("missing session digest from session cookie")
+	}
+
+	return uid, xsrf, sessionDigest, nil
 }
 
 // unlockCookieName return the name of the cookie of an unlocked upload, e.g. plik-unlock-<upload ID>

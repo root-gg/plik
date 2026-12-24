@@ -1,6 +1,8 @@
 package common
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"time"
 )
@@ -33,6 +35,10 @@ type User struct {
 	Language       string `json:"language,omitempty"`       // User's preferred language (synced from webapp, empty = not set)
 	IsAdmin        bool   `json:"admin"`
 
+	// ProviderUserID is the permanent ID of the user at GitHub or Google, saved at login.
+	// A GitHub username or a Google address can later belong to someone else.
+	ProviderUserID string `json:"-"`
+
 	MaxFileSize int64 `json:"maxFileSize"`
 	MaxUserSize int64 `json:"maxUserSize"`
 	MaxTTL      int   `json:"maxTTL"`
@@ -43,16 +49,30 @@ type User struct {
 }
 
 // NewUser create a new user object
-func NewUser(provider string, providerID string) (user *User) {
+func NewUser(provider string, login string) (user *User) {
 	user = &User{}
-	user.ID = GetUserID(provider, providerID)
+	user.ID = GetUserID(provider, login)
 	user.Provider = provider
 	return user
 }
 
 // GetUserID return user ID from provider and login
-func GetUserID(provider string, providerID string) string {
-	return fmt.Sprintf("%s:%s", provider, providerID)
+func GetUserID(provider string, login string) string {
+	return fmt.Sprintf("%s:%s", provider, login)
+}
+
+// AcceptsProviderUserID return false if the GitHub username or the Google address of the user now belongs to someone else.
+// Users who didn't log in since Plik 1.5 don't have a provider user ID yet.
+func (user *User) AcceptsProviderUserID(providerUserID string) bool {
+	return user.ProviderUserID == "" || user.ProviderUserID == providerUserID
+}
+
+// SessionDigest is saved in the sessions of the user, they end when it changes:
+//   - a local user has a new password
+//   - a GitHub username or a Google address belongs to someone else
+func (user *User) SessionDigest() string {
+	digest := sha256.Sum256([]byte(user.Password + user.ProviderUserID))
+	return hex.EncodeToString(digest[:])
 }
 
 // IsValidProvider return true if the provider string is valid

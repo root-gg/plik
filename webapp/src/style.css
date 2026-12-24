@@ -48,6 +48,7 @@
 
 /* ── Prose (Markdown Content) ── */
 .prose {
+  display: flow-root; /* a float can't come out of the box */
   line-height: 1.7;
   color: var(--color-surface-200);
 }

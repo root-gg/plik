@@ -197,6 +197,12 @@ func writeUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 		return
 	}
 
+	// Not Sanitize() : the lists show the user and the token
+	for _, upload := range uploads {
+		upload.Login = ""
+		upload.Password = ""
+	}
+
 	common.WriteJSONResponse(resp, common.NewPagingResponse(uploads, cursor).WithTotal(total))
 }
 

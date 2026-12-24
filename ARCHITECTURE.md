@@ -291,6 +291,7 @@ When processing a request, limits are resolved via the custom `Context`:
 2. Server creates JWT session cookie (`plik-session`) signed with server-generated key
 3. XSRF cookie (`plik-xsrf`) must be echoed in `X-XSRFToken` header for mutating requests
 4. Cookies are `Secure` when `AssumeHTTPS` is enabled (auto from `SslEnabled` or HTTPS `PlikDomain`)
+5. A session ends when the password of the user changes, or when their GitHub username or Google address belongs to someone else
 
 ### Unlock Cookie (per password-protected upload)
 1. The web app sends the upload password, or the upload token, to `POST /upload/{uploadID}/unlock`

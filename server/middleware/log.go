@@ -49,7 +49,12 @@ func Log(ctx *context.Context, next http.Handler) http.Handler {
 		elapsed := time.Since(start)
 
 		// Log the request and response status and duration
-		log.Infof("%v %v [%v %v] (%v)", req.Method, req.RequestURI, statusCode, statusCodeString, elapsed)
+		// Without the tokens, which can be in the query or in the path (/me/token/{token})
+		path, _, _ := strings.Cut(req.RequestURI, "?")
+		if token := mux.Vars(req)["token"]; token != "" {
+			path = strings.Replace(path, token, "...", 1)
+		}
+		log.Infof("%v %v [%v %v] (%v)", req.Method, path, statusCode, statusCodeString, elapsed)
 
 		// Update HTTP metrics
 		route := mux.CurrentRoute(req)

@@ -133,6 +133,8 @@ func TestGetUserUploads(t *testing.T) {
 
 	upload1 := &common.Upload{}
 	upload1.User = user.ID
+	upload1.Login = "login"
+	upload1.Password = "secret password hash"
 	createTestUpload(t, ctx, upload1)
 
 	upload2 := &common.Upload{}
@@ -157,6 +159,7 @@ func TestGetUserUploads(t *testing.T) {
 
 	respBody, err := io.ReadAll(rr.Body)
 	require.NoError(t, err, "unable to read response body")
+	require.NotContains(t, string(respBody), upload1.Password, "password hash returned")
 
 	var response common.PagingResponse
 	err = json.Unmarshal(respBody, &response)
