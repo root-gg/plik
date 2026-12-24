@@ -47,6 +47,20 @@ func (cli *PlikCLI) askConfirmation(defaultValue bool) (bool, error) {
 	return common.AskConfirmation(defaultValue)
 }
 
+// askPassphrase prompts the user for the encryption passphrase.
+func (cli *PlikCLI) askPassphrase() (passphrase string, err error) {
+	if len(cli.Config.filePaths) == 0 {
+		return "", fmt.Errorf("can't ask for a passphrase when uploading from stdin, use --passphrase PASSPHRASE")
+	}
+
+	cli.errorf("Please enter a passphrase : ")
+	_, err = fmt.Scanln(&passphrase)
+	if err != nil {
+		return "", fmt.Errorf("unable to get passphrase : %w", err)
+	}
+	return passphrase, nil
+}
+
 // Run executes the main upload flow.
 func (cli *PlikCLI) Run(client *plik.Client) error {
 
@@ -117,6 +131,13 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 			}
 			cli.errorf("\nWARNING: The %q encryption backend is deprecated.\n", cli.Config.SecureMethod)
 			cli.errorf("You can switch to \"age\" by setting SecureMethod = \"age\" in %s\n\n", configHint)
+		}
+
+		if cli.Arguments["--passphrase"] == "-" {
+			cli.Arguments["--passphrase"], err = cli.askPassphrase()
+			if err != nil {
+				return err
+			}
 		}
 
 		err = cli.CryptoBackend.Configure(cli.Arguments)

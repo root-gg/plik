@@ -104,6 +104,11 @@ Examples:
 
 	// MCP server mode
 	if arguments["--mcp"].(bool) {
+		err = checkMCPArguments(arguments)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%s\n", err)
+			os.Exit(1)
+		}
 		err = RunMCPServer(config)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "MCP server error: %s\n", err)
@@ -115,11 +120,6 @@ Examples:
 	cli := NewPlikCLI(config, arguments)
 
 	client := config.NewClient("plik_cli")
-
-	// --insecure CLI flag (additive to config.Insecure handled in NewClient)
-	if arguments["--insecure"].(bool) {
-		client.Insecure()
-	}
 
 	// Display info
 	if arguments["--info"].(bool) {

@@ -98,6 +98,10 @@ If you have [profiles](/features/cli-client#profiles) defined in `~/.plikrc`, th
 {"tool": "upload_file", "input": {"path": "/tmp/report.pdf", "profile": "work,zip"}}
 ```
 
+The MCP server can't encrypt files. When `Secure = true` applies, uploads are refused: use a profile with `Secure = false`, or the `plik` command.
+
+The server and the default upload settings come from `~/.plikrc`, not from the command line: `--mcp` can only be used with `--profile`, `--quiet` and `--yes`.
+
 Use `list_profiles` to discover available profiles and their URLs. Omitting `profile` uses the default server (from startup config or `DefaultProfile`).
 
 ### Tool Response

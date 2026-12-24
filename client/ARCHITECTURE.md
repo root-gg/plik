@@ -46,6 +46,8 @@ client/
 1. Parse CLI args → early exits: `--version`, `--mcp`, `--info`, `--login`
 2. Load config from `.plikrc` → `NewPlikCLI(config, args)`
    - First-run wizard is skipped when `--quiet`, `--yes`, or `--server` is set
+   - `--server` clears the token and ignores `AutoUpdate` and `Insecure`: the config was written for another server
+   - `--insecure` disables the automatic update: it could come from anyone
 3. Dispatch to `cli.Run(client)` for the upload flow
 
 **Early-exit flags** (handled before `cli.Run`):
@@ -95,7 +97,7 @@ The config file supports named profiles via `[Profiles.<name>]` TOML sections. E
 3. Top-level config fields
 4. Built-in defaults (`NewUploadConfig()`)
 
-**Merge semantics**: `mergeProfile()` uses `toml.MetaData.IsDefined()` to apply only fields explicitly set in the profile section. This distinguishes "not present" from "set to zero value" (e.g., `Token = ""` in a profile clears the base token). `validateProfile()` enforces that any profile defining `URL` must also define `Token` to prevent credential leakage to a different server. Similarly, `--server` in `UnmarshalArgs` clears the token (re-settable with `--token`).
+**Merge semantics**: `mergeProfile()` uses `isDefinedInProfile()` to apply only fields explicitly set in the profile section. This distinguishes "not present" from "set to zero value" (e.g., `Token = ""` in a profile clears the base token). `validateProfile()` enforces that any profile defining `URL` must also define `Token` to prevent credential leakage to a different server. Such a profile and `--server` both go through `setServer()`, which clears the token, `AutoUpdate` and `Insecure` of the previous server.
 
 **Key helpers**:
 - `parseProfiles(input string) []string` — splits a comma-separated profile string into a deduplicated ordered list. Trims whitespace, drops empty segments.
@@ -164,6 +166,10 @@ Uses the official [Go MCP SDK](https://github.com/modelcontextprotocol/go-sdk) (
 **Prompts:** `upload_guide`
 
 **Profile awareness:** All upload tools accept an optional `profile` parameter to target a different server. `clientForProfile()` always re-reads `~/.plikrc` from disk on every tool call, so edits (token rotation, URL changes, `--login`) take effect immediately without restarting the MCP server. It builds a `plik.Client` via `cfg.NewClient()`, which carries over all upload defaults (OneShot, TTL, Token, etc.) from the resolved config. `Stream` is cleared before creating the client to prevent indefinite blocking.
+
+**No encryption:** The MCP server can't encrypt. Uploads are refused when `Secure = true` applies.
+
+**Command line:** `checkMCPArguments()` refuses the options that the tools would ignore: they read `~/.plikrc` again, without the command line.
 
 **Safety gate:** If the MCP server is started with `-P <profile>` (`ProfileSource == "flag"`), the `profile` parameter on tools is rejected — the server is locked to the startup profile(s). `DefaultProfile` and `PLIK_PROFILE` env do not lock.
 

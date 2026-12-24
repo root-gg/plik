@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -214,6 +216,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	fmt.Fprintf(w, "# Named profiles let you maintain different configurations\n")
 	fmt.Fprintf(w, "# for multiple servers or use-cases. Use with: plik -P <name> file.txt\n")
 	fmt.Fprintf(w, "# Profiles inherit all top-level settings and can override any field.\n")
+	fmt.Fprintf(w, "# A profile with its own URL doesn't inherit AutoUpdate and Insecure.\n")
 	fmt.Fprintf(w, "# If a profile sets URL, it *must* also set Token (use Token = \"\" for anonymous).\n")
 
 	if len(plikrc.Profiles) > 0 {
@@ -296,7 +299,7 @@ func writeMapSection(w io.Writer, m map[string]any) {
 }
 
 // writeProfileSection writes the explicitly-defined fields of a CliConfig profile.
-// When TOML metadata is available (from DecodeFile), it uses IsDefined() to determine
+// When TOML metadata is available (from DecodeFile), it uses isDefinedInProfile() to determine
 // which fields were explicitly set — preserving intentional zero values like `false` or `""`.
 // When metadata is not available (programmatic profiles), it falls back to writing
 // only non-zero fields.
@@ -327,7 +330,7 @@ func writeProfileSection(w io.Writer, profile *CliConfig, profileName string, md
 		fieldVal := profVal.Field(i)
 		zeroVal := reflect.Zero(field.Type)
 		isZero := reflect.DeepEqual(fieldVal.Interface(), zeroVal.Interface())
-		isDefined := hasMetadata && md.IsDefined("Profiles", profileName, field.Name)
+		isDefined := hasMetadata && isDefinedInProfile(md, profileName, field.Name)
 
 		// Write field if it was explicitly defined in TOML (preserves intentional
 		// zero values like `false`) OR if it has a non-zero value (catches
@@ -561,14 +564,34 @@ func (c *CliConfig) NewClient(name string) *plik.Client {
 	return client
 }
 
+// isDefinedInProfile returns true if the profile sets this field, even to a zero value like `false`.
+// "url" works like "URL", as at the top level.
+func isDefinedInProfile(md toml.MetaData, profileName string, fieldName string) bool {
+	for _, key := range md.Keys() {
+		if len(key) >= 3 && strings.EqualFold(key[0], "Profiles") && key[1] == profileName && strings.EqualFold(key[2], fieldName) {
+			return true
+		}
+	}
+	return false
+}
+
 // validateProfile checks that a profile doesn't inherit sensitive fields by accident.
 // If a profile changes the server URL, it *must* also define Token (even Token = "")
 // to prevent the base config's token from leaking to a different server.
 func validateProfile(md toml.MetaData, profileName string) error {
-	if md.IsDefined("Profiles", profileName, "URL") && !md.IsDefined("Profiles", profileName, "Token") {
+	if isDefinedInProfile(md, profileName, "URL") && !isDefinedInProfile(md, profileName, "Token") {
 		return fmt.Errorf("profile %q defines URL but not Token — add Token = \"\" for anonymous or set your token to prevent credential leakage", profileName)
 	}
 	return nil
+}
+
+// setServer changes the server, and clears the settings that were only for the previous one.
+// AutoUpdate replaces this program with the one of the server.
+func (config *CliConfig) setServer(serverURL string) {
+	config.URL = serverURL
+	config.Token = ""
+	config.AutoUpdate = false
+	config.Insecure = false
 }
 
 // mergeProfile overlays explicitly-set profile fields onto the base config.
@@ -578,6 +601,10 @@ func mergeProfile(base *CliConfig, profile *CliConfig, md toml.MetaData, profile
 	baseVal := reflect.ValueOf(base).Elem()
 	profVal := reflect.ValueOf(profile).Elem()
 	baseType := baseVal.Type()
+
+	if isDefinedInProfile(md, profileName, "URL") {
+		base.setServer(profile.URL)
+	}
 
 	for i := 0; i < baseType.NumField(); i++ {
 		field := baseType.Field(i)
@@ -592,7 +619,7 @@ func mergeProfile(base *CliConfig, profile *CliConfig, md toml.MetaData, profile
 			continue
 		}
 
-		if md.IsDefined("Profiles", profileName, field.Name) {
+		if isDefinedInProfile(md, profileName, field.Name) {
 			baseVal.Field(i).Set(profVal.Field(i))
 		}
 	}
@@ -681,9 +708,14 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 
 	// Try to HEAD the site to see if we have a redirection
 	client := plik.NewClient(config.URL)
-	client.Insecure()
+	if opts["--insecure"].(bool) {
+		client.Insecure()
+	}
 	resp, err := client.HTTPClient.Head(config.URL)
 	if err != nil {
+		if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
+			return nil, fmt.Errorf("%w\nUse --insecure if you trust this server anyway", err)
+		}
 		return nil, err
 	}
 
@@ -724,9 +756,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 					return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
 				}
 				if ok {
-					loginClient := plik.NewClient(config.URL)
-					loginClient.Insecure()
-					err = login(config, loginClient)
+					err = login(config, client)
 					if err != nil {
 						fmt.Printf("Login failed: %s\n", err)
 						fmt.Printf("You can provide a token manually instead.\n")
@@ -753,9 +783,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 					return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
 				}
 				if ok {
-					loginClient := plik.NewClient(config.URL)
-					loginClient.Insecure()
-					err = login(config, loginClient)
+					err = login(config, client)
 					if err != nil {
 						fmt.Printf("Login failed: %s\n", err)
 					}
@@ -803,14 +831,17 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 
 	// Plik server url
 	if opts["--server"] != nil && opts["--server"].(string) != "" {
-		config.URL = opts["--server"].(string)
-		if config.Token != "" {
-			config.Token = ""
-			// Only warn if --token is not also provided (it will restore the value later)
-			if opts["--token"] == nil || opts["--token"].(string) == "" {
-				fmt.Fprintf(os.Stderr, "Warning: --server overrides URL — token cleared (use --token to set explicitly)\n")
-			}
+		// Only warn if --token is not also provided (it will restore the value later)
+		if config.Token != "" && (opts["--token"] == nil || opts["--token"].(string) == "") {
+			fmt.Fprintf(os.Stderr, "Warning: --server overrides URL — token cleared (use --token to set explicitly)\n")
 		}
+		config.setServer(opts["--server"].(string))
+	}
+
+	if opts["--insecure"].(bool) {
+		config.Insecure = true
+		// The update could come from anyone
+		config.AutoUpdate = false
 	}
 
 	// Paths
@@ -895,7 +926,8 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 	// Enable secure mode ?
 	if opts["--not-secure"].(bool) {
 		config.Secure = false
-	} else if opts["-s"].(bool) || opts["--secure"] != nil || config.Secure {
+	} else if opts["-s"].(bool) || opts["--secure"] != nil || opts["--passphrase"] != nil || opts["--recipient"] != nil ||
+		opts["--cipher"] != nil || opts["--secure-options"] != nil || config.Secure {
 		config.Secure = true
 		if opts["--secure"] != nil && opts["--secure"].(string) != "" {
 			config.SecureMethod = opts["--secure"].(string)

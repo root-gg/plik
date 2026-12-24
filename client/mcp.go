@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
+	"github.com/docopt/docopt-go"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/root-gg/plik/plik"
@@ -66,11 +69,11 @@ func errorResult(msg string) *mcp.CallToolResult {
 
 // --- Profile-aware client resolution ---
 
-// clientForProfile returns a plik.Client by re-reading the config from disk.
+// loadProfile re-reads the config from disk.
 // This ensures edits to ~/.plikrc (token rotation, URL changes, --login) take
 // effect immediately without restarting the MCP server.
 // If the MCP was started with -P, switching to a different profile is rejected.
-func clientForProfile(baseCfg *CliConfig, profile string) (*plik.Client, error) {
+func loadProfile(baseCfg *CliConfig, profile string) (*CliConfig, error) {
 	// Safety gate: -P locks profile switching (but allows reloading the same profile)
 	if baseCfg.ProfileSource == "flag" && profile != "" {
 		return nil, fmt.Errorf("profile switching is locked by -P %s", strings.Join(baseCfg.ActiveProfiles, ","))
@@ -83,9 +86,18 @@ func clientForProfile(baseCfg *CliConfig, profile string) (*plik.Client, error) 
 	}
 
 	// Always re-read config from disk
-	cfg, err := LoadConfigFromFile(baseCfg.ConfigPath, resolvedProfile)
+	return LoadConfigFromFile(baseCfg.ConfigPath, resolvedProfile)
+}
+
+// clientForProfile returns the client to upload with a profile.
+func clientForProfile(baseCfg *CliConfig, profile string) (*plik.Client, error) {
+	cfg, err := loadProfile(baseCfg, profile)
 	if err != nil {
 		return nil, err
+	}
+
+	if cfg.Secure {
+		return nil, fmt.Errorf("nothing was uploaded: Secure = true in %s, but the MCP server can't encrypt files. Ask the user to upload with the plik command", cfg.ConfigPath)
 	}
 
 	// Stream would hang MCP tool calls indefinitely — clear it
@@ -197,10 +209,11 @@ func makeServerInfoHandler(baseCfg *CliConfig) mcp.ToolHandlerFor[ServerInfoInpu
 		}
 
 		// Re-read config from disk for fresh URL, profiles, and credentials
-		client, err := clientForProfile(baseCfg, "")
+		cliConfig, err := loadProfile(baseCfg, "")
 		if err != nil {
 			return errorResult(fmt.Sprintf("failed to load config: %s", err)), nil, nil
 		}
+		client := cliConfig.NewClient("plik_mcp")
 
 		// Re-read plikrc for fresh profile list
 		plikrc, _, plikrcErr := loadPlikrc(baseCfg.ConfigPath)
@@ -373,6 +386,24 @@ Upload tools return a JSON object with:
 Share the url of the upload for a web page view, or the url of a file for a direct download.`
 
 // --- RunMCPServer ---
+
+// checkMCPArguments refuses the options that the MCP server would ignore:
+// it reads ~/.plikrc again at each upload, without the command line.
+func checkMCPArguments(arguments docopt.Opts) error {
+	for _, option := range slices.Sorted(maps.Keys(arguments)) {
+		switch option {
+		case "--mcp", "--profile", "--quiet", "--yes":
+			continue
+		}
+
+		value := arguments[option]
+		files, isFiles := value.([]string)
+		if value != nil && value != false && (!isFiles || len(files) > 0) {
+			return fmt.Errorf("%s can't be used with --mcp", option)
+		}
+	}
+	return nil
+}
 
 // newMCPServer creates the MCP server with all tools and prompts registered.
 // It is separated from RunMCPServer so it can be used in tests with custom transports.

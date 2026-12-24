@@ -225,10 +225,10 @@ func patchToken(data []byte, profileName string, token string) ([]byte, error) {
 }
 
 // findProfileHeader returns the index of the profile's header line, or -1.
-// The name can be quoted: [Profiles.work], [Profiles."my.corp"] or [Profiles.'my.corp'].
+// The name can be quoted: [Profiles.work], [profiles.work], [Profiles."my.corp"] or [Profiles.'my.corp'].
 func findProfileHeader(lines []string, profileName string) int {
 	name := regexp.QuoteMeta(profileName)
-	headerRe := regexp.MustCompile(`^\s*\[\s*Profiles\s*\.\s*(?:` + name + `|"` + name + `"|'` + name + `')\s*\]\s*(#.*)?$`)
+	headerRe := regexp.MustCompile(`^\s*\[\s*(?i:Profiles)\s*\.\s*(?:` + name + `|"` + name + `"|'` + name + `')\s*\]\s*(#.*)?$`)
 	return slices.IndexFunc(lines, headerRe.MatchString)
 }
 
