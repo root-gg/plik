@@ -249,6 +249,8 @@ plikd:
   FeatureGithub: "enabled"
   # -- Enable plain-text paste mode
   FeatureText: "enabled"
+  # -- Enable end-to-end encryption (`forced` = files that aren't encrypted are refused)
+  FeatureE2EE: "enabled"
   # -- Enable short links, easier to copy but also easier to guess (`forced` = every upload gets one)
   FeatureShortLink: "enabled"
   # -- Characters in the ID of a short link: 8, or 12 which is much harder to guess

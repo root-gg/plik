@@ -195,7 +195,7 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 	}
 
 	// Upload files
-	_ = upload.Upload()
+	uploadErr := upload.Upload()
 
 	if !cli.Config.Quiet && !cli.Config.Debug {
 		// Finalize the progress bar display
@@ -209,7 +209,7 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 			return fmt.Errorf("unable to marshal upload metadata: %w", err)
 		}
 		cli.printAlways("%s\n", string(data))
-		return nil
+		return uploadErr
 	}
 
 	// Display download commands
@@ -244,7 +244,7 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 		cli.printf("\n")
 	}
 
-	return nil
+	return uploadErr
 }
 
 func (cli *PlikCLI) info(client *plik.Client) error {

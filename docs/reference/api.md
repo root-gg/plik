@@ -87,6 +87,8 @@ Response:
 }
 ```
 
+`e2ee` — only for files encrypted by the client: with `"age"`, the server refuses the files that aren't encrypted with [age](../features/encryption), and the web app asks for the passphrase. Leave it out for plain files.
+
 `downloadDomain` — raw domain configured as `DownloadDomain`, kept for backward compatibility.
 `downloadURL` — fully-qualified base URL for file/archive links. Present when `PlikDomain` or `DownloadDomain` is configured. Uses `DownloadDomain + Path` when set, otherwise `PlikDomain + Path`. Absent when neither domain is configured — clients should fall back to the URL they used to reach the server.
 

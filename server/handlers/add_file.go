@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bufio"
 	"bytes"
 	"crypto/md5"
 	"fmt"
@@ -22,6 +23,9 @@ type preprocessOutputReturn struct {
 	isText   bool
 	err      error
 }
+
+// ageHeader is the first line of the files encrypted with age, unless --armor was used
+const ageHeader = "age-encryption.org/v1\n"
 
 // readFile return the name and the content of the file to add
 //   - PUT /beach.jpg : the request body
@@ -75,6 +79,17 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	if err != nil {
 		ctx.BadRequest("%s", err)
 		return
+	}
+
+	// Only the header is checked : without the passphrase the server can't tell more
+	if upload.E2EE != "" || config.FeatureE2EE == common.FeatureForced {
+		reader := bufio.NewReader(fileReader)
+		header, _ := reader.Peek(len(ageHeader))
+		if string(header) != ageHeader {
+			ctx.BadRequest("only files encrypted with age are accepted, for example with plik --secure age")
+			return
+		}
+		fileReader = reader
 	}
 
 	// Get file from context
@@ -266,8 +281,7 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter io.Writ
 
 		// Detect the content-type using the 512 first bytes
 		if totalBytes == 0 {
-			ageHeader := []byte("age-encryption.org")
-			if bytesRead >= len(ageHeader) && bytes.HasPrefix(buf[:bytesRead], ageHeader) {
+			if bytes.HasPrefix(buf[:bytesRead], []byte(ageHeader)) {
 				mimeType = "application/octet-stream"
 			} else {
 				mimeType, isText = common.DetectMIME(buf[:bytesRead])
