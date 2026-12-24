@@ -39,18 +39,18 @@ Runs on every pull request. Contains 7 parallel jobs:
 
 ### `pages.yml` — GitHub Pages (Docs)
 
-Runs on push to `master` when `docs/**`, any `ARCHITECTURE.md`, or the workflow itself changes. Deploys VitePress documentation to the `gh-pages` branch via `peaceiris/actions-gh-pages`.
+Runs on push to `master` when `docs/**`, any `ARCHITECTURE.md`, or the workflow itself changes, and on each stable release, as the site shows the version of Plik. Deploys VitePress documentation to the `gh-pages` branch via `peaceiris/actions-gh-pages`.
 
 > [!NOTE]
 > The `keep_files: true` flag preserves the Helm `index.yaml` and APT repository (`apt/`) on `gh-pages` (updated by the release workflow).
 
 ### `release.yaml` — Tagged Release Pipeline
 
-Triggered when a GitHub release is created (tag push). Runs the full release pipeline:
+Triggered when a GitHub release is published. Runs the full release pipeline:
 1. Builds multi-arch Docker images
 2. Builds release archives and client binaries
-3. Packages the Helm chart and updates `index.yaml` on `gh-pages` (via `releaser/helm_release.sh`)
-4. Builds `.deb` packages and, for stable releases only, updates the APT repository on `gh-pages` (via `releaser/apt_release.sh`)
+3. Builds `.deb` packages and, for stable releases only, updates the APT repository on `gh-pages` (via `releaser/apt_release.sh`)
+4. Packages the Helm chart and updates `index.yaml` on `gh-pages` (via `releaser/helm_release.sh`). The chart is downloaded from the GitHub release: a failure before the upload would leave a broken entry in the index
 5. Uploads all artifacts (including `.tgz`, `.deb` files) to the GitHub release
 
 See [releaser/ARCHITECTURE.md](../releaser/ARCHITECTURE.md) for the build details.
@@ -73,7 +73,7 @@ Triggered by the `preview` label on a PR, then on every push. Builds the same im
 
 ```mermaid
 graph LR
-    Release["GitHub Release created"] --> ReleaseWF["release.yaml workflow"]
+    Release["GitHub Release published"] --> ReleaseWF["release.yaml workflow"]
     ReleaseWF --> Build["Build archives + Docker"]
     ReleaseWF --> HelmScript["releaser/helm_release.sh"]
     HelmScript --> Package["Package plik-helm-VERSION.tgz"]
@@ -97,7 +97,7 @@ The chart source lives in `charts/plik/`. See the chart's [README](https://githu
 
 ```mermaid
 graph LR
-    Release["GitHub Release created"] --> ReleaseWF["release.yaml workflow"]
+    Release["GitHub Release published"] --> ReleaseWF["release.yaml workflow"]
     ReleaseWF --> AptScript["releaser/apt_release.sh"]
     AptScript --> Nfpm["nfpm builds .deb packages"]
     Nfpm --> Assets["GitHub Release assets"]

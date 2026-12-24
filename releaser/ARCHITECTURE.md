@@ -181,7 +181,7 @@ Key fields:
 
 ## `helm_release.sh` — Helm Chart Packager
 
-Called by the `release.yaml` GitHub Actions workflow after `release.sh`. Takes the release tag as argument:
+Called by the `release.yaml` GitHub Actions workflow after `apt_release.sh`. Takes the release tag as argument:
 
 1. **Replace placeholders**: Substitutes `__VERSION__` in `Chart.yaml` with the release tag (unified versioning)
 2. **Package chart**: Runs `helm package`, producing `plik-helm-{tag}.tgz` in `releases/`
@@ -195,7 +195,7 @@ Set `DRY_RUN=true` to test locally — packages the chart, generates `index.yaml
 
 ## `apt_release.sh` — Debian Package Builder & APT Repo Publisher
 
-Called by the `release.yaml` workflow after `helm_release.sh`. Takes the release tag as argument. Builds `.deb` packages and maintains an APT repository on `gh-pages`:
+Called by the `release.yaml` workflow after `release.sh`. Takes the release tag as argument. Builds `.deb` packages and maintains an APT repository on `gh-pages`:
 
 1. **Build `.deb` packages**: For each release archive (`releases/plik-server-*.tar.gz`), extracts the contents into `release/`, runs `nfpm pkg` with the nfpm configs to produce `plik-server` and `plik-client` `.deb` files for each architecture
 2. **Update APT repo**: Checks out `gh-pages` via git worktree, copies `.deb` files into `apt/pool/main/`, generates `Packages`, `Release`, signs with GPG → `InRelease` + `Release.gpg`, and pushes. A release candidate like `1.5.0-RC1` is never pushed: its `.deb` files are only attached to the GitHub release

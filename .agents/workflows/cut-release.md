@@ -298,7 +298,7 @@ chore(release): prepare <VERSION>
 After the PR is merged, create the GitHub release. This creates the tag and the release in a single operation.
 
 > [!IMPORTANT]
-> The `release.yaml` GitHub Actions workflow triggers on `release: created`. Creating the release is what kicks off the CI build — it builds release archives, Docker images, packages the Helm chart, and uploads all artifacts to this release. Make sure the PR is merged to `master` first so the tag points to the right commit.
+> The `release.yaml` GitHub Actions workflow triggers on `release: published`. Publishing the release is what kicks off the CI build — it builds release archives, Docker images, packages the Helm chart, and uploads all artifacts to this release. Make sure the PR is merged to `master` first so the tag points to the right commit.
 
 Use the GitHub MCP tools or GH CLI to create a release:
 - **Tag**: `<VERSION>` (targeting `master`)
