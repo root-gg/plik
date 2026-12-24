@@ -52,6 +52,9 @@ func TestBackend_UpdateUser(t *testing.T) {
 	require.NoError(t, err, "get user error")
 	require.Equal(t, user.ID, result.ID, "invalid user id")
 	require.Equal(t, user.Name, result.Name, "invalid user name")
+
+	// MySQL reports 0 row when nothing changes
+	require.NoError(t, b.UpdateUser(result), "update user without a change error")
 }
 
 func TestBackend_UpdateUser_NotFound(t *testing.T) {
