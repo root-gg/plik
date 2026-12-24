@@ -17,8 +17,8 @@ releaser/
 ├── nfpm-server.yaml        ← nfpm config for plik-server .deb (binary, config, webapp, clients, systemd)
 ├── nfpm-client.yaml        ← nfpm config for plik-client .deb (CLI binary only)
 └── scripts/
-    ├── server-postinstall.sh  ← creates plik user, adjusts config paths, enables service
-    ├── server-preremove.sh    ← stops and disables service
+    ├── server-postinstall.sh  ← creates plik user, adjusts config, enables service, restarts it after an upgrade
+    ├── server-preremove.sh    ← stops and disables service on removal
     └── server-postremove.sh   ← reloads systemd
 ```
 
@@ -222,8 +222,8 @@ Called by the `release.yaml` workflow after `release.sh`. Takes the release tag 
 
 ### Packaging scripts
 
-- **postinstall**: Creates `plik` system user, adjusts config paths for FHS layout, enables systemd service
-- **preremove**: Stops and disables service
+- **postinstall**: Creates `plik` system user, makes the config readable by it, adjusts config paths for FHS layout, enables systemd service, restarts it after an upgrade
+- **preremove**: Stops and disables service on removal, not on upgrade
 - **postremove**: Reloads systemd
 
 ### Environment Variables
