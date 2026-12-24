@@ -71,10 +71,11 @@
         "passphraseEmpty": "পাসফ্রেজ খালি রাখা যাবে না",
         "copyPassphrase": "পাসফ্রেজ কপি করুন",
         "password": "পাসওয়ার্ড",
-        "passwordHelp": "HTTP বেসিক অথেনটিকেশন দিয়ে আপলোডটি সুরক্ষিত রাখুন",
-        "loginPlaceholder": "লগইন",
+        "passwordHelp": "পাসওয়ার্ড দিয়ে আপলোডটি সুরক্ষিত রাখুন",
         "passwordPlaceholder": "পাসওয়ার্ড",
         "copyPassword": "পাসওয়ার্ড কপি করুন",
+        "shortLink": "ছোট লিংক",
+        "shortLinkHelp": "এমন একটি লিংক পাবেন, যা ছোট এবং হাতে লিখে নেওয়া সহজ। তবে এটি অনুমান করাও সহজ: ফাইল ব্যক্তিগত হলে পাসওয়ার্ড দিন",
         "comment": "মন্তব্য",
         "commentHelp": "ডাউনলোড পাতায় Markdown ফরম্যাটে একটি বার্তা যোগ করুন",
         "extendTTL": "ফাইল খুললে TTL বাড়বে",
@@ -109,8 +110,6 @@
         "deleteUpload": "আপলোড মুছুন",
         "shareFailed": "শেয়ার করা যায়নি",
         "shareTitle": "শেয়ার",
-        "credentials": "লগইনের তথ্য",
-        "login": "লগইন",
         "password": "পাসওয়ার্ড"
     },
     "dailyStats": {
@@ -160,7 +159,7 @@
         "creatingUpload": "আপলোড তৈরি হচ্ছে...",
         "commentRequired": "একটি মন্তব্য দিতে হবে",
         "e2eePassphraseEmpty": "E2EE চালু আছে, কিন্তু পাসফ্রেজ খালি",
-        "passwordCredentialsIncomplete": "পাসওয়ার্ড চালু আছে — লগইন ও পাসওয়ার্ড দুটোই দিতে হবে",
+        "passwordEmpty": "পাসওয়ার্ড চালু আছে, কিন্তু খালি",
         "failedToCreateUpload": "আপলোড তৈরি করা যায়নি",
         "textUpload": "টেক্সট আপলোড",
         "filename": "ফাইলের নাম",
@@ -171,6 +170,8 @@
         "createEmptyUploadTooltip": "আপলোড তৈরির পরেও তাতে ফাইল যোগ করা যাবে"
     },
     "downloadView": {
+        "protectedUpload": "পাসওয়ার্ড দিয়ে সুরক্ষিত আপলোড",
+        "unlock": "আনলক করুন",
         "loadingUpload": "আপলোড লোড হচ্ছে...",
         "comment": "মন্তব্য",
         "e2eeIndicator": "{link} দিয়ে এন্ড-টু-এন্ড এনক্রিপ্ট করা",
