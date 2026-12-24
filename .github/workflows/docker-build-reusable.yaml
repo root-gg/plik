@@ -1,5 +1,9 @@
 name: docker-build-reusable
 
+# Builds the image of a pull request and pushes it to Docker Hub with two tags:
+# - pr-<N>: the last build of the PR
+# - pr-<N>-<sha7>: the build of one commit, used by the previews
+
 on:
   workflow_call:
     inputs:
@@ -7,9 +11,6 @@ on:
         required: true
         type: number
       head_sha:
-        required: true
-        type: string
-      head_repo:
         required: true
         type: string
     secrets:
@@ -21,35 +22,33 @@ on:
 permissions:
   contents: read
 
+env:
+  HEAD_SHA: ${{ inputs.head_sha }}
+
 jobs:
   # Runs the code of the pull request, maybe from a fork: this job must not have any secret.
   build:
     name: Build
-    # One build at a time per PR, whatever the trigger (comment or label)
+    # A new build of the PR stops the previous one, whatever the trigger (comment or label)
     concurrency:
       group: docker-build-pr-${{ inputs.pr_number }}
-      cancel-in-progress: false
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
+      # From this repository even for a fork: GitHub keeps the commits of every PR here
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.head_sha }}
-          repository: ${{ inputs.head_repo }}
+          fetch-depth: 0
           persist-credentials: false
-
-      - name: Fetch tags
-        run: |
-          git fetch --prune --unshallow --tags
-          # A fork may not have our tags
-          git fetch --tags ${{ github.server_url }}/${{ github.repository }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
       - name: Build
         run: |
-          VERSION="$(git describe --tags --abbrev=0)-pr-${{ inputs.pr_number }}-$(git rev-parse --short HEAD)"
+          VERSION="$(git describe --tags --abbrev=0)-pr-${{ inputs.pr_number }}-${HEAD_SHA::7}"
           docker buildx build --progress=plain --platform linux/amd64,linux/i386,linux/arm64,linux/arm \
             --build-arg VERSION="$VERSION" --output type=oci,dest=image.tar .
 
@@ -78,10 +77,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # pr-<N> moves with the PR, pr-<N>-<sha7> never changes: the previews use it (k3s ResourceSet)
       - name: Push
-        env:
-          HEAD_SHA: ${{ inputs.head_sha }}
         run: |
           for tag in "pr-${{ inputs.pr_number }}" "pr-${{ inputs.pr_number }}-${HEAD_SHA::7}"; do
             skopeo copy --all oci-archive:image.tar "docker://docker.io/rootgg/plik:$tag"

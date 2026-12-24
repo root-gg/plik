@@ -15,7 +15,7 @@
 │   ├── master.yaml                ← Post-merge actions on master
 │   ├── docker-build-pr.yaml       ← Build Docker image on PR (triggered by comment)
 │   ├── docker-build-preview.yaml  ← Build Docker image on PR (triggered by label)
-│   └── docker-build-reusable.yaml ← Reusable Docker build job (called by both)
+│   └── docker-build-reusable.yaml ← Build and push jobs (called by both)
 └── ARCHITECTURE.md                ← this file
 ```
 
@@ -61,13 +61,13 @@ Runs on every push to `master` (only in the `root-gg` org). Builds multi-arch Do
 
 ### `docker-build-pr.yaml` — PR Docker Build
 
-Triggered by a `docker build` comment on a PR. Builds a Docker image tagged `rootgg/plik:pr-{number}` and pushes it to Docker Hub. Reports back with a comment.
+Triggered by a `docker build` comment on a PR, from somebody who can write to the repository. Builds the last commit, pushes `rootgg/plik:pr-<N>` and `rootgg/plik:pr-<N>-<sha7>` to Docker Hub, and reports back with a comment.
 
 The code can come from a fork, so `docker-build-reusable.yaml` uses two jobs: `build` runs the code without any secret, `push` has the Docker Hub login and only copies the image.
 
 ### `docker-build-preview.yaml` — PR Preview Build
 
-Triggered by the `preview` label on a PR, then on every push. Builds the same image, which is deployed at `https://pr-{number}.plik.bodji.net`. Only for branches of this repository: use the `docker build` comment for forks.
+Triggered by the `preview` label on a PR, then on every push. Builds the same image, which is deployed at `https://pr-<N>.plik.bodji.net`. Only for branches of this repository, GitHub gives no secrets to forks: for them, comment `docker build` after each push.
 
 ---
 

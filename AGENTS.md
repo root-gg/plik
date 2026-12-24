@@ -81,8 +81,8 @@ cd server && ./plikd        # Run server on http://127.0.0.1:8080
 ```
 
 #### Pull Request Deployments (GitHub Actions)
-- `docker build` (comment on PR): Builds and pushes image `rootgg/plik:pr-{PR_NUMBER}`
-- `preview` (label on PR): Builds the image on every push and deploys it to `https://pr-{PR_NUMBER}.plik.bodji.net` (not for forks)
+- `docker build` (comment on PR): Builds and pushes image `rootgg/plik:pr-<N>`
+- `preview` (label on PR): Builds the image on every push and deploys it to `https://pr-<N>.plik.bodji.net` (for a fork, comment `docker build` after each push)
 
 ## Test
 
