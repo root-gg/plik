@@ -33,27 +33,27 @@ See the [Configuration Guide](./configuration.md) for all available options.
 
 By default, data is stored inside the container and lost when it is removed. To persist data you need two things:
 
-1. **A volume** mounted to a path like `/data`
+1. **A volume** mounted to `/var/lib/plik`
 2. **A custom `plikd.cfg`** that points to that path (the default config writes to the container's local filesystem)
 
 ```toml
 DataBackend = "file"
 [DataBackendConfig]
-    Directory = "/data/files"
+    Directory = "/var/lib/plik/files"
 
 [MetadataBackendConfig]
     Driver = "sqlite3"
-    ConnectionString = "/data/plik.db"
+    ConnectionString = "/var/lib/plik/plik.db"
 ```
 
 ### Using a Named Volume (recommended)
 
-Named volumes are managed by Docker. File ownership is set automatically — no extra steps needed.
+Named volumes are managed by Docker. On `/var/lib/plik`, file ownership is set automatically — no extra steps needed.
 
 ```bash
 docker run -p 8080:8080 \
   -v /path/to/plikd.cfg:/home/plik/server/plikd.cfg \
-  -v plik-data:/data \
+  -v plik-data:/var/lib/plik \
   rootgg/plik
 ```
 
@@ -68,7 +68,8 @@ mkdir -p /data/plik
 chown -R 1000:1000 /data/plik
 
 docker run -p 8080:8080 \
-  -v /data/plik:/data \
+  -v /path/to/plikd.cfg:/home/plik/server/plikd.cfg \
+  -v /data/plik:/var/lib/plik \
   rootgg/plik
 ```
 
@@ -81,7 +82,7 @@ services:
     container_name: plik
     volumes:
       - ./plikd.cfg:/home/plik/server/plikd.cfg
-      - plik-data:/data
+      - plik-data:/var/lib/plik
     ports:
       - 8080:8080
     restart: "unless-stopped"

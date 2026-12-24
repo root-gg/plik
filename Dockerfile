@@ -87,6 +87,9 @@ RUN adduser \
     --uid "${UID}" \
     "${USER}"
 
+# A new named volume mounted on /var/lib/plik gets this owner and mode
+RUN install -d -m 750 -o "${USER}" -g "${USER}" /var/lib/plik
+
 COPY --from=plik-builder --chown=1000:1000 /go/src/github.com/root-gg/plik/release /home/plik/
 
 EXPOSE 8080
