@@ -218,6 +218,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	fmt.Fprintf(w, "# Named profiles let you maintain different configurations\n")
 	fmt.Fprintf(w, "# for multiple servers or use-cases. Use with: plik -P <name> file.txt\n")
 	fmt.Fprintf(w, "# Profiles inherit all top-level settings and can override any field.\n")
+	fmt.Fprintf(w, "# A profile with its own URL doesn't inherit AutoUpdate and Insecure.\n")
 	fmt.Fprintf(w, "# If a profile sets URL, it *must* also set Token (use Token = \"\" for anonymous).\n")
 
 	if len(plikrc.Profiles) > 0 {
@@ -575,6 +576,15 @@ func validateProfile(md toml.MetaData, profileName string) error {
 	return nil
 }
 
+// setServer changes the server, and clears the settings that were only for the previous one.
+// AutoUpdate replaces this program with the one of the server.
+func (config *CliConfig) setServer(serverURL string) {
+	config.URL = serverURL
+	config.Token = ""
+	config.AutoUpdate = false
+	config.Insecure = false
+}
+
 // mergeProfile overlays explicitly-set profile fields onto the base config.
 // It uses TOML metadata to distinguish "field not present" from "field set to zero value".
 // Fields tagged `profile:"-"` and unexported fields are skipped.
@@ -582,6 +592,10 @@ func mergeProfile(base *CliConfig, profile *CliConfig, md toml.MetaData, profile
 	baseVal := reflect.ValueOf(base).Elem()
 	profVal := reflect.ValueOf(profile).Elem()
 	baseType := baseVal.Type()
+
+	if md.IsDefined("Profiles", profileName, "URL") {
+		base.setServer(profile.URL)
+	}
 
 	for i := 0; i < baseType.NumField(); i++ {
 		field := baseType.Field(i)
@@ -808,17 +822,11 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 
 	// Plik server url
 	if opts["--server"] != nil && opts["--server"].(string) != "" {
-		config.URL = opts["--server"].(string)
-		// These are only for the configured server. An update replaces this program with the one of the server.
-		config.AutoUpdate = false
-		config.Insecure = false
-		if config.Token != "" {
-			config.Token = ""
-			// Only warn if --token is not also provided (it will restore the value later)
-			if opts["--token"] == nil || opts["--token"].(string) == "" {
-				fmt.Fprintf(os.Stderr, "Warning: --server overrides URL — token cleared (use --token to set explicitly)\n")
-			}
+		// Only warn if --token is not also provided (it will restore the value later)
+		if config.Token != "" && (opts["--token"] == nil || opts["--token"].(string) == "") {
+			fmt.Fprintf(os.Stderr, "Warning: --server overrides URL — token cleared (use --token to set explicitly)\n")
 		}
+		config.setServer(opts["--server"].(string))
 	}
 
 	if opts["--insecure"].(bool) {

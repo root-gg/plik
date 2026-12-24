@@ -292,6 +292,7 @@ DefaultProfile = ""             # Default profile to use (can also be set via PL
 # Named profiles let you maintain different configurations
 # for multiple servers or use-cases. Use with: plik -P <name> file.txt
 # Profiles inherit all top-level settings and can override any field.
+# A profile with its own URL doesn't inherit AutoUpdate and Insecure.
 # If a profile sets URL, it *must* also set Token (use Token = "" for anonymous).
 #
 # [Profiles.local]
@@ -344,7 +345,7 @@ Profiles let you maintain configurations for multiple servers (or different defa
 
 ### Defining Profiles
 
-Add `[Profiles.<name>]` sections to your `.plikrc`. Each profile inherits all top-level settings and can override any field. If a profile sets `URL`, it *must* also set `Token` (use `Token = ""` for anonymous) to prevent credential leakage:
+Add `[Profiles.<name>]` sections to your `.plikrc`. Each profile inherits all top-level settings and can override any field. If a profile sets `URL`, it *must* also set `Token` (use `Token = ""` for anonymous) to prevent credential leakage. It doesn't inherit `AutoUpdate` and `Insecure` either, as they are meant for the top-level server: a profile for a server with a self-signed certificate needs its own `Insecure = true`.
 
 ```toml
 # ~/.plikrc — shared defaults

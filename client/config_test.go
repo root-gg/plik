@@ -742,6 +742,39 @@ URL = "http://beta.local"
 	require.Contains(t, config.AvailableProfiles, "beta")
 }
 
+func TestLoadConfigFromFile_ProfileWithURL(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	err := os.WriteFile(path, []byte(`
+URL = "https://base.example.com"
+AutoUpdate = true
+Insecure = true
+
+[Profiles.zip]
+Archive = true
+
+[Profiles.other]
+URL = "https://other.example.com"
+Token = ""
+
+[Profiles.selfsigned]
+URL = "https://selfsigned.example.com"
+Token = ""
+Insecure = true
+`), 0600)
+	require.NoError(t, err)
+
+	for profile, expected := range map[string]struct{ autoUpdate, insecure bool }{
+		"zip":        {true, true},
+		"other":      {false, false},
+		"selfsigned": {false, true},
+	} {
+		config, err := LoadConfigFromFile(path, profile)
+		require.NoError(t, err)
+		require.Equal(t, expected.autoUpdate, config.AutoUpdate, "AutoUpdate of %s", profile)
+		require.Equal(t, expected.insecure, config.Insecure, "Insecure of %s", profile)
+	}
+}
+
 func TestLoadConfigFromFile_ProfileBooleanOverride(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
