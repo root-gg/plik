@@ -117,7 +117,7 @@ export function ttlLabel(seconds, t) {
  */
 export function bytesToGB(bytes) {
     if (bytes <= 0) return bytes
-    return parseFloat((bytes / GB).toFixed(4))
+    return bytes / GB
 }
 
 /**

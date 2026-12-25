@@ -269,8 +269,7 @@ describe('bytesToGB / gbToBytes roundtrip', () => {
         expect(gbToBytes(gb)).toBe(bytes)
     })
 
-    it('round-trips 1 GB', () => {
-        const bytes = 1_000_000_000
+    it.each([1_000_000_000, 5 * 1024 ** 3])('round-trips %d bytes', (bytes) => {
         expect(gbToBytes(bytesToGB(bytes))).toBe(bytes)
     })
 })
