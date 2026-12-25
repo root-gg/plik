@@ -573,6 +573,42 @@ func TestAddFileWithDataBackendError(t *testing.T) {
 	context.TestInternalServerError(t, rr, "unable to save file : data backend error")
 }
 
+// removedDuringUpload is a data backend whose files are removed by the user while they are saved
+type removedDuringUpload struct {
+	*data_test.Backend
+	ctx *context.Context
+}
+
+func (b *removedDuringUpload) AddFile(file *common.File, reader io.Reader) error {
+	removed := *file
+	err := b.ctx.GetMetadataBackend().RemoveFile(&removed)
+	if err != nil {
+		return err
+	}
+	return b.Backend.AddFile(file, reader)
+}
+
+func TestAddFileRemovedDuringUpload(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	backend := &removedDuringUpload{Backend: data_test.NewBackend(), ctx: ctx}
+	ctx.SetDataBackend(backend)
+
+	upload := &common.Upload{IsAdmin: true}
+	file := upload.NewFile()
+	file.Name = "name"
+	createTestUpload(t, ctx, upload)
+
+	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBufferString(content))
+	require.NoError(t, err, "unable get multipart form data")
+
+	req := getUploadRequest(t, upload, file, reader, contentType)
+
+	rr := ctx.NewRecorder(req)
+	AddFile(ctx, rr, req)
+	context.TestInternalServerError(t, rr, "unable to update file metadata")
+	require.Empty(t, backend.GetFiles(), "the file is still in the data backend")
+}
+
 //func TestAddFileWithMetadataBackendError(t *testing.T) {
 //	ctx := newTestingContext(common.NewConfiguration())
 //	ctx.GetMetadataBackend().(*metadata_test.Backend).SetError(errors.New("metadata backend error"))

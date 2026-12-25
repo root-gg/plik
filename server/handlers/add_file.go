@@ -214,7 +214,11 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	err = ctx.GetMetadataBackend().UpdateFile(file, common.FileUploading)
 	if err != nil {
 		ctx.InternalServerError("unable to update file metadata", err)
-		cleanup()
+		// If the file was removed during the upload, nothing else would delete what has just been saved
+		err = backend.RemoveFile(file)
+		if err != nil {
+			log.Warningf("unable to delete file %s from upload %s : %s", file.ID, file.UploadID, err)
+		}
 		return
 	}
 
