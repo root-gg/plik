@@ -101,6 +101,22 @@ test.describe('Upload failure and retry', () => {
         await expect(page.getByRole('button', { name: 'Retry' })).not.toBeVisible()
     })
 
+    test('a cancelled file is removed from the server', async ({ page }) => {
+        // The first 5 files keep the upload busy, so the last one never starts
+        await page.route('**/file/**', (route) => route.request().method() === 'POST' ? undefined : route.continue())
+
+        await page.goto('/')
+        await page.waitForLoadState('networkidle')
+        await page.locator('input[type="file"]').setInputFiles(
+            [1, 2, 3, 4, 5, 6].map(n => ({ name: `file${n}.txt`, mimeType: 'text/plain', buffer: Buffer.from('data') })))
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await page.waitForURL(/[?&]id=/, { timeout: 10_000 })
+
+        const removed = page.waitForResponse(resp => resp.request().method() === 'DELETE' && resp.url().endsWith('/file6.txt'))
+        await page.getByRole('button', { name: 'Cancel upload' }).last().click()
+        expect((await removed).ok()).toBeTruthy()
+    })
+
     test('Retry Failed button retries all failed files', async ({ page }) => {
         // Intercept to fail on all initial attempts
         let shouldFail = true

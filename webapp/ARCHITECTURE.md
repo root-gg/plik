@@ -280,7 +280,7 @@ All upload logic is DRY across three entry points:
 Key design decisions:
 - **`isUploading`** (non-reactive) guards pool re-entry. Separate from `isAddingFiles` (reactive, UI display).
 - **Re-check loop**: after each batch completes, the pool re-scans for `toUpload` files. This lets retries queue into the existing pool without bypassing `MAX_CONCURRENT`.
-- **`cancelAllUploads`** calls `fetchUpload()` after a 200ms delay so the server has time to update metadata.
+- **`removeCancelledFiles`** deletes the cancelled files on the server, or the other visitors would see them as "Waiting for upload".
 
 ---
 
@@ -351,7 +351,7 @@ The `uploadFile()` function in `api.js` returns `{ promise, abort }`:
 Cancel buttons in `FileRow.vue` emit a `cancel` event for individual files.
 A "Cancel All" button in the pending files header aborts all in-progress uploads.
 
-> **Gotcha**: When a file upload is aborted via `xhr.abort()`, the server needs time to detect the broken connection and clean up the file status (`uploading` → `removed` → `deleted`). The `cancelFileUpload()` function waits 200ms before calling `fetchUpload()` to avoid showing stale `uploading` status in `activeFiles`.
+> **Gotcha**: When a file upload is aborted via `xhr.abort()`, the server needs time to detect the broken connection. The cancelled files are deleted explicitly before calling `fetchUpload()`, to avoid showing a stale `uploading` status in `activeFiles`.
 
 ---
 

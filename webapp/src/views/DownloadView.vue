@@ -417,19 +417,20 @@ async function cancelFileUpload(file) {
     isAddingFiles.value = false
   }
 
-  // For streaming uploads the server goroutine stays blocked waiting for a
-  // downloader even after the XHR is aborted. Explicitly delete the file so
-  // it transitions to 'removed'/'deleted' and disappears from the file list.
-  if (upload.value.stream && file.id) {
-    try {
-      await apiRemoveFile(
-        { id: upload.value.id, stream: true, uploadToken: uploadToken.value },
-        file,
-      )
-    } catch (err) { console.warn('Failed to remove streaming file:', err) }
-  }
-
+  await removeCancelledFiles([file])
   await fetchUpload()
+}
+
+// The server still waits for the files declared when the upload was created
+async function removeCancelledFiles(files) {
+  await Promise.allSettled(
+    files
+      .filter(f => f.id)
+      .map(f => apiRemoveFile(
+        { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
+        f,
+      ))
+  )
 }
 
 async function cancelAllUploads() {
@@ -443,18 +444,7 @@ async function cancelAllUploads() {
   pendingFiles.value = []
   isAddingFiles.value = false
 
-  // For streaming uploads, explicitly remove cancelled files from the server
-  if (upload.value.stream) {
-    await Promise.allSettled(
-      filesToClean
-        .filter(f => f.id)
-        .map(f => apiRemoveFile(
-          { id: upload.value.id, stream: true, uploadToken: uploadToken.value },
-          f,
-        ))
-    )
-  }
-
+  await removeCancelledFiles(filesToClean)
   await fetchUpload()
 }
 
