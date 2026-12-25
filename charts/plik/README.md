@@ -154,7 +154,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.OIDCProviderURL | string | `""` | OpenID Connect provider discovery URL |
 | plikd.OIDCRequireVerifiedEmail | bool | `false` | Require verified email from OIDC provider |
 | plikd.OIDCValidDomains | list | `[]` | Allowed OIDC email domains (empty = allow all) |
-| plikd.OvhApiEndpoint | string | `""` | OVH API endpoint (e.g. `ovh-eu`, `ovh-ca`) |
+| plikd.OvhApiEndpoint | string | `""` | OVH API endpoint (default: `https://eu.api.ovh.com/1.0`) |
 | plikd.Path | string | `""` | URL path prefix (e.g. `/plik`) |
 | plikd.PlikDomain | string | `""` | Public webapp URL for OAuth redirects, CORS, and download domain redirects (e.g., `https://plik.example.com`) |
 | plikd.SessionTimeout | string | `"365d"` | User session timeout (e.g. `365d`, `24h`) |

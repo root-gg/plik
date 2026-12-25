@@ -261,7 +261,7 @@ plikd:
   # -- Allowed Google domains (empty = allow all)
   GoogleValidDomains: []
 
-  # -- OVH API endpoint (e.g. `ovh-eu`, `ovh-ca`)
+  # -- OVH API endpoint (default: `https://eu.api.ovh.com/1.0`)
   OvhApiEndpoint: ""
 
   # -- OpenID Connect client ID

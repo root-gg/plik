@@ -27,8 +27,9 @@ func TestNewConfig(t *testing.T) {
 
 // Test loading the default configuration
 func TestLoadConfig(t *testing.T) {
-	_, err := LoadConfiguration("../plikd.cfg")
+	config, err := LoadConfiguration("../plikd.cfg")
 	require.NoError(t, err, "unable to load config")
+	require.Equal(t, "https://eu.api.ovh.com/1.0", config.OvhAPIEndpoint)
 }
 
 func TestLoadConfigNotFound(t *testing.T) {
