@@ -134,7 +134,8 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 			}
 			defer func() { _ = fileReader.Close() }()
 
-			if upload.OneShot {
+			// The status of a stream is updated by the add_file handler
+			if upload.OneShot && !upload.Stream {
 				err = ctx.GetMetadataBackend().UpdateFileStatus(file, file.Status, common.FileRemoved)
 				if err != nil {
 					ctx.InternalServerError("unable to update file status", err)
