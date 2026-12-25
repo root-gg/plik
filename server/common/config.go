@@ -212,10 +212,24 @@ func LoadConfiguration(path string) (config *Configuration, err error) {
 // EnvironmentOverride override config from environment variables
 // Environment variables must match config params in screaming snake case ( DebugRequests -> PLIKD_DEBUG_REQUESTS )
 func (config *Configuration) EnvironmentOverride() (err error) {
+	known := map[string]bool{envPrefix + "CONFIG": true}
 	getEnvOverride := func(fieldName string) (string, bool) {
-		return os.LookupEnv(envPrefix + strcase.ToScreamingSnake(fieldName))
+		name := envPrefix + strcase.ToScreamingSnake(fieldName)
+		known[name] = true
+		return os.LookupEnv(name)
 	}
-	return utils.AssignStrings(config, getEnvOverride)
+	err = utils.AssignStrings(config, getEnvOverride)
+	if err != nil {
+		return err
+	}
+
+	for _, env := range os.Environ() {
+		name, _, _ := strings.Cut(env, "=")
+		if strings.HasPrefix(name, envPrefix) && !known[name] {
+			fmt.Fprintf(config.LogOutput, "[WARNING] Unknown environment variable %s is ignored\n", name)
+		}
+	}
+	return nil
 }
 
 // Initialize config internal parameters.

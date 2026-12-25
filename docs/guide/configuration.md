@@ -19,6 +19,8 @@ PLIKD_DEBUG_REQUESTS=true ./plikd
 PLIKD_LISTEN_PORT=9090 ./plikd
 ```
 
+Plik ignores the variables that it doesn't know, with a warning at startup.
+
 Arrays and maps must be provided in JSON format. Arrays are overridden, maps are merged:
 
 ```bash
