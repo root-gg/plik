@@ -488,7 +488,7 @@ async function uploadFileEntry(fileEntry) {
       { id: upload.value.id, stream: isStream, uploadToken: uploadToken.value },
       { id: fileEntry.id, fileName: fileEntry.fileName, file },
       (progress) => { fileEntry.progress = progress },
-      isStream ? () => setServerFileStatus(fileEntry.id, 'uploading') : undefined,
+      () => setServerFileStatus(fileEntry.id, 'uploading'),
     )
 
     fileEntry.abort = abort
@@ -502,20 +502,17 @@ async function uploadFileEntry(fileEntry) {
     // Remove from pending panel immediately
     pendingFiles.value = pendingFiles.value.filter(f => f.reference !== fileEntry.reference)
   } catch (err) {
-    if (!err.cancelled) {
-      fileEntry.status = 'error'
-      fileEntry.error = err.message || $t('api.uploadFailed', { status: '' })
-    }
-    // Refresh server state so we know which files are still retryable
+    if (err.cancelled) return // The cancel refreshes the upload
+    fileEntry.status = 'error'
+    fileEntry.error = err.message || $t('api.uploadFailed', { status: '' })
+
     await fetchUpload()
-    // Remove pending files whose server status is no longer retryable
-    // (e.g. cancelled by someone else, already downloaded, etc.)
-    pendingFiles.value = pendingFiles.value.filter(f => {
-      if (f.status !== 'error' || !f.id) return true
-      const serverFile = upload.value?.files?.find(sf => sf.id === f.id)
-      // Keep if server says missing (retryable) or file not found (keep error visible)
-      return !serverFile || serverFile.status === 'missing'
-    })
+    const serverFile = upload.value?.files?.find(f => f.id === fileEntry.id)
+    if (serverFile?.status === 'uploaded') {
+      removePendingFile(fileEntry) // Only the answer of the server was lost
+    } else if (!isStream && ['removed', 'deleted'].includes(serverFile?.status)) {
+      fileEntry.id = null // The server dropped the file : retry adds it again
+    }
   }
 }
 

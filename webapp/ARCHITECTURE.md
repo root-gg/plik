@@ -265,7 +265,7 @@ File upload errors are shown **per-file in the pending panel**, not in a top ban
 - Have a **Retry** button (per-file) and a **Retry Failed** button (bulk)
 - Have a dismiss (X) button to remove them from the list
 - Keep `isAddingFiles = true` so they don't appear as "Waiting for upload" in the top panel
-- When retried, transition back to `status: 'toUpload'` and re-enter the upload pool
+- When retried, transition back to `status: 'toUpload'` and re-enter the upload pool. The server drops a file whose upload failed: `fileEntry.id` is then cleared, and the retry adds the file again. A stream keeps its `id`, and the retry sends the same file
 
 ### Upload pool architecture
 
@@ -454,7 +454,7 @@ The webapp loads instance-level settings from `/settings.json` at startup (JSONC
 
 **Footer priority**: `settings.footer` > `config.abuseContact` (`plikd.cfg`) > none. When only `AbuseContact` is set, the footer renders a default "For abuse contact &lt;mailto&gt;" template.
 
-**Streaming upload UX**: The download view shows a "Streaming Upload" info banner (`v-if="upload.stream"`) with an optional timeout notice derived from `config.streamTimeout` (seconds). Cancel for streaming uploads explicitly calls `apiRemoveFile()` after aborting the XHR, because the server goroutine stays blocked in `io.Copy` waiting for a downloader and won't clean up on its own. On any error (timeout, network drop), the server resets the file to `missing` so the existing Retry button works — the `uploadFileEntry` catch block calls `fetchUpload()` and removes non-retryable files from the pending list. The file-uploaded counter (`X/Y files uploaded`) is hidden for streaming uploads since files aren't truly "uploaded" in the traditional sense.
+**Streaming upload UX**: The download view shows a "Streaming Upload" info banner (`v-if="upload.stream"`) with an optional timeout notice derived from `config.streamTimeout` (seconds). Cancel for streaming uploads explicitly calls `apiRemoveFile()` after aborting the XHR, because the server goroutine stays blocked in `io.Copy` waiting for a downloader and won't clean up on its own. On any error (timeout, network drop), the server resets the file to `missing` so the existing Retry button works — the `uploadFileEntry` catch block calls `fetchUpload()` and removes the file from the pending list if the server has it. The file-uploaded counter (`X/Y files uploaded`) is hidden for streaming uploads since files aren't truly "uploaded" in the traditional sense.
 
 **White-label safety**: The JS defaults are all empty (name = `''`). Only the shipped `settings.json` provides `"Plik"`. If the file is missing or fails to load, no branding leaks.
 
