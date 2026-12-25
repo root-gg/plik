@@ -33,6 +33,7 @@ require (
 	github.com/xhit/go-str2duration/v2 v2.2.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/oauth2 v0.38.0
+	golang.org/x/term v0.49.0
 	google.golang.org/api v0.319.0
 	gorm.io/driver/mysql v1.6.0
 	gorm.io/driver/postgres v1.6.3

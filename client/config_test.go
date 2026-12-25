@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -140,6 +139,7 @@ func TestUnmarshalArgs_Password_DefaultLogin(t *testing.T) {
 	require.Equal(t, "mysecret", config.Password)
 }
 
+// The answer must not be the first line of the piped data
 func TestUnmarshalArgs_Password_Prompt(t *testing.T) {
 	stdin, input, err := os.Pipe()
 	require.NoError(t, err)
@@ -151,9 +151,10 @@ func TestUnmarshalArgs_Password_Prompt(t *testing.T) {
 	config := NewUploadConfig()
 	opts := makeOpts()
 	opts["-p"] = true
+	require.ErrorContains(t, config.UnmarshalArgs(opts), "can't ask for a password without a terminal")
 
-	err = config.UnmarshalArgs(opts)
-	require.NoError(t, err)
+	opts["FILE"] = []string{"config_test.go"}
+	require.NoError(t, config.UnmarshalArgs(opts))
 	require.Equal(t, "plik", config.Login)
 	require.Equal(t, "mysecret", config.Password)
 }
@@ -1837,36 +1838,45 @@ Token = ""
 	require.Contains(t, err.Error(), "not found")
 }
 
+// firstRun loads the config without any .plikrc, input answers the questions
+func firstRun(t *testing.T, opts docopt.Opts, input string) (*CliConfig, error) {
+	homedir.DisableCache = true
+	defer func() { homedir.DisableCache = false }()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PLIKRC", "")
+
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+	defer func(stdin *os.File) { os.Stdin = stdin }(os.Stdin)
+	os.Stdin = r
+
+	_, err = w.WriteString(input)
+	require.NoError(t, err)
+	require.NoError(t, w.Close())
+	return LoadConfig(opts)
+}
+
+// The answers must not be the first lines of the piped data
+func TestLoadConfig_FirstRunPipedData(t *testing.T) {
+	_, err := firstRun(t, makeOpts(), "alice\nbob\n")
+	require.ErrorContains(t, err, "no ~/.plikrc yet")
+}
+
 // The first run must check the certificate of the server, unless --insecure is set
 func TestLoadConfig_FirstRunCertificate(t *testing.T) {
 	server := httptest.NewTLSServer(http.NotFoundHandler())
 	defer server.Close()
 	server.Config.ErrorLog = log.New(io.Discard, "", 0)
 
-	homedir.DisableCache = true
-	defer func() { homedir.DisableCache = false }()
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("PLIKRC", "")
-
-	firstRun := func(opts docopt.Opts) (*CliConfig, error) {
-		r, w, err := os.Pipe()
-		require.NoError(t, err)
-		defer func(stdin *os.File) { os.Stdin = stdin }(os.Stdin)
-		os.Stdin = r
-
-		_, err = fmt.Fprintf(w, "%s\nn\n", server.URL) // Server URL, then no auto update
-		require.NoError(t, err)
-		require.NoError(t, w.Close())
-		return LoadConfig(opts)
-	}
-
+	input := server.URL + "\nn\n" // Server URL, then no auto update
 	opts := makeOpts()
-	_, err := firstRun(opts)
+	opts["FILE"] = []string{"config_test.go"}
+	_, err := firstRun(t, opts, input)
 	require.ErrorContains(t, err, "failed to verify certificate")
 	require.ErrorContains(t, err, "Use --insecure if you trust this server anyway")
 
 	opts["--insecure"] = true
-	config, err := firstRun(opts)
+	config, err := firstRun(t, opts, input)
 	require.NoError(t, err)
 	require.Equal(t, server.URL, config.URL)
 }

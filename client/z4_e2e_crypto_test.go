@@ -111,8 +111,6 @@ func TestCLI_PromptedPassphrase(t *testing.T) {
 				"--secure":     method,
 				"--passphrase": "-",
 			})
-			require.Contains(t, result.Stderr, "Please enter a passphrase")
-
 			encrypted := downloadFileBytes(t, extractFileURLFromOutput(t, result.Stdout))
 			require.Equal(t, testContent, string(decrypt(t, encrypted, "foobar")))
 		})
@@ -129,7 +127,7 @@ func TestCLI_PromptedPassphraseStdin(t *testing.T) {
 		"-s":           true,
 		"--passphrase": "-",
 	})
-	require.ErrorContains(t, err, "can't ask for a passphrase when uploading from stdin")
+	require.ErrorContains(t, err, "can't ask for a passphrase without a terminal")
 }
 
 func TestCLI_OpenSSL_CustomCipher(t *testing.T) {

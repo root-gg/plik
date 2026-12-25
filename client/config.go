@@ -688,6 +688,11 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 		return config, nil
 	}
 
+	if len(opts["FILE"].([]string)) == 0 && !stdinIsTerminal() {
+		// The answers would be the first lines of the data to upload
+		return nil, errors.New("no ~/.plikrc yet, run plik in a terminal to create it, or use --server")
+	}
+
 	// Config file not found. Create one.
 	path = home + "/.plikrc"
 
@@ -937,10 +942,9 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 	// Enable password protection ?
 	if opts["-p"].(bool) {
 		config.Login = "plik"
-		fmt.Printf("Password: ")
-		_, err := fmt.Scanln(&config.Password)
+		config.Password, err = config.askSecret("password")
 		if err != nil {
-			return fmt.Errorf("Unable to get password : %s", err)
+			return err
 		}
 	} else if opts["--password"] != nil && opts["--password"].(string) != "" {
 		credentials := opts["--password"].(string)
@@ -964,11 +968,9 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 
 	// Ask for token
 	if config.Token == "-" {
-		fmt.Printf("Token: ")
-		var err error
-		_, err = fmt.Scanln(&config.Token)
+		config.Token, err = config.askSecret("token")
 		if err != nil {
-			return fmt.Errorf("Unable to get token : %s", err)
+			return err
 		}
 	}
 

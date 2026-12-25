@@ -38,29 +38,6 @@ func NewPlikCLI(config *CliConfig, arguments map[string]any) *PlikCLI {
 	}
 }
 
-// askConfirmation prompts the user for confirmation.
-// When --yes is set, it returns defaultValue immediately without prompting.
-func (cli *PlikCLI) askConfirmation(defaultValue bool) (bool, error) {
-	if cli.Config.Yes {
-		return defaultValue, nil
-	}
-	return common.AskConfirmation(defaultValue)
-}
-
-// askPassphrase prompts the user for the encryption passphrase.
-func (cli *PlikCLI) askPassphrase() (passphrase string, err error) {
-	if len(cli.Config.filePaths) == 0 {
-		return "", fmt.Errorf("can't ask for a passphrase when uploading from stdin, use --passphrase PASSPHRASE")
-	}
-
-	cli.errorf("Please enter a passphrase : ")
-	_, err = fmt.Scanln(&passphrase)
-	if err != nil {
-		return "", fmt.Errorf("unable to get passphrase : %w", err)
-	}
-	return passphrase, nil
-}
-
 // Run executes the main upload flow.
 func (cli *PlikCLI) Run(client *plik.Client) error {
 
@@ -134,7 +111,7 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 		}
 
 		if cli.Arguments["--passphrase"] == "-" {
-			cli.Arguments["--passphrase"], err = cli.askPassphrase()
+			cli.Arguments["--passphrase"], err = cli.Config.askSecret("passphrase")
 			if err != nil {
 				return err
 			}

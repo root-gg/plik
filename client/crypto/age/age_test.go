@@ -120,7 +120,7 @@ func TestFetchKeys_MixedKeys(t *testing.T) {
 }
 
 func TestResolveRecipients_HTTPPromptDeclined(t *testing.T) {
-	// Plain HTTP URL should trigger prompt; with no stdin input the default (false) is used
+	// Plain HTTP URL should trigger prompt; without a terminal nobody can answer
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN6urz7ksxlezuqXw40WL7AK++XKSGAFZG95NZFgpzev test\n"))
 	}))
@@ -128,8 +128,7 @@ func TestResolveRecipients_HTTPPromptDeclined(t *testing.T) {
 
 	_, _, err := resolveRecipients(io.Discard, server.URL, false)
 	require.Error(t, err)
-	// AskConfirmation returns EOF from empty stdin in test → treated as error
-	require.Contains(t, err.Error(), "unable to ask for confirmation")
+	require.Contains(t, err.Error(), "without a terminal, use --yes")
 }
 
 func TestResolveRecipients_HTTPYesFlag(t *testing.T) {

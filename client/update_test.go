@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/root-gg/plik/plik"
@@ -34,6 +35,21 @@ func TestUpdate_QuietMode(t *testing.T) {
 	// Should return nil immediately when quiet mode and updateFlag is false
 	err := cli.update(client, false)
 	require.NoError(t, err)
+}
+
+// The answer to the question would be the first line of the piped data
+func TestUpdate_PipedData(t *testing.T) {
+	stdin, _, err := os.Pipe()
+	require.NoError(t, err)
+	defer func(old *os.File) { os.Stdin = old }(os.Stdin)
+	os.Stdin = stdin
+
+	config := NewUploadConfig()
+	config.URL = "http://localhost:1" // Unreachable port
+	config.AutoUpdate = true
+
+	cli := NewPlikCLI(config, nil)
+	require.NoError(t, cli.update(plik.NewClient(config.URL), false))
 }
 
 func TestUpdate_ServerUnreachable(t *testing.T) {
