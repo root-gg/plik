@@ -130,7 +130,7 @@ func (b *Backend) ForEachUserUploads(userID string, tokenStr string, f func(uplo
 		}
 	}
 
-	return nil
+	return rows.Err()
 }
 
 // RemoveUserUploads soft-deletes all uploads matching the user and token filters
@@ -242,5 +242,5 @@ func (b *Backend) ForEachUsers(f func(user *common.User) error) (err error) {
 		}
 	}
 
-	return nil
+	return rows.Err()
 }

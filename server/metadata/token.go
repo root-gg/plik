@@ -90,5 +90,5 @@ func (b *Backend) ForEachToken(f func(token *common.Token) error) (err error) {
 		}
 	}
 
-	return nil
+	return rows.Err()
 }

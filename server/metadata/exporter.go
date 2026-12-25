@@ -1,11 +1,13 @@
 package metadata
 
 import (
+	"database/sql"
 	"encoding/gob"
 	"io"
 	"os"
 
 	"github.com/golang/snappy"
+	"gorm.io/gorm"
 
 	"github.com/root-gg/plik/server/common"
 )
@@ -110,8 +112,19 @@ func (b *Backend) Export(path string) (err error) {
 		if err == nil {
 			err = closeErr
 		}
+		if err != nil {
+			_ = os.Remove(path) // it would import without an error
+		}
 	}()
 
+	// Read all the tables at the same instant: files without their upload can't be imported
+	snapshot := &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true}
+	return b.db.Transaction(func(tx *gorm.DB) error {
+		return (&Backend{Config: b.Config, log: b.log, db: tx}).export(e)
+	}, snapshot)
+}
+
+func (b *Backend) export(e *exporter) (err error) {
 	count := 0
 	err = b.ForEachUsers(func(user *common.User) error {
 		count++

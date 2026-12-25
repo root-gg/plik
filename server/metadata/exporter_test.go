@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/root-gg/plik/server/common"
 )
@@ -53,6 +54,33 @@ func TestBackend_Export(t *testing.T) {
 		return nil
 	})
 	require.NoError(t, err)
+}
+
+// An upload created during the export must not break the import
+func TestBackend_ExportDuringUpload(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	createMetadata(t, b)
+
+	created := false
+	err := b.db.Callback().Row().Before("gorm:row").Register("upload", func(tx *gorm.DB) {
+		if tx.Statement.Table == "files" && !created {
+			created = true
+			upload := &common.Upload{}
+			upload.NewFile()
+			createUpload(t, b, upload)
+		}
+	})
+	require.NoError(t, err)
+
+	path := t.TempDir() + "/export"
+	require.NoError(t, b.Export(path))
+	require.True(t, created)
+
+	b = newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+	require.NoError(t, b.Import(path, &ImportOptions{}))
 }
 
 func TestBackend_ExportRemovedFiles(t *testing.T) {
