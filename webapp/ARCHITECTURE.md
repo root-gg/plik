@@ -1103,9 +1103,9 @@ Provides streaming encryption/decryption using the `age-encryption` npm package:
 
 ### Server Behavior for E2EE Uploads
 
-- **Browser redirect**: `GetFile` handler checks `common.IsPlikWebapp(req)` (via `X-ClientApp: web_client` header) — if the request is from the webapp and the upload has `E2EE != ""`, it redirects to the page of the upload (`/#/?id=<uploadId>`, or its short link) so the webapp handles passphrase input and decryption
+- **Browser redirect**: `GetFile` handler checks `common.IsBrowserNavigation(req)` (a GET that accepts XHTML) — if a browser opens the link and the upload has `E2EE != ""`, it redirects to the page of the upload (`/#/?id=<uploadId>`, or its short link) so the webapp handles passphrase input and decryption
 - **Content-Type**: E2EE uploads are always served as `application/octet-stream` — content-type detection on encrypted bytes is meaningless
-- **CLI downloads**: Non-webapp requests get raw encrypted bytes directly (for piping to `age --decrypt`)
+- **CLI downloads**: Non-browser requests get raw encrypted bytes directly (for piping to `age --decrypt`)
 
 ### DownloadSidebar (E2EE)
 

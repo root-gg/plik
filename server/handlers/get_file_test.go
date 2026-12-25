@@ -437,35 +437,7 @@ func TestGetFileInvalidStatusStreaming(t *testing.T) {
 	context.TestNotFound(t, rr, "is not available")
 }
 
-func TestGetFileE2EERedirectWebapp(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{E2EE: "age"}
-	upload.InitializeForTests()
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = common.FileUploaded
-	createTestUpload(t, ctx, upload)
-
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("encrypted")))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-	req.Header.Set("X-ClientApp", "web_client")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-
-	require.Equal(t, http.StatusTemporaryRedirect, rr.Code, "expected redirect for webapp E2EE download")
-	require.Contains(t, rr.Header().Get("Location"), "/#/?id="+upload.ID, "redirect should point to download page")
-}
-
-func TestGetFileE2EERedirectWebappWithPath(t *testing.T) {
+func TestGetFileE2EERedirectBrowser(t *testing.T) {
 	config := common.NewConfiguration()
 	config.Path = "/sub"
 	ctx := newTestingContext(config)
@@ -485,12 +457,12 @@ func TestGetFileE2EERedirectWebappWithPath(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
-	req.Header.Set("X-ClientApp", "web_client")
+	req.Header.Set("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
 
 	rr := ctx.NewRecorder(req)
 	GetFile(ctx, rr, req)
 
-	require.Equal(t, http.StatusTemporaryRedirect, rr.Code, "expected redirect for webapp E2EE download")
+	require.Equal(t, http.StatusTemporaryRedirect, rr.Code, "expected redirect for a browser")
 	require.Equal(t, "/sub/#/?id="+upload.ID, rr.Header().Get("Location"), "E2EE redirect should include the configured Path prefix")
 }
 
@@ -512,7 +484,7 @@ func TestGetFileE2EEContentType(t *testing.T) {
 	ctx.SetUpload(upload)
 	ctx.SetFile(file)
 
-	// Non-webapp request (e.g. curl) — should get raw bytes with octet-stream
+	// Non-browser request (e.g. curl) — should get raw bytes with octet-stream
 	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
 
@@ -527,7 +499,7 @@ func TestGetFileE2EEContentType(t *testing.T) {
 	require.Equal(t, "encrypted", string(respBody), "should receive raw encrypted bytes")
 }
 
-func TestGetFileE2EENonWebappPassthrough(t *testing.T) {
+func TestGetFileE2EENonBrowserPassthrough(t *testing.T) {
 	config := common.NewConfiguration()
 	ctx := newTestingContext(config)
 
@@ -545,7 +517,7 @@ func TestGetFileE2EENonWebappPassthrough(t *testing.T) {
 	ctx.SetUpload(upload)
 	ctx.SetFile(file)
 
-	// Request without X-ClientApp header (e.g. curl) — should NOT redirect
+	// curl doesn't ask for HTML — should NOT redirect
 	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
 
