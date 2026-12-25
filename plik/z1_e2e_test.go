@@ -310,6 +310,20 @@ func TestStreamOneShot(t *testing.T) {
 	requireFileStatus(t, ps, file, common.FileDeleted)
 }
 
+func TestStreamCut(t *testing.T) {
+	ps, pc := newPlikServerAndClient()
+	defer shutdown(ps)
+	require.NoError(t, startWithClient(ps, pc), "unable to start plik server")
+
+	data := bytes.NewReader(make([]byte, 100000))
+	upload, file, uploadErr := startStream(t, ps, pc, false, io.MultiReader(data, common.NewErrorReaderString("cut")))
+
+	_, err := downloadStream(t, pc, upload, file)
+	require.Error(t, err, "the file looks complete to the downloader")
+	require.Error(t, <-uploadErr, "missing upload error")
+	requireFileStatus(t, ps, file, common.FileMissing) // Can be retried
+}
+
 func TestTTL(t *testing.T) {
 	ps, pc := newPlikServerAndClient()
 	defer shutdown(ps)

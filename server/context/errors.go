@@ -76,6 +76,10 @@ func (ctx *Context) InvalidParameter(message string, params ...any) {
 // Recover is a helper to generate http.InternalServerError responses if a panic occurs
 func (ctx *Context) Recover() {
 	if err := recover(); err != nil {
+		if err == http.ErrAbortHandler {
+			// Let net/http cut the connection
+			panic(err)
+		}
 		ctx.InternalServerError("panic", fmt.Errorf("%v", err))
 		debug.PrintStack()
 	}

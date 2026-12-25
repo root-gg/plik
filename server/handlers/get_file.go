@@ -156,6 +156,8 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 			_, err = io.Copy(resp, fileReader)
 			if err != nil {
 				log.Warningf("error while copying file to response : %s", err)
+				// Cut the connection, or the client would take the file for a complete one
+				panic(http.ErrAbortHandler)
 			}
 		}
 	}

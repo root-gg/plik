@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
+	data_test "github.com/root-gg/plik/server/data/testing"
 )
 
 var content = "data data data"
@@ -552,28 +554,25 @@ func TestAddFileInvalidMultipartData(t *testing.T) {
 	context.TestBadRequest(t, rr, "invalid multipart form")
 }
 
-//func TestAddFileWithDataBackendError(t *testing.T) {
-//	ctx := newTestingContext(common.NewConfiguration())
-//	ctx.GetDataBackend().(*data_test.Backend).SetError(errors.New("data backend error"))
-//	ctx.SetUploadAdmin(true)
-//
-//	upload := &common.Upload{}
-//	file := upload.NewFile()
-//	file.Name = "name"
-//
-//	createTestUpload(t, ctx, upload)
-//	ctx.SetUpload(upload)
-//
-//	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer([]byte(content)))
-//	require.NoError(t, err, "unable get multipart form data")
-//
-//	req := getUploadRequest(t, upload, file, reader, contentType)
-//
-//	rr := ctx.NewRecorder(req)
-//	AddFile(ctx, rr, req)
-//	context.TestInternalServerError(t, rr, "unable to save file : data backend error")
-//}
-//
+func TestAddFileWithDataBackendError(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	ctx.GetDataBackend().(*data_test.Backend).SetError(errors.New("data backend error"))
+
+	upload := &common.Upload{IsAdmin: true}
+	file := upload.NewFile()
+	file.Name = "name"
+	createTestUpload(t, ctx, upload)
+
+	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBufferString(content))
+	require.NoError(t, err, "unable get multipart form data")
+
+	req := getUploadRequest(t, upload, file, reader, contentType)
+
+	rr := ctx.NewRecorder(req)
+	AddFile(ctx, rr, req)
+	context.TestInternalServerError(t, rr, "unable to save file : data backend error")
+}
+
 //func TestAddFileWithMetadataBackendError(t *testing.T) {
 //	ctx := newTestingContext(common.NewConfiguration())
 //	ctx.GetMetadataBackend().(*metadata_test.Backend).SetError(errors.New("metadata backend error"))
