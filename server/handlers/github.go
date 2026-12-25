@@ -329,7 +329,7 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 			// Save user to metadata backend
 			err = ctx.GetMetadataBackend().CreateUser(user)
 			if err != nil {
-				ctx.InternalServerError("unable to create user : %s", err)
+				ctx.InternalServerError("unable to create user", err)
 				return
 			}
 		} else {
@@ -363,7 +363,7 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 		if updated {
 			err = ctx.GetMetadataBackend().UpdateUser(user)
 			if err != nil {
-				ctx.InternalServerError("unable to update user : %s", err)
+				ctx.InternalServerError("unable to update user", err)
 				return
 			}
 		}

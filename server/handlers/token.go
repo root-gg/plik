@@ -57,7 +57,7 @@ func CreateToken(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 	// Save token
 	err = ctx.GetMetadataBackend().CreateToken(token)
 	if err != nil {
-		ctx.InternalServerError("unable to create token : %s", err)
+		ctx.InternalServerError("unable to create token", err)
 		return
 	}
 
@@ -96,7 +96,7 @@ func RevokeToken(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 	token, err := ctx.GetMetadataBackend().GetToken(tokenStr)
 	if err != nil {
-		ctx.InternalServerError("unable to get token : %s", err)
+		ctx.InternalServerError("unable to get token", err)
 		return
 	}
 
@@ -107,7 +107,7 @@ func RevokeToken(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 	_, err = ctx.GetMetadataBackend().DeleteToken(token.Token)
 	if err != nil {
-		ctx.InternalServerError("unable to delete token : %s", err)
+		ctx.InternalServerError("unable to delete token", err)
 		return
 	}
 

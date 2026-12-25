@@ -66,14 +66,14 @@ func GetQrCode(ctx *context.Context, resp http.ResponseWriter, req *http.Request
 	// Scale QRCode png size
 	qrcode, err = barcode.Scale(qrcode, sizeInt, sizeInt)
 	if err != nil {
-		ctx.InternalServerError("unable to scale QRCode : %s", err)
+		ctx.InternalServerError("unable to scale QRCode", err)
 		return
 	}
 
 	resp.Header().Add("Content-Type", "image/png")
 	err = png.Encode(resp, qrcode)
 	if err != nil {
-		ctx.InternalServerError("unable to encore png : %s", err)
+		ctx.InternalServerError("unable to encore png", err)
 		return
 	}
 }

@@ -404,8 +404,7 @@ func TestMakeRequestErrorParsing(t *testing.T) {
 		ctx := &context.Context{}
 		ctx.SetReq(req)
 		ctx.SetResp(resp)
-		ctx.Fail("plik_api_error", nil, http.StatusInternalServerError)
-
+		ctx.BadRequest("plik_api_error")
 	})
 
 	port, shutdown, err := common.StartAPIMockServer(handler)
@@ -417,7 +416,7 @@ func TestMakeRequestErrorParsing(t *testing.T) {
 	require.NoError(t, err, "unable to create request")
 
 	_, err = pc.makeRequest(req)
-	common.RequireError(t, err, "500 Internal Server Error : plik_api_error")
+	common.RequireError(t, err, "400 Bad Request : plik_api_error")
 }
 
 func TestMakeRequestErrorParsingInvalidJSON(t *testing.T) {

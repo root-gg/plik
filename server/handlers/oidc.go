@@ -552,7 +552,7 @@ func OIDCCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 
 			err = ctx.GetMetadataBackend().CreateUser(user)
 			if err != nil {
-				ctx.InternalServerError("unable to create user : %s", err)
+				ctx.InternalServerError("unable to create user", err)
 				return
 			}
 		} else {
@@ -580,7 +580,7 @@ func OIDCCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 		if updated {
 			err = ctx.GetMetadataBackend().UpdateUser(user)
 			if err != nil {
-				ctx.InternalServerError("unable to update user : %s", err)
+				ctx.InternalServerError("unable to update user", err)
 				return
 			}
 		}

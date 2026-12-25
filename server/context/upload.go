@@ -1,8 +1,8 @@
 package context
 
 import (
+	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
@@ -69,8 +69,8 @@ func (ctx *Context) checkUserTotalUploadedSize(adding int64) error {
 
 	stats, err := ctx.GetMetadataBackend().GetUserStatistics(ctx.GetUser().ID, nil)
 	if err != nil {
-		// TODO handle this HTTPError
-		return common.NewHTTPError("unable to get user statistics", err, http.StatusInternalServerError)
+		ctx.GetLogger().Criticalf("unable to get user statistics : %s", err)
+		return errors.New("unable to get user statistics")
 	}
 
 	// Check user user upload size

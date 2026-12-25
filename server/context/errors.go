@@ -13,21 +13,6 @@ var internalServerError = "internal server error"
 
 // InternalServerError is a helper to generate http.StatusInternalServerError responses
 func (ctx *Context) InternalServerError(message string, err error) {
-	ctx.mu.Lock()
-	config := ctx.config
-	ctx.mu.Unlock()
-
-	if config != nil && config.Debug {
-		// In DEBUG mode return the error message to the user
-		if err != nil {
-			message = fmt.Sprintf("%s : %s", message, err)
-			err = fmt.Errorf("")
-		}
-	} else {
-		// In PROD mode return "internal server error" to the user
-		message = internalServerError
-	}
-
 	ctx.Fail(message, err, http.StatusInternalServerError)
 }
 
@@ -91,6 +76,8 @@ func (ctx *Context) Error(err error) {
 }
 
 // Fail is a helper to generate http error responses
+//
+// Server errors are always logged, users only get their details in DEBUG mode.
 func (ctx *Context) Fail(message string, err error, status int) {
 
 	// Snapshot all we need
@@ -110,7 +97,7 @@ func (ctx *Context) Fail(message string, err error, status int) {
 
 	// Log message
 	if logger != nil {
-		if err != nil {
+		if err != nil || status >= http.StatusInternalServerError {
 			logger.Critical(logMessage)
 		} else {
 			if ctx.GetConfig().Debug {
@@ -119,6 +106,14 @@ func (ctx *Context) Fail(message string, err error, status int) {
 		}
 	} else {
 		log.Println(logMessage)
+	}
+
+	if status >= http.StatusInternalServerError {
+		if config == nil || !config.Debug {
+			message = internalServerError
+		} else if err != nil {
+			message = fmt.Sprintf("%s : %s", message, err)
+		}
 	}
 
 	if req != nil && resp != nil {
