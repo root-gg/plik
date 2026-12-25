@@ -467,6 +467,10 @@ func TestUploadAskPassword(t *testing.T) {
 	curl := openDirectLink(t, config, "Accept", "*/*")
 	require.Equal(t, http.StatusUnauthorized, curl.Code)
 	require.NotEmpty(t, curl.Header().Get("WWW-Authenticate"))
+
+	java := openDirectLink(t, config, "Accept", "text/html, image/gif, image/jpeg, */*; q=0.2")
+	require.Equal(t, http.StatusUnauthorized, java.Code)
+	require.NotEmpty(t, java.Header().Get("WWW-Authenticate"))
 }
 
 func TestUploadAskPasswordWithoutForm(t *testing.T) {
@@ -476,7 +480,7 @@ func TestUploadAskPasswordWithoutForm(t *testing.T) {
 	downloadDomain.DownloadDomain = "https://dl.plik.example.com"
 
 	for _, config := range []*common.Configuration{noWebInterface, downloadDomain} {
-		browser := openDirectLink(t, config, "Accept", "text/html")
+		browser := openDirectLink(t, config, "Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
 		require.Equal(t, http.StatusUnauthorized, browser.Code)
 		require.NotEmpty(t, browser.Header().Get("WWW-Authenticate"))
 
