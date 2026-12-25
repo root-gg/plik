@@ -1,15 +1,21 @@
 import { Encrypter, Decrypter } from 'age-encryption'
 
-/**
- * Generate a cryptographically secure random passphrase.
- * 32 alphanumeric characters using crypto.getRandomValues().
- * @returns {string}
- */
-export function generatePassphrase() {
-    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-    const array = new Uint32Array(32)
+const ALPHANUMERIC = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+
+function randomString(length, chars) {
+    const array = new Uint32Array(length)
     crypto.getRandomValues(array)
     return Array.from(array, (v) => chars[v % chars.length]).join('')
+}
+
+/** Generate the password of an upload */
+export function generatePassword() {
+    return randomString(20, ALPHANUMERIC + '!@#$%&*')
+}
+
+/** Generate the passphrase of an encrypted upload */
+export function generatePassphrase() {
+    return randomString(32, ALPHANUMERIC)
 }
 
 /**

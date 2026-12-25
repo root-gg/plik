@@ -363,6 +363,15 @@ test.describe('Feature flags', () => {
         })
     }
 
+    test('forced password and encryption start with a generated secret', async ({ page, withConfig }) => {
+        await withConfig({ feature_password: 'forced', feature_e2ee: 'forced' })
+        await page.goto('/')
+        await page.waitForLoadState('networkidle')
+
+        await expect(page.getByPlaceholder('Password')).toHaveValue(/^.{20}$/)
+        await expect(page.locator('label:text-is("Passphrase") + div input')).toHaveValue(/^.{32}$/)
+    })
+
     test('set_ttl forced shows expiration section', async ({ page, withConfig }) => {
         await withConfig({ feature_set_ttl: 'forced' })
         await page.goto('/')

@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { config, isFeatureEnabled, isFeatureForced } from '../config.js'
 import { secondsToTTL } from '../utils.js'
-import { generatePassphrase } from '../crypto.js'
 
 const props = defineProps({
   settings: {
@@ -21,54 +20,14 @@ function updateSetting(key, value) {
   emit('update:settings', { ...props.settings, [key]: value })
 }
 
-// Password generation
 const copied = ref(false)
 const e2eeCopied = ref(false)
-const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*'
-
-function generatePassword() {
-  const array = new Uint32Array(20)
-  crypto.getRandomValues(array)
-  return Array.from(array, b => chars[b % chars.length]).join('')
-}
-
-function togglePassword() {
-  if (isFeatureForced('password')) return
-  const enabling = !props.settings.passwordEnabled
-  if (enabling) {
-    emit('update:settings', {
-      ...props.settings,
-      passwordEnabled: true,
-      password: generatePassword(),
-    })
-  } else {
-    updateSetting('passwordEnabled', false)
-  }
-}
 
 function copyPassword() {
   if (!props.settings.password) return
   navigator.clipboard.writeText(props.settings.password)
   copied.value = true
   setTimeout(() => { copied.value = false }, 1500)
-}
-
-// E2EE toggle
-function toggleE2EE() {
-  const enabling = !props.settings.e2eeEnabled
-  if (enabling) {
-    emit('update:settings', {
-      ...props.settings,
-      e2eeEnabled: true,
-      e2eePassphrase: generatePassphrase(),
-    })
-  } else {
-    emit('update:settings', {
-      ...props.settings,
-      e2eeEnabled: false,
-      e2eePassphrase: '',
-    })
-  }
 }
 
 function copyE2EEPassphrase() {
@@ -205,7 +164,7 @@ const hasAnySettings = computed(() =>
                   :class="{ 'opacity-50 cursor-not-allowed': isFeatureForced('e2ee') }"
                   :data-active="settings.e2eeEnabled"
                   :disabled="isFeatureForced('e2ee')"
-                  @click="toggleE2EE">
+                  @click="!isFeatureForced('e2ee') && updateSetting('e2eeEnabled', !settings.e2eeEnabled)">
             <span class="toggle-dot" />
           </button>
           <span class="setting-help-wrap relative shrink-0" @click.prevent.stop>
@@ -251,7 +210,7 @@ const hasAnySettings = computed(() =>
                   class="toggle-switch shrink-0"
                   :data-active="settings.passwordEnabled"
                   :disabled="isFeatureForced('password')"
-                  @click="togglePassword">
+                  @click="!isFeatureForced('password') && updateSetting('passwordEnabled', !settings.passwordEnabled)">
             <span class="toggle-dot" />
           </button>
           <span class="setting-help-wrap relative shrink-0" @click.prevent.stop>

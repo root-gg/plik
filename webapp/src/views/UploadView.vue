@@ -2,6 +2,7 @@
 import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { config, isFeatureEnabled, isFeatureForced, isFeatureDefaultOn } from '../config.js'
+import { generatePassphrase, generatePassword } from '../crypto.js'
 import { createUpload } from '../api.js'
 import { getUploadRoute } from '../address.js'
 import { setToken } from '../tokenStore.js'
@@ -50,12 +51,12 @@ const settings = reactive({
   stream: isFeatureDefaultOn('stream'),
   removable: isFeatureDefaultOn('removable'),
   passwordEnabled: isFeatureDefaultOn('password'),
-  password: '',
+  password: generatePassword(),
   commentEnabled: isFeatureDefaultOn('comments'),
   extendTTL: isFeatureDefaultOn('extend_ttl'),
   shortLink: isFeatureDefaultOn('short_link'),
   e2eeEnabled: isFeatureDefaultOn('e2ee'),
-  e2eePassphrase: '',
+  e2eePassphrase: generatePassphrase(),
   // When both defaultTTL and maxTTL are 0 (no limit), default to "never expires" ON (opt-out)
   neverExpires: config.defaultTTL <= 0 && effectiveMaxTTL.value <= 0,
   ttlValue: defaultTTL.value.value || 15,

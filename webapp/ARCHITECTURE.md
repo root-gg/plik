@@ -1083,10 +1083,11 @@ Provides streaming encryption/decryption using the `age-encryption` npm package:
 | `encryptFile(file, passphrase)` | Encrypts a `File` object → returns encrypted `File` |
 | `decryptStream(stream, passphrase)` | Decrypts a `ReadableStream` → returns `Blob` |
 | `generatePassphrase()` | Generates a 32-char cryptographically-secure passphrase |
+| `generatePassword()` | Generates the 20-char password of a protected upload |
 
 ### Upload Flow (E2EE)
 
-1. User toggles E2EE in `UploadSidebar` → passphrase auto-generated (or customized)
+1. User toggles E2EE in `UploadSidebar`, unless it is on by default or forced. `UploadView` generates the passphrase, and the user can change it
 2. **Validation**: Both `doUpload()` and `createEmptyUpload()` reject the upload with an error if E2EE is enabled but the passphrase is empty (prevents unencrypted files from being marked as encrypted). `UploadSidebar` also shows a red warning ring and "Passphrase cannot be empty" message on the input field.
 3. `params.e2ee = 'age'` sent to server → server stores the E2EE scheme on the upload model
 4. Passphrase passed via `setPendingFiles(id, files, passphrase)` to the pending store, also for an empty upload
