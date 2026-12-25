@@ -264,3 +264,8 @@ func LookupBinary(configured string, name string) (string, error) {
 	}
 	return path, nil
 }
+
+// ShellQuote protects a value in a shell command, a file named it's.txt for example
+func ShellQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
+}
