@@ -16,12 +16,24 @@ import sv from './locales/sv.json'
 import tr from './locales/tr.json'
 import zh from './locales/zh.json'
 
+const messages = { de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, tr, zh }
+
+/**
+ * Pick one of the "one | few | many" forms of a text with the rule of the language.
+ * Example: in Polish 1 is plik, 2 is pliki, 5 is plików and 22 is pliki.
+ */
+function pluralRule(locale) {
+    const rules = new Intl.PluralRules(locale)
+    return (n, formsCount) => Math.min(['one', 'few', 'many', 'other'].indexOf(rules.select(n)), formsCount - 1)
+}
+
 const i18n = createI18n({
     legacy: false,          // use Composition API
     globalInjection: true,  // ensure $t is available in all templates
     locale: 'en',           // default; overridden by loadSettings() before mount
     fallbackLocale: 'en',
-    messages: { de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, tr, zh },
+    messages,
+    pluralRules: Object.fromEntries(Object.keys(messages).map(locale => [locale, pluralRule(locale)])),
 })
 
 /**
