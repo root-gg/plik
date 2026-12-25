@@ -131,6 +131,33 @@ func TestDeleteUserDisabled(t *testing.T) {
 	context.TestBadRequest(t, rr, "delete account is not enabled")
 }
 
+func TestPatchMeKeepsOtherFields(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	user := common.NewUser(common.ProviderLocal, "user1")
+	err := ctx.GetMetadataBackend().CreateUser(user)
+	require.NoError(t, err, "unable to create test user")
+
+	// An admin changes the quota of the user during the request
+	loaded := *user
+	ctx.SetUser(&loaded)
+	user.MaxTTL = 42
+	err = ctx.GetMetadataBackend().UpdateUser(user)
+	require.NoError(t, err, "unable to update test user")
+
+	req, err := http.NewRequest("PATCH", "/me", bytes.NewBufferString(`{"theme":"dark"}`))
+	require.NoError(t, err, "unable to create new request")
+
+	rr := ctx.NewRecorder(req)
+	PatchMe(ctx, rr, req)
+	context.TestOK(t, rr)
+
+	saved, err := ctx.GetMetadataBackend().GetUser(user.ID)
+	require.NoError(t, err, "unable to get user")
+	require.Equal(t, "dark", saved.Theme, "invalid theme")
+	require.Equal(t, 42, saved.MaxTTL, "the quota has been overwritten")
+}
+
 func TestGetUserUploads(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

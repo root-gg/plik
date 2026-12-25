@@ -67,7 +67,7 @@ func PatchMe(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		}
 	}
 
-	if err := ctx.GetMetadataBackend().UpdateUser(user); err != nil {
+	if err := ctx.GetMetadataBackend().UpdateUserProfile(user); err != nil {
 		ctx.InternalServerError("unable to update user : %s", err)
 		return
 	}
