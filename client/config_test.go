@@ -1880,3 +1880,25 @@ func TestLoadConfig_FirstRunCertificate(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, server.URL, config.URL)
 }
+
+func TestLoadConfig_FirstRunLogin(t *testing.T) {
+	responses := map[string]string{
+		"/config":        `{"feature_authentication":"forced"}`,
+		"/auth/cli/init": `{"code":"code","secret":"secret","expiresIn":60}`,
+		"/auth/cli/poll": `{"status":"approved","token":"plik_token"}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, responses[r.URL.Path])
+	}))
+	defer server.Close()
+	t.Setenv("PATH", "") // Don't open a browser
+
+	opts := makeOpts()
+	opts["FILE"] = []string{"config_test.go"}
+	_, err := firstRun(t, opts, server.URL+"\ny\nn\n") // Server URL, login, no auto update
+	require.NoError(t, err)
+
+	config, err := LoadConfigFromFile(filepath.Join(os.Getenv("HOME"), ".plikrc"), "")
+	require.NoError(t, err)
+	require.Equal(t, "plik_token", config.Token, "the token isn't in the new .plikrc")
+}

@@ -761,14 +761,13 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 					return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
 				}
 				if ok {
-					err = login(config, client)
+					config.Token, err = login(config.URL, client)
 					if err != nil {
 						fmt.Printf("Login failed: %s\n", err)
 						fmt.Printf("You can provide a token manually instead.\n")
-						fmt.Printf("Please enter a valid user token : \n")
-						config.Token, _ = readSecret()
 					}
-				} else {
+				}
+				if config.Token == "" {
 					fmt.Printf("Please enter a valid user token : \n")
 					config.Token, _ = readSecret()
 				}
@@ -780,7 +779,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 					return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
 				}
 				if ok {
-					err = login(config, client)
+					config.Token, err = login(config.URL, client)
 					if err != nil {
 						fmt.Printf("Login failed: %s\n", err)
 					}

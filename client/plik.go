@@ -160,11 +160,20 @@ Examples:
 		if len(config.ActiveProfiles) == 1 {
 			fmt.Fprintf(os.Stderr, "Authenticating profile %q (%s)...\n", config.ActiveProfiles[0], config.URL)
 		}
-		err = login(config, client)
+		token, err := login(config.URL, client)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Login failed: %s\n", err)
 			os.Exit(1)
 		}
+		err = saveToken(config, token)
+		if err != nil {
+			// Still print the token so the user isn't locked out
+			fmt.Printf("  Warning: unable to save token to config: %s\n", err)
+			fmt.Printf("  Add it to your .plikrc manually.\n")
+		} else {
+			fmt.Printf("  Token saved to ~/.plikrc\n")
+		}
+		fmt.Printf("  Token: %s\n\n", token)
 		os.Exit(0)
 	}
 
