@@ -188,8 +188,8 @@ function onDrop(e) {
 // Clipboard paste handler
 function onPaste(e) {
   if (isUploading.value) return
-  // If comment textarea is focused, don't intercept
-  if (e.target?.tagName === 'TEXTAREA') return
+  // Leave the paste to the focused text field
+  if (e.target?.closest?.('input, textarea, [contenteditable="true"]')) return
   const clipFiles = Array.from(e.clipboardData?.files || [])
   if (clipFiles.length) {
     e.preventDefault()
