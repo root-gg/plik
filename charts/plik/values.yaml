@@ -349,10 +349,10 @@ secrets:
   #   SecretAccessKey: ""
   #   ApiKey: ""
 
-  # -- Sensitive metadata backend config (e.g. database password).
+  # -- Sensitive metadata backend config (merged with `plikd.MetadataBackendConfig` at runtime).
   # Injected as `PLIKD_METADATA_BACKEND_CONFIG` JSON.
   metadataBackend: {}
-  #   Password: ""
+  #   ConnectionString: ""
 
 # Supports three forms — choose based on your values file strategy:
 #

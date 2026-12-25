@@ -175,7 +175,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | secrets.existingSecret | string | `""` | Use an existing Kubernetes Secret instead of creating one. The Secret must contain the relevant env var keys. |
 | secrets.githubApiSecret | string | `""` | GitHub OAuth app client secret (injected as `PLIKD_GIT_HUB_API_SECRET`) |
 | secrets.googleApiSecret | string | `""` | Google OAuth2 client secret (injected as `PLIKD_GOOGLE_API_SECRET`) |
-| secrets.metadataBackend | object | `{}` | Sensitive metadata backend config (e.g. database password). Injected as `PLIKD_METADATA_BACKEND_CONFIG` JSON. |
+| secrets.metadataBackend | object | `{}` | Sensitive metadata backend config (merged with `plikd.MetadataBackendConfig` at runtime). Injected as `PLIKD_METADATA_BACKEND_CONFIG` JSON. |
 | secrets.oidcClientSecret | string | `""` | OIDC client secret (injected as `PLIKD_OIDC_CLIENT_SECRET`) |
 | secrets.ovhApiKey | string | `""` | OVH API key (injected as `PLIKD_OVH_API_KEY`) |
 | secrets.ovhApiSecret | string | `""` | OVH API secret (injected as `PLIKD_OVH_API_SECRET`) |
