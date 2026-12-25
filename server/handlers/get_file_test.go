@@ -104,6 +104,35 @@ func TestGetOneShotFile(t *testing.T) {
 	require.Equal(t, int64(1), f.Downloads, "invalid file downloads")
 }
 
+func TestGetOneShotFileDataBackendError(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	backend := ctx.GetDataBackend().(*data_test.Backend)
+
+	upload := &common.Upload{OneShot: true}
+	file := upload.NewFile()
+	file.Name = "file"
+	file.Status = common.FileUploaded
+	createTestUpload(t, ctx, upload)
+
+	err := createTestFile(ctx, file, bytes.NewBufferString("data"))
+	require.NoError(t, err, "unable to create test file")
+
+	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, nil)
+	require.NoError(t, err, "unable to create new request")
+
+	backend.SetError(errors.New("data backend error"))
+	rr := ctx.NewRecorder(req)
+	GetFile(ctx, rr, req)
+	context.TestInternalServerError(t, rr, "unable to get file from data backend : data backend error")
+
+	// The file has not been sent : it can still be downloaded
+	backend.SetError(nil)
+	rr = ctx.NewRecorder(req)
+	GetFile(ctx, rr, req)
+	context.TestOK(t, rr)
+	require.Equal(t, "data", rr.Body.String(), "invalid file content")
+}
+
 func TestGetStreamingFile(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	backend := data_test.NewBackend()

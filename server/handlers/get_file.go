@@ -56,16 +56,6 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		}
 	}
 
-	if req.Method == "GET" && upload.OneShot {
-		// Update file status
-		// For streaming upload the status is set to deleted by the add_file handler
-		err := ctx.GetMetadataBackend().UpdateFileStatus(file, file.Status, common.FileRemoved)
-		if err != nil {
-			ctx.InternalServerError("unable to update file status", err)
-			return
-		}
-	}
-
 	// Neutralize content types that could execute code in the browser
 	// Force download as binary to prevent XSS via inline scripts, SVG onload handlers, etc.
 	if file.Type == "" ||
@@ -144,6 +134,21 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 			}
 			defer func() { _ = fileReader.Close() }()
 
+			if upload.OneShot {
+				err = ctx.GetMetadataBackend().UpdateFileStatus(file, file.Status, common.FileRemoved)
+				if err != nil {
+					ctx.InternalServerError("unable to update file status", err)
+					return
+				}
+
+				defer func() {
+					err := purge(ctx, file)
+					if err != nil {
+						log.Warningf("%s", err.Error())
+					}
+				}()
+			}
+
 			countDownload(ctx, req, file)
 
 			// File is piped directly to http response body without buffering
@@ -151,14 +156,6 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 			if err != nil {
 				log.Warningf("error while copying file to response : %s", err)
 			}
-		}
-	}
-
-	if file.Status == common.FileRemoved {
-		// Remove the file asynchronously
-		err := purge(ctx, file)
-		if err != nil {
-			log.Warningf("%s", err.Error())
 		}
 	}
 }
