@@ -298,8 +298,9 @@ function downloadTarget() {
 }
 
 async function fetchUpload() {
-  loading.value = true
+  loading.value = !upload.value // A refresh keeps the page
   error.value = null
+  uploadError.value = null
   try {
     const found = await getUnlockedUpload()
     // An <img> or a download link can't send the upload token, but the browser adds the cookie
@@ -314,9 +315,11 @@ async function fetchUpload() {
       location.assign(target)
     }
   } catch (err) {
-    error.value = err.status
+    const message = err.status
       ? `${err.message} (HTTP ${err.status})`
       : (err.message || $t('downloadView.failedToLoadUpload'))
+    if (upload.value) uploadError.value = message
+    else error.value = message
   } finally {
     loading.value = false
   }
@@ -333,8 +336,7 @@ async function deleteUpload() {
         // Redirect to home page
         router.push({ path: '/' })
       } catch (err) {
-        error.value = err.message || $t('downloadView.failedToDeleteUpload')
-        confirmDialog.value = null
+        uploadError.value = err.message || $t('downloadView.failedToDeleteUpload')
       } finally {
         confirmDialog.value = null
       }
@@ -359,8 +361,7 @@ async function deleteFile(file) {
         }
         await fetchUpload()
       } catch (err) {
-        error.value = err.message || $t('downloadView.failedToDeleteFile')
-        confirmDialog.value = null
+        uploadError.value = err.message || $t('downloadView.failedToDeleteFile')
       } finally {
         confirmDialog.value = null
       }
@@ -782,7 +783,7 @@ watch(activeFiles, (files) => {
 
         <!-- Upload Content -->
         <template v-else-if="upload">
-          <!-- Inline Error Banner (for errors during file upload) -->
+          <!-- Errors that keep the page: failed refresh, upload, delete... -->
           <ErrorBanner v-if="uploadError" :message="uploadError" @dismiss="uploadError = null" />
           <!-- Comment -->
           <div v-if="upload.comments" class="glass-card p-4 animate-fade-in">

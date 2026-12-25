@@ -253,8 +253,8 @@ DownloadView uses **two separate error refs** to avoid upload errors from hiding
 
 | Ref | Purpose | Display |
 |-----|---------|---------|
-| `error` | Page-level failures (e.g., `fetchUpload` fails, upload not found) | Full-page error state via `ErrorState` component (`v-else-if="error"`) — replaces entire content |
-| `uploadError` | Non-file operational errors (reserved for future use) | Dismissible inline `ErrorBanner` within the upload content area |
+| `error` | The page can't be shown: the first `fetchUpload` failed (e.g., upload not found) | Full-page error state via `ErrorState` component (`v-else-if="error"`) — replaces entire content |
+| `uploadError` | Any later error: a refresh, a delete, a file name already taken | Dismissible inline `ErrorBanner` within the upload content area |
 
 > **Why two refs**: The template uses `v-if="loading"` / `v-else-if="error"` / `v-else-if="upload"` branching. If file upload errors set `error`, the `v-else-if="error"` branch takes over and hides the sidebar + file list. The `uploadError` ref keeps errors in the `v-else-if="upload"` block so the user retains context.
 
