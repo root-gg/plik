@@ -766,19 +766,11 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 						fmt.Printf("Login failed: %s\n", err)
 						fmt.Printf("You can provide a token manually instead.\n")
 						fmt.Printf("Please enter a valid user token : \n")
-						var token string
-						_, err = fmt.Scanf("%s", &token)
-						if err == nil {
-							config.Token = token
-						}
+						config.Token, _ = readSecret()
 					}
 				} else {
 					fmt.Printf("Please enter a valid user token : \n")
-					var token string
-					_, err = fmt.Scanf("%s", &token)
-					if err == nil {
-						config.Token = token
-					}
+					config.Token, _ = readSecret()
 				}
 			case common.FeatureEnabled:
 				fmt.Printf("\nAuthentication is available on this server.\n")

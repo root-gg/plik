@@ -1,8 +1,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 
 	"golang.org/x/term"
 
@@ -31,9 +34,40 @@ func (config *CliConfig) askSecret(name string) (secret string, err error) {
 	}
 
 	fmt.Fprintf(os.Stderr, "Please enter a %s : ", name)
-	_, err = fmt.Scanln(&secret)
+	secret, err = readSecret()
 	if err != nil {
 		return "", fmt.Errorf("unable to get %s : %w", name, err)
 	}
 	return secret, nil
+}
+
+// readSecret reads a line, the terminal doesn't show it
+func readSecret() (secret string, err error) {
+	var line []byte
+	if stdinIsTerminal() {
+		line, err = term.ReadPassword(int(os.Stdin.Fd()))
+		fmt.Fprintln(os.Stderr) // The end of the line isn't shown either
+	} else {
+		line, err = readLine(os.Stdin)
+	}
+	secret = strings.TrimSpace(string(line))
+	if err == nil && secret == "" {
+		err = errors.New("nothing was entered")
+	}
+	return secret, err
+}
+
+// readLine reads one byte at a time, to leave the next lines to the next questions
+func readLine(r io.Reader) (line []byte, err error) {
+	b := make([]byte, 1)
+	for {
+		_, err = r.Read(b)
+		if err == io.EOF && len(line) > 0 {
+			return line, nil
+		}
+		if err != nil || b[0] == '\n' {
+			return line, err
+		}
+		line = append(line, b[0])
+	}
 }
