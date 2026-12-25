@@ -80,6 +80,27 @@ func TestAuthenticateInvalidSessionCookie(t *testing.T) {
 	context.TestForbidden(t, rr, "invalid session")
 }
 
+func TestAuthenticateMetadataBackendError(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
+	ctx.SetAuthenticator(getTestSessionAuthenticator())
+
+	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
+	require.NoError(t, err, "unable to create new request")
+
+	sessionCookie, _, err := ctx.GetAuthenticator().GenAuthCookies(common.NewUser(common.ProviderLocal, "user"))
+	require.NoError(t, err, "unable to generate session cookie")
+	req.AddCookie(sessionCookie)
+
+	require.NoError(t, ctx.GetMetadataBackend().Shutdown())
+
+	rr := ctx.NewRecorder(req)
+	Authenticate(false)(ctx, common.DummyHandler).ServeHTTP(rr, req)
+
+	require.Equal(t, http.StatusInternalServerError, rr.Code)
+	require.Empty(t, rr.Result().Cookies(), "the user has been logged out")
+}
+
 func TestAuthenticateMissingXSRFHeader(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
