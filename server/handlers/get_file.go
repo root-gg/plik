@@ -10,7 +10,6 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
-	"github.com/root-gg/plik/server/data"
 )
 
 // GetFile download a file
@@ -119,15 +118,7 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		}
 
 		if req.Method == "GET" {
-			// Get file in data backend
-			var backend data.Backend
-			if upload.Stream {
-				backend = ctx.GetStreamBackend()
-			} else {
-				backend = ctx.GetDataBackend()
-			}
-
-			fileReader, err := backend.GetFile(file)
+			fileReader, err := getUploadBackend(ctx, upload).GetFile(file)
 			if err != nil {
 				ctx.InternalServerError("unable to get file from data backend", err)
 				return

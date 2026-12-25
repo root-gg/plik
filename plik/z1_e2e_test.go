@@ -324,6 +324,23 @@ func TestStreamCut(t *testing.T) {
 	requireFileStatus(t, ps, file, common.FileMissing) // Can be retried
 }
 
+func TestStreamCancel(t *testing.T) {
+	ps, pc := newPlikServerAndClient()
+	defer shutdown(ps)
+	require.NoError(t, startWithClient(ps, pc), "unable to start plik server")
+
+	_, file, uploadErr := startStream(t, ps, pc, false, bytes.NewBufferString("data"))
+	time.Sleep(50 * time.Millisecond)
+	require.NoError(t, file.Delete(), "unable to remove file")
+
+	select {
+	case err := <-uploadErr:
+		require.Error(t, err, "missing upload error")
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "the upload still waits for a download")
+	}
+}
+
 func TestTTL(t *testing.T) {
 	ps, pc := newPlikServerAndClient()
 	defer shutdown(ps)

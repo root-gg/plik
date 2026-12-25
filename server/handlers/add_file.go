@@ -13,7 +13,6 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
-	"github.com/root-gg/plik/server/data"
 )
 
 type preprocessOutputReturn struct {
@@ -164,12 +163,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	file.Size = 0
 
 	// Save file in the data backend
-	var backend data.Backend
-	if upload.Stream {
-		backend = ctx.GetStreamBackend()
-	} else {
-		backend = ctx.GetDataBackend()
-	}
+	backend := getUploadBackend(ctx, upload)
 
 	cleanup := func() {
 		err := purge(ctx, file)
