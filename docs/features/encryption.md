@@ -11,13 +11,14 @@ Files added to the upload later are encrypted with the same passphrase. Plik ask
 ## CLI
 
 ```bash
-plik --secure                         # Auto-generated passphrase (default)
-plik --secure -p "passphrase"         # Custom passphrase
-plik --secure -r @camathieu           # Encrypt for a GitHub user's SSH keys
-plik --secure -r https://gitlab.com/user.keys  # SSH keys from any URL
-plik --secure -r "ssh-ed25519 AAAA..."         # Raw SSH public key
-plik --secure -r ssh://myserver.example.com     # Encrypt for a server's SSH host key
-plik --secure -r age1...              # Native age X25519 recipient
+plik -s file.txt                                             # Auto-generated passphrase (default)
+plik --passphrase "passphrase" file.txt                      # Custom passphrase
+plik --passphrase - file.txt                                 # Ask for the passphrase
+plik --recipient @camathieu file.txt                         # Encrypt for a GitHub user's SSH keys
+plik --recipient https://gitlab.com/user.keys file.txt       # SSH keys from any URL
+plik --recipient "ssh-ed25519 AAAA..." file.txt              # Raw SSH public key
+plik --recipient ssh://myserver.example.com file.txt         # Encrypt for a server's SSH host key
+plik --recipient age1... file.txt                            # Native age X25519 recipient
 ```
 
 The `@username` shorthand fetches SSH keys from `https://github.com/{username}.keys`. You can also provide any URL that serves public keys (one key per line). Supported key types: `ssh-rsa`, `ssh-ed25519`, and native `age1…` X25519 recipients. The `ssh://hostname` format scans the server's SSH host key directly.
