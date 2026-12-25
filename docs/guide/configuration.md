@@ -9,6 +9,7 @@ The server looks for configuration in this order:
 2. `PLIKD_CONFIG` environment variable
 3. `./plikd.cfg` (current directory)
 4. `/etc/plikd.cfg`
+5. `/etc/plik/plikd.cfg` (Debian package)
 
 ## Environment Variable Override
 

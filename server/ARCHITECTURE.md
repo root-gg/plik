@@ -36,7 +36,7 @@ The server binary `plikd` uses [cobra](https://github.com/spf13/cobra) for CLI m
 | `import.go` | `plikd import [input-file]` | Import metadata from gob + Snappy binary |
 | `export.go` | `plikd export [output-file]` | Export metadata to gob + Snappy binary |
 
-Config loading order: `--config` flag → `PLIKD_CONFIG` env → `./plikd.cfg` → `/etc/plikd.cfg`.
+Config loading order: `--config` flag → `PLIKD_CONFIG` env → `./plikd.cfg` → `/etc/plikd.cfg` → `/etc/plik/plikd.cfg` (Debian package).
 
 ---
 

@@ -4,7 +4,9 @@ The `plikd` binary is both the Plik server and an admin CLI for managing users, 
 
 ::: tip
 All `plikd` commands load configuration using the same search order:
-`--config` flag → `PLIKD_CONFIG` env → `./plikd.cfg` → `/etc/plikd.cfg`
+`--config` flag → `PLIKD_CONFIG` env → `./plikd.cfg` → `/etc/plikd.cfg` → `/etc/plik/plikd.cfg`
+
+With the Debian package, run them as the `plik` user: `sudo -u plik plikd user create ...`. Root would create a database that the service can't write to.
 :::
 
 ## User Management
