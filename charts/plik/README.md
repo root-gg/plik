@@ -163,7 +163,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.SslCert | string | `"plik.crt"` | Path to TLS certificate |
 | plikd.SslEnabled | bool | `false` | Enable HTTPS |
 | plikd.SslKey | string | `"plik.key"` | Path to TLS private key |
-| plikd.TlsVersion | string | `"tlsv10"` | Minimum TLS version (`tlsv10`, `tlsv11`, `tlsv12`, `tlsv13`) |
+| plikd.TlsVersion | string | `"tlsv12"` | Minimum TLS version (`tlsv10`, `tlsv11`, `tlsv12`, `tlsv13`) |
 | plikd.UploadWhitelist | list | `[]` | IP whitelist for uploads (empty = allow all) |
 | plikd.WebappDirectory | string | `"../webapp/dist"` | Path to the webapp distribution directory |
 | podAnnotations | object | `{}` | Additional pod annotations |

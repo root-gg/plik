@@ -172,7 +172,7 @@ plikd:
   # -- Path to TLS private key
   SslKey: "plik.key"
   # -- Minimum TLS version (`tlsv10`, `tlsv11`, `tlsv12`, `tlsv13`)
-  TlsVersion: "tlsv10"
+  TlsVersion: "tlsv12"
   # -- Disable the web interface
   NoWebInterface: false
   # -- Public webapp URL for OAuth redirects, CORS, and download domain redirects (e.g., `https://plik.example.com`)

@@ -36,7 +36,7 @@ PLIKD_DATA_BACKEND_CONFIG='{"Directory":"/var/files"}' ./plikd
 | `Path` | `""` | HTTP root path prefix |
 | `SslEnabled` | `false` | Enable TLS |
 | `SslCert` / `SslKey` | — | TLS certificate and key paths |
-| `TlsVersion` | `tlsv10` | Minimum TLS version |
+| `TlsVersion` | `tlsv12` | Minimum TLS version |
 | `NoWebInterface` | `false` | Disable web UI |
 | `PlikDomain` | `""` | Public webapp URL (e.g., `https://plik.example.com`). **Domain only — no path.** Used for OAuth redirects and CORS. Does **not** restrict downloads on its own — set `DownloadDomain` for that |
 | `DownloadDomain` | `""` | Enforce download domain (e.g., `https://dl.plik.example.com`). **Domain only — no path.** UI/API blocking and CORS require `PlikDomain` too |
