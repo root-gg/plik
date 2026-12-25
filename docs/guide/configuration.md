@@ -90,7 +90,7 @@ Features can be set to one of four states:
 | `FeatureText` | `enabled` | Text upload dialog |
 | `FeatureE2EE` | `enabled` | [End-to-end encryption](../features/encryption#feature-flag) (`forced` = files that aren't encrypted are refused) |
 | `FeatureLocalLogin` | `enabled` | Local login form (enable/disable only) |
-| `FeatureDeleteAccount` | `enabled` | Allow users to delete their own account (enable/disable only) |
+| `FeatureDeleteAccount` | `enabled` | Allow users to delete their own account, admins always can (enable/disable only) |
 
 ## Full Example
 

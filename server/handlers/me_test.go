@@ -8,10 +8,12 @@ import (
 
 	"testing"
 
+	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
+	"github.com/root-gg/plik/server/middleware"
 )
 
 func TestGetUser(t *testing.T) {
@@ -118,6 +120,13 @@ func TestDeleteUserDisabled(t *testing.T) {
 
 	rr := ctx.NewRecorder(req)
 	DeleteAccount(ctx, rr, req)
+
+	context.TestBadRequest(t, rr, "delete account is not enabled")
+
+	// The route of the admins also accepts the user's own ID
+	req = mux.SetURLVars(req, map[string]string{"userID": user.ID})
+	rr = ctx.NewRecorder(req)
+	middleware.User(ctx, handlerFor(ctx, DeleteAccount)).ServeHTTP(rr, req)
 
 	context.TestBadRequest(t, rr, "delete account is not enabled")
 }
