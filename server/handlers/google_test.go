@@ -218,6 +218,7 @@ func TestGoogleCallback(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/google/login?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	req = req.WithContext(gocontext.WithValue(gocontext.TODO(), googleEndpointContextKey, oauth2TestEndpoint))
 
@@ -437,6 +438,7 @@ func TestGoogleCallbackMissingOrigin(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/google/login?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	rr := ctx.NewRecorder(req)
 	GoogleCallback(ctx, rr, req)
@@ -463,6 +465,7 @@ func TestGoogleCallbackInvalidRedirectURL(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/google/login?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	rr := ctx.NewRecorder(req)
 	GoogleCallback(ctx, rr, req)
@@ -489,6 +492,7 @@ func TestGoogleCallbackNoApi(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/google/login?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	req = req.WithContext(gocontext.WithValue(gocontext.TODO(), googleEndpointContextKey, oauth2TestEndpoint))
 
@@ -557,6 +561,7 @@ func TestGoogleCallbackCreateUser(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/google/login?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	req = req.WithContext(gocontext.WithValue(gocontext.TODO(), googleEndpointContextKey, oauth2TestEndpoint))
 
@@ -652,6 +657,7 @@ func TestGoogleCallbackCreateUserNotWhitelisted(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/google/login?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	req = req.WithContext(gocontext.WithValue(gocontext.TODO(), googleEndpointContextKey, oauth2TestEndpoint))
 
@@ -730,6 +736,7 @@ func TestGoogleCallbackExistingUserInvalidDomain(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/google/login?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	req = req.WithContext(gocontext.WithValue(gocontext.TODO(), googleEndpointContextKey, oauth2TestEndpoint))
 

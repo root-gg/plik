@@ -155,6 +155,7 @@ func oidcCallbackRequest(t *testing.T, state string) *http.Request {
 	reqCtx := gocontext.WithValue(gocontext.TODO(), oidcEndpointContextKey, oidcOAuth2TestEndpoint)
 	reqCtx = gocontext.WithValue(reqCtx, oidcUserinfoContextKey, oidcUserinfoTestEndpoint)
 	req = req.WithContext(reqCtx)
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: state})
 	return req
 }
 
@@ -365,6 +366,7 @@ func TestOIDCCallbackInvalidRedirectURL(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/oidc/callback?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	rr := ctx.NewRecorder(req)
 	OIDCCallback(ctx, rr, req)

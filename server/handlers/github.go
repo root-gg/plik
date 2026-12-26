@@ -122,6 +122,7 @@ func GitHubLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 	// Redirect user to GitHub's consent page
 	url := conf.AuthCodeURL(b64state, oauth2.S256ChallengeOption(verifier))
 
+	setLoginCookie(ctx, resp, b64state)
 	_, _ = resp.Write([]byte(url))
 }
 
@@ -169,6 +170,10 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 	})
 	if err != nil {
 		ctx.InvalidParameter("oauth2 state : %s", err)
+		return
+	}
+
+	if !checkLoginCookie(ctx, b64state) {
 		return
 	}
 

@@ -244,6 +244,7 @@ func TestGitHubCallback(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/github/callback?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	userinfoEndpoint := oauth2TestEndpoint.AuthURL + "/user"
 	req = req.WithContext(gocontext.WithValue(
@@ -432,6 +433,7 @@ func TestGitHubCallbackCreateUser(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/github/callback?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	userinfoEndpoint := oauth2TestEndpoint.AuthURL + "/user"
 	req = req.WithContext(gocontext.WithValue(
@@ -511,6 +513,7 @@ func TestGitHubCallbackCreateUserNotWhitelisted(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/github/callback?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	userinfoEndpoint := oauth2TestEndpoint.AuthURL + "/user"
 	req = req.WithContext(gocontext.WithValue(
@@ -588,6 +591,7 @@ func TestGitHubCallbackInvalidOrganization(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/github/callback?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	userinfoEndpoint := oauth2TestEndpoint.AuthURL + "/user"
 	orgsEndpoint := oauth2TestEndpoint.AuthURL + "/user/orgs"
@@ -659,6 +663,7 @@ func TestGitHubCallbackValidOrganization(t *testing.T) {
 
 	req, err := http.NewRequest("GET", "/auth/github/callback?code=code&state="+url.QueryEscape(b64state), bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
+	req.AddCookie(&http.Cookie{Name: loginCookieName, Value: b64state})
 
 	userinfoEndpoint := oauth2TestEndpoint.AuthURL + "/user"
 	orgsEndpoint := oauth2TestEndpoint.AuthURL + "/user/orgs"

@@ -29,6 +29,12 @@ func LocalLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		return
 	}
 
+	// The page of an attacker could log its visitors in to the account of the attacker
+	if req.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		ctx.Forbidden("login refused, it comes from another site")
+		return
+	}
+
 	// Read request body
 	defer func() { _ = req.Body.Close() }()
 	body, err := io.ReadAll(req.Body)

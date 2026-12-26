@@ -288,7 +288,7 @@ When processing a request, limits are resolved via the custom `Context`:
 ## Authentication Flows
 
 ### Session Cookie Authentication
-1. User authenticates via `/auth/{provider}/login` → consent URL → `/auth/{provider}/callback`
+1. User authenticates via `/auth/{provider}/login` → consent URL → `/auth/{provider}/callback`. A cookie (`plik-login`, `plik-ovh-session` for OVH) ties the callback to the browser that started the login
 2. Server creates JWT session cookie (`plik-session`) signed with server-generated key
 3. XSRF cookie (`plik-xsrf`) must be echoed in `X-XSRFToken` header for mutating requests
 4. Cookies are `Secure` when `AssumeHTTPS` is enabled (auto from `SslEnabled` or HTTPS `PlikDomain`)

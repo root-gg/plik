@@ -232,6 +232,7 @@ Each handler file contains one or more `http.Handler` functions.
 | `remove_upload.go` | `RemoveUpload` | Soft-delete upload |
 | `misc.go` | `GetConfiguration`, `GetVersion`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings), `getUploadBackend()` (stream or data backend of an upload), `countDownload()` (decides what counts as a download) and `addDailyStats()` |
 | `local.go` | `LocalLogin`, `Logout` | Local auth |
+| `login_cookie.go` | — | Cookie that ties a Google, GitHub or OIDC login to the browser that started it |
 | `google.go` | `GoogleLogin`, `GoogleCallback` | Google OAuth with PKCE S256 (RFC 7636) |
 | `ovh.go` | `OvhLogin`, `OvhCallback` | OVH OAuth |
 | `oidc.go` | `OIDCLogin`, `OIDCCallback` | OpenID Connect with PKCE S256 (RFC 7636) |

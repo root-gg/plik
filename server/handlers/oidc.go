@@ -335,6 +335,7 @@ func OIDCLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Request
 
 	url := conf.AuthCodeURL(b64state, oauth2.S256ChallengeOption(verifier))
 
+	setLoginCookie(ctx, resp, b64state)
 	_, _ = resp.Write([]byte(url))
 }
 
@@ -385,6 +386,10 @@ func OIDCCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 	})
 	if err != nil {
 		ctx.InvalidParameter("oauth2 state : %s", err)
+		return
+	}
+
+	if !checkLoginCookie(ctx, b64state) {
 		return
 	}
 

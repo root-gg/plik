@@ -208,6 +208,8 @@ Plik uses a dual-cookie XSRF protection mechanism:
 1. The `plik-xsrf` cookie value must be copied into the `X-XSRFToken` HTTP header for all mutating authenticated requests
 2. This prevents cross-site request forgery attacks
 
+A login only works in the browser that started it. With HTTPS, the login form of another site is also refused. Otherwise a link or a page could log you in to the account of an attacker, who would then get your uploads.
+
 ## Upload Restrictions
 
 ### Source IP Whitelist

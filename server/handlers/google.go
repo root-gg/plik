@@ -89,6 +89,7 @@ func GoogleLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 	// for the scopes specified above.
 	url := conf.AuthCodeURL(b64state, oauth2.S256ChallengeOption(verifier))
 
+	setLoginCookie(ctx, resp, b64state)
 	_, _ = resp.Write([]byte(url))
 }
 
@@ -136,6 +137,10 @@ func GoogleCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 	})
 	if err != nil {
 		ctx.InvalidParameter("oauth2 state : %s", err)
+		return
+	}
+
+	if !checkLoginCookie(ctx, b64state) {
 		return
 	}
 
