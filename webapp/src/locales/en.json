@@ -102,6 +102,7 @@
         "notSet": "Not set",
         "editPassphrase": "Edit passphrase",
         "includePassphraseInLink": "Include passphrase in link",
+        "shortLinkHelp": "Easier to copy by hand, but also easier to guess. Once on, it can't be turned off",
         "adminUrl": "Admin URL",
         "adminUrlHelp": "Share this URL with others to allow them to add files to this upload",
         "actions": "Actions",

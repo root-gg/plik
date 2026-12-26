@@ -22,6 +22,7 @@ Authentication: session cookie or `X-PlikToken` header.
 | `POST` | `/upload` | Create upload with options |
 | `GET` | `/upload/{uploadID}` | Get upload metadata |
 | `DELETE` | `/upload/{uploadID}` | Delete upload |
+| `POST` | `/upload/{uploadID}/shortlink` | [Give a short link to an existing upload](#create-short-link-post-upload-uploadid-shortlink) |
 | `POST` | `/upload/{uploadID}/unlock` | [Unlock a password-protected upload in the web app](#unlock-an-upload-in-the-web-app-post-upload-uploadid-unlock) |
 | `POST` | `/file/{uploadID}` | Add file (multipart) |
 | `POST` | `/file/{uploadID}/{fileID}/{filename}` | Add file with known ID (stream mode) |
@@ -92,7 +93,13 @@ Response:
 `downloadDomain` — raw domain configured as `DownloadDomain`, kept for backward compatibility.
 `downloadURL` — fully-qualified base URL for file/archive links. Present when `PlikDomain` or `DownloadDomain` is configured. Uses `DownloadDomain + Path` when set, otherwise `PlikDomain + Path`. Absent when neither domain is configured — clients should fall back to the URL they used to reach the server.
 
-`shortId` — ID to use in the short links `/{shortID}` and `/{shortID}/{filename}`. Only present if the upload was created with `shortLink`, or if the server forces short links. Letter case doesn't matter.
+`shortId` — ID to use in the short links `/{shortID}` and `/{shortID}/{filename}`. Only present if the upload has a short link: created with `shortLink`, [added later](#create-short-link-post-upload-uploadid-shortlink), or forced by the server. Letter case doesn't matter.
+
+### Create Short Link (POST /upload/{uploadID}/shortlink)
+
+Gives a short link to an existing upload. No request body, and the same authorization as adding a file, such as the `X-UploadToken` header. The response is the upload with its `shortId`. The long link still works, and a second call returns the same `shortId`.
+
+Returns a `400` if short links are disabled. A short link can't be removed.
 
 ### Add File (POST /file/{uploadID})
 

@@ -102,6 +102,7 @@
         "notSet": "未設定",
         "editPassphrase": "パスフレーズを編集",
         "includePassphraseInLink": "リンクにパスフレーズを含める",
+        "shortLinkHelp": "手で書き写しやすい反面、推測もされやすくなります。一度オンにするとオフに戻せません",
         "adminUrl": "管理用URL",
         "adminUrlHelp": "このURLを共有すると、共有相手もこのアップロードにファイルを追加できます",
         "actions": "操作",

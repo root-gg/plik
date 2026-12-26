@@ -223,6 +223,7 @@ Each handler file contains one or more `http.Handler` functions.
 | File | Handlers | Description |
 |------|----------|-------------|
 | `create_upload.go` | `CreateUpload` | Create upload with options, validate config/quotas |
+| `create_short_link.go` | `CreateShortLink` | Give a short link to an existing upload |
 | `add_file.go` | `AddFile` | Upload file to existing upload (multipart). Without a file ID, sends the file declared under this name when the upload was created, or adds a new one (`Context.CreateFile` refuses a name already used). Detects content type via [`gabriel-vasile/mimetype`](https://github.com/gabriel-vasile/mimetype) magic-number sniffing (200+ formats). E2EE uploads, and all of them with `FeatureE2EE = "forced"`, only accept files that start with the age header. Those are saved as `application/octet-stream`. On stream upload error, resets file to `missing` (retryable); on regular upload error, purges partial data and marks the file `deleted`. |
 | `get_upload.go` | `GetUpload` | Return upload metadata |
 | `get_file.go` | `GetFile` | Download file, handle OneShot, extend TTL, support HTTP range requests (via `http.ServeContent` for non-stream/non-oneshot). A download that fails halfway cuts the connection (`http.ErrAbortHandler`), so that the client doesn't take the file for a complete one. E2EE uploads: redirects webapp to download page, forces `application/octet-stream` |

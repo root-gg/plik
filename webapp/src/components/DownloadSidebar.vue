@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDate } from '../utils.js'
 import { getArchiveURL } from '../api.js'
 import { getUploadURL } from '../address.js'
+import { isFeatureEnabled } from '../config.js'
 import CopyButton from './CopyButton.vue'
 import UploadBadges from './UploadBadges.vue'
 
@@ -14,7 +15,7 @@ const props = defineProps({
   password: { type: String, default: null },
 })
 
-const emit = defineEmits(['delete-upload', 'add-files', 'show-qr', 'edit-passphrase', 'error'])
+const emit = defineEmits(['delete-upload', 'add-files', 'show-qr', 'edit-passphrase', 'create-short-link', 'error'])
 
 const { t } = useI18n()
 
@@ -68,6 +69,7 @@ async function nativeShare() {
 // Admins can delete upload, or if upload is marked as removable
 const canDeleteUpload = computed(() => props.upload.admin || props.upload.removable)
 const canAddFiles = computed(() => props.upload.admin && !props.upload.stream)
+const canCreateShortLink = computed(() => props.upload.admin && isFeatureEnabled('short_link'))
 </script>
 
 <template>
@@ -145,6 +147,23 @@ const canAddFiles = computed(() => props.upload.admin && !props.upload.stream)
         <span class="text-xs text-surface-300 wrap-anywhere flex-1">{{ shareUrl }}</span>
         <CopyButton :text="shareUrl" size="sm" />
       </div>
+
+      <!-- Short link -->
+      <label v-if="canCreateShortLink" class="flex items-center gap-1 py-1.5 mt-1 cursor-pointer group">
+        <span class="flex-1 text-xs text-surface-400 group-hover:text-surface-200 transition-colors">{{ $t('uploadSidebar.shortLink') }}</span>
+        <button type="button"
+                class="toggle-switch scale-75"
+                :data-active="!!upload.shortId"
+                :disabled="!!upload.shortId"
+                @click="emit('create-short-link')">
+          <span class="toggle-dot" />
+        </button>
+        <span class="setting-help-wrap relative shrink-0" @click.prevent.stop>
+          <span class="setting-help" tabindex="0" role="button" aria-label="Help">?</span>
+          <span class="setting-tooltip">{{ $t('downloadSidebar.shortLinkHelp') }}</span>
+        </span>
+      </label>
+
       <button v-if="canNativeShare"
               class="btn-primary w-full mt-2"
               :class="shareSuccess ? 'bg-success-500/20 text-success-500' : ''"

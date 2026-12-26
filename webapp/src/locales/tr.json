@@ -102,6 +102,7 @@
         "notSet": "Ayarlanmadı",
         "editPassphrase": "Şifreleme parolasını düzenle",
         "includePassphraseInLink": "Şifreleme parolasını bağlantıya ekle",
+        "shortLinkHelp": "Elle yazması daha kolay, ama tahmin edilmesi de daha kolaydır. Açıldıktan sonra kapatılamaz",
         "adminUrl": "Yönetici URL'si",
         "adminUrlHelp": "Başkalarının bu yüklemeye dosya ekleyebilmesi için bu URL'yi paylaşın",
         "actions": "İşlemler",

@@ -737,6 +737,21 @@ func TestBackend_ForEachUploadUnscoped(t *testing.T) {
 	require.Equal(t, 2, count, "invalid upload count")
 }
 
+func TestBackend_SetUploadShortID(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	upload := &common.Upload{}
+	createUpload(t, b, upload)
+
+	first := &common.Upload{ID: upload.ID, ShortID: new("k7m2-x9qr")}
+	require.NoError(t, b.SetUploadShortID(first))
+
+	late := &common.Upload{ID: upload.ID, ShortID: new("aaaa-bbbb")}
+	require.NoError(t, b.SetUploadShortID(late))
+	require.Equal(t, "k7m2-x9qr", *late.ShortID, "the first short link must keep working")
+}
+
 func TestBackend_UpdateUploadExpirationDate(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)

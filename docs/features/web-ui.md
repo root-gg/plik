@@ -21,6 +21,8 @@ See [Download Counters](../reference/api#download-counters) for what counts as a
 
 With the "Short link" option, the upload gets a short link such as `https://plik.example.com/k7m2-x9qr`. The page then shares short links to the upload and its files. The archive link and the links to streamed files stay long.
 
+The option is on the upload page. The owner of an existing upload also finds it in the Share box. Once on, it can't be turned off: the short link works until the upload expires or is deleted.
+
 A short link is easier to copy, but also [easier to guess](../guide/security#short-links).
 
 ## Password Protection

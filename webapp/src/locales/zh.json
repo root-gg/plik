@@ -102,6 +102,7 @@
         "notSet": "未设置",
         "editPassphrase": "编辑密码短语",
         "includePassphraseInLink": "在链接中包含密码短语",
+        "shortLinkHelp": "更便于手动抄写，但也更容易被猜到。开启后无法关闭",
         "adminUrl": "管理 URL",
         "adminUrlHelp": "分享此 URL 以允许他人向此上传添加文件",
         "actions": "操作",

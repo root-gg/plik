@@ -551,7 +551,7 @@ App.vue
 │   │   └── CodeEditor     — text paste mode with syntax highlighting
 │   └── DownloadView.vue   — file list, admin actions
 │       ├── UnlockForm      — password form of a protected upload, shown instead of the page until it is unlocked
-│       ├── DownloadSidebar — upload info (E2EE badge), share (password + passphrase + toggle), admin URL, actions
+│       ├── DownloadSidebar — upload info (E2EE badge), share (password, passphrase, short link toggle), admin URL, actions
 │       ├── FileRow         — file link (preview), caret (details), download count (upload admins only), download/QR/copy/view/remove
 │       ├── ErrorState      — full-page error state (not found, network error)
 │       ├── ErrorBanner     — inline dismissible error banner
