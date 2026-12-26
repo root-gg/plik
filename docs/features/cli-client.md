@@ -187,6 +187,8 @@ You can always authenticate later with `plik --login`.
 
 ::: tip Non-interactive mode
 Use `plik --yes` to auto-accept all confirmation prompts (first-run wizard, updates, HTTP key fetch warnings). This is useful for scripting and CI/CD pipelines.
+
+Piped data never answers a prompt: before the first `cat data.csv | plik`, run `plik` in a terminal to create `~/.plikrc`, or use `--server`.
 :::
 
 ### Manual token configuration
