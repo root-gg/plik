@@ -1,0 +1,76 @@
+Plik 1.5.1
+
+Hi, today we're releasing Plik 1.5.1, with fixes for uploads, downloads, accounts and the
+command line, and a Bangla translation !
+
+Before upgrading:
+ - The database doesn't change: you can go back to 1.5.0 at any time.
+ - nginx: add "proxy_http_version 1.1;" next to proxy_pass. Without it, a zip archive or a stream
+   that fails halfway still looks complete.
+ - Helm: the storage and database secrets set under plikd are stored in a ConfigMap, in plain text.
+   If your values have a SecretAccessKey or a database password there, move it to
+   secrets.dataBackend or secrets.metadataBackend.
+ - Scripts: without a terminal, plik doesn't update itself anymore, and refuses to encrypt with
+   keys fetched over plain HTTP. Add --yes to allow both.
+ - Scripts that pipe data, like "cat data.csv | plik": plik doesn't read any answer from the data
+   anymore. Without a ~/.plikrc, add --server. Set the password, the token and the passphrase with
+   their options.
+ - Debian packages: plikd commands now use the configuration of the package. Run them as the plik
+   user, for example "sudo -u plik plikd user list".
+
+Here is the changelog:
+
+Security, command line:
+ - Windows: when logging in from the command line, a malicious server could run commands on the computer (since 1.4, GHSA-6ffw-r2vh-qj85)
+
+New:
+ - Webapp in Bangla (@shihabulminhaz)
+ - Warn at startup about the PLIKD_ environment variables that Plik doesn't know
+
+Fix, server:
+ - A download that fails halfway cuts the connection: the file, the stream or the zip archive looked complete
+ - One-shot files can still be downloaded when the storage fails at the first download (not in a zip archive)
+ - One-shot streams no longer end with an error 500 for the sender
+ - Removing the file of a waiting stream releases its sender right away, instead of after StreamTimeoutStr
+ - A file removed during its upload is deleted from the storage
+ - Stopping the server lets the uploads finish when MetricsPort is set
+ - A database error no longer logs users out
+ - FeatureDeleteAccount = "disabled" also applies to DELETE /user/{id}. Admins can always delete accounts
+ - Changing the theme or the language no longer undoes what an admin just changed on the account
+ - Password-protected links: programs on Java 18 or older get a 401 again. Since 1.5.0 they got the web page
+ - An encrypted file opened in a browser from its direct link shows the page that decrypts it
+ - Errors 500: the log says what failed, and users no longer get its details
+ - OVH: the login works with the default OvhApiEndpoint
+ - Google Cloud Storage: removing a file that is already gone works, and a failed upload doesn't leave a partial file
+ - plikd export works while users upload, and fails without leaving a file when it loses the database
+
+Fix, webapp:
+ - Short links can be turned on after the upload too, in the Share box. API: POST /upload/{uploadID}/shortlink
+ - A failed upload stays on the page with its error, and Retry works
+ - A cancelled file is removed from the server
+ - Passwords and passphrases are always generated when their option is on by default or forced
+ - Pasting in a text field stays in the field
+ - Users with a quota like 5 GiB can edit their account: the form rounded it, and the server refused the change
+ - A failed refresh or delete no longer replaces the page with an error
+ - Plurals follow the rule of each language: French, Polish and Russian were wrong
+
+Fix, command line:
+ - "cat data.csv | plik" uploads the whole file: its first line could answer a question of plik
+ - Passwords, tokens and passphrases are hidden while they are typed, and can have spaces
+ - The token of the login on first run is saved
+ - The download command printed after an upload works with quotes and $ in the file name or in the openssl passphrase
+ - Files encrypted for a Recipient set in .plikrc can be downloaded from a browser
+ - Windows: the address typed on first run no longer answers the next question
+
+Fix, Helm chart:
+ - plikd.StreamTimeoutStr, announced in 1.4.1, was ignored
+ - Plik requires TLS 1.2 by default when it handles HTTPS, like without Helm
+
+Documentation:
+ - Kubernetes: the secrets go under secrets, and the S3 example uses HTTPS
+ - Fix the encryption examples of the command line
+
+Binaries will be built with Go 1.27.5
+
+Faithfully,
+The Plik team

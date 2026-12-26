@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1]
+
 ### Changed
 - `plikd.TlsVersion` defaults to `tlsv12`, like Plik itself. It only matters with `plikd.SslEnabled`
 
