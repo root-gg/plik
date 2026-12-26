@@ -24,6 +24,12 @@ func (b *Backend) UpdateUserProfile(user *common.User) (err error) {
 	return b.db.Model(user).Select("Name", "Email", "Theme", "Language").Updates(user).Error
 }
 
+// UpdateUserFromProvider update what the login provider says about the user, empty fields of the profile are left unchanged.
+// The ID too: MySQL finds the user github:jane when GitHub says Jane.
+func (b *Backend) UpdateUserFromProvider(user *common.User, profile *common.User) (err error) {
+	return b.db.Model(user).Omit("ID").Updates(profile).Error
+}
+
 // GetUser return a user from DB ( return nil and no error if not found )
 func (b *Backend) GetUser(ID string) (user *common.User, err error) {
 	user = &common.User{}

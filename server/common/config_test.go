@@ -111,10 +111,10 @@ func TestInitializeConfigAuthenticationNoMethod(t *testing.T) {
 	// Auth disabled → should be fine regardless
 	config = NewConfiguration()
 	config.FeatureAuthentication = FeatureDisabled
-	config.FeatureLocalLogin = FeatureDisabled
 
 	err = config.Initialize()
 	require.NoError(t, err, "should be able to initialize with auth disabled")
+	require.False(t, config.LocalAuthentication)
 
 	// Auth enabled + local login enabled → should be fine
 	config = NewConfiguration()

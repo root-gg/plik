@@ -65,19 +65,6 @@ func TestLocalLoginFromAnotherSite(t *testing.T) {
 	context.TestForbidden(t, rr, "login refused, it comes from another site")
 }
 
-func TestLocalLoginAuthDisabled(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureDisabled
-
-	req, err := http.NewRequest("GET", "/auth/local/login", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	LocalLogin(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "authentication is disabled")
-}
-
 func TestLocalLoginLocalAuthDisabled(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled

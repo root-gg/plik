@@ -9,9 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
@@ -373,8 +371,8 @@ func TestOIDCLoginRedirectURL(t *testing.T) {
 // TestOIDCLoginBrowserPKCEEnforced verifies that Keycloak's pkce.code.challenge.method=S256
 // setting actually enforces PKCE. It does this by:
 //  1. Getting a real authorization code from Keycloak (which saw a real code_challenge)
-//  2. Calling Plik's callback with a forged state JWT that has no pkceVerifier
-//  3. Plik sends no code_verifier to Keycloak → Keycloak rejects the exchange
+//  2. Calling Plik's callback with a login cookie that has no verifier
+//  3. Plik sends an empty code_verifier to Keycloak → Keycloak rejects the exchange
 //
 // This test would fail if the Keycloak client were NOT configured to enforce PKCE.
 func TestOIDCLoginBrowserPKCEEnforced(t *testing.T) {
@@ -437,30 +435,20 @@ func TestOIDCLoginBrowserPKCEEnforced(t *testing.T) {
 	realCallbackURL := submitResp.Header.Get("Location")
 	require.Contains(t, realCallbackURL, "/auth/oidc/callback")
 
-	// Step 4: Extract the real authorization code from the callback URL
-	parsedCallback, err := url.Parse(realCallbackURL)
+	// Step 4: Call Plik with the real code, but without the verifier in the login cookie.
+	// The client has no cookie jar: the real login cookie has the verifier.
+	callback, err := http.NewRequest("GET", realCallbackURL, nil)
 	require.NoError(t, err)
-	realCode := parsedCallback.Query().Get("code")
-	require.NotEmpty(t, realCode, "expected real authorization code from Keycloak")
+	state := callback.URL.Query().Get("state")
+	login := url.Values{"state": {state}, "redirectURL": {baseURL + "/auth/oidc/callback"}}
+	callback.AddCookie(&http.Cookie{Name: "plik-login", Value: login.Encode()})
 
-	// Step 5: Build a callback URL using the real code but a forged state JWT (no pkceVerifier)
-	// Plik will send no code_verifier to Keycloak → Keycloak must reject the exchange
-	forgedStateToken := jwt.New(jwt.SigningMethodHS256)
-	forgedStateToken.Claims.(jwt.MapClaims)["redirectURL"] = baseURL + "/auth/oidc/callback"
-	forgedStateToken.Claims.(jwt.MapClaims)["expire"] = time.Now().Add(5 * time.Minute).Unix()
-	// deliberately omit "pkceVerifier" so Plik sends no code_verifier to Keycloak
-	forgedState, err := forgedStateToken.SignedString([]byte(ps.GetConfig().OIDCClientSecret))
-	require.NoError(t, err)
-
-	tamperedCallback := fmt.Sprintf("%s/auth/oidc/callback?code=%s&state=%s",
-		baseURL, url.QueryEscape(realCode), url.QueryEscape(forgedState))
-
-	callbackResp, err := noRedirectClient.Get(tamperedCallback)
+	callbackResp, err := (&http.Client{CheckRedirect: noRedirectClient.CheckRedirect}).Do(callback)
 	require.NoError(t, err)
 	defer callbackResp.Body.Close()
 
 	// Keycloak rejects the exchange → Plik must NOT return a 302 redirect with session cookies
-	require.NotEqual(t, http.StatusFound, callbackResp.StatusCode,
+	require.Equal(t, http.StatusInternalServerError, callbackResp.StatusCode,
 		"callback must not succeed when PKCE is enforced but no verifier is sent to Keycloak")
 	sessionCookie := getCookie(callbackResp, common.SessionCookieName)
 	require.Nil(t, sessionCookie, "must not get a session cookie when Keycloak rejects the PKCE exchange")
