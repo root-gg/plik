@@ -518,7 +518,7 @@ function checkUploadModeExit() {
 // --- Upload pool ---
 
 async function uploadPendingFiles() {
-  if (!pendingFiles.value.length || isUploading) return
+  if (!upload.value || !pendingFiles.value.length || isUploading) return
   if (isE2EE.value && !e2eePassphrase.value) {
     openPassphraseModal()
     return
@@ -766,7 +766,7 @@ watch(activeFiles, (files) => {
         </div>
 
         <!-- Error -->
-        <ErrorState v-else-if="error" :message="error" @retry="fetchUpload" />
+        <ErrorState v-else-if="error" :message="error" @retry="fetchUpload().then(uploadPendingFiles)" />
 
         <!-- Upload Content -->
         <template v-else-if="upload">

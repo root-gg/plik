@@ -101,6 +101,14 @@ test.describe('Upload failure and retry', () => {
         await expect(page.getByRole('button', { name: 'Retry' })).not.toBeVisible()
     })
 
+    test('Try again uploads the files when the page failed to load', async ({ page }) => {
+        await page.route('**/upload/*', (route) => route.abort(), { times: 1 })
+
+        await uploadTestFile(page, 'late.txt')
+        await page.getByRole('button', { name: 'Try again' }).click({ timeout: 10_000 })
+        await expect(page.getByRole('link', { name: 'late.txt' })).toBeVisible({ timeout: 10_000 })
+    })
+
     test('a cancelled file is removed from the server', async ({ page }) => {
         // The first 5 files keep the upload busy, so the last one never starts
         await page.route('**/file/**', (route) => route.request().method() === 'POST' ? undefined : route.continue())
