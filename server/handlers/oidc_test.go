@@ -4,12 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/oauth2"
 
 	"github.com/root-gg/plik/server/context"
 )
@@ -60,55 +59,20 @@ func TestOIDCLoginRequireVerifiedEmail(t *testing.T) {
 	context.TestForbidden(t, rr, "email is not verified")
 }
 
-func TestDiscoverOIDCCache(t *testing.T) {
-	ResetOIDCDiscoveryCache()
-
-	var fetchCount atomic.Int32
-	handler := func(resp http.ResponseWriter, req *http.Request) {
-		if req.URL.Path == "/.well-known/openid-configuration" {
-			fetchCount.Add(1)
-			responseBody, _ := json.Marshal(oidcDiscovery{"/authorize", "/token", "/userinfo"})
-			resp.Header().Set("Content-Type", "application/json")
-			resp.Write(responseBody)
-			return
+func TestInitOIDCDiscovery(t *testing.T) {
+	document := map[string]string{"authorization_endpoint": "/authorize", "token_endpoint": "/token"}
+	server := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+		if req.URL.Path != "/realm/.well-known/openid-configuration" {
+			resp.WriteHeader(http.StatusNotFound)
 		}
-		resp.WriteHeader(http.StatusInternalServerError)
-	}
-
-	server := httptest.NewServer(http.HandlerFunc(handler))
+		_ = json.NewEncoder(resp).Encode(document)
+	}))
 	defer server.Close()
-	providerURL := server.URL
 
-	// First call: cache miss, should fetch
-	d1, err := discoverOIDC(providerURL)
-	require.NoError(t, err)
-	require.NotNil(t, d1)
-	require.Equal(t, int32(1), fetchCount.Load(), "expected one fetch on cache miss")
-
-	// Second call: cache hit, no fetch
-	d2, err := discoverOIDC(providerURL)
-	require.NoError(t, err)
-	require.Equal(t, d1, d2)
-	require.Equal(t, int32(1), fetchCount.Load(), "expected no additional fetch on cache hit")
-
-	// Expire cache manually
-	oidcDiscoveryMu.Lock()
-	oidcDiscoveryCache.fetchedAt = time.Now().Add(-2 * oidcDiscoveryCacheTTL)
-	oidcDiscoveryMu.Unlock()
-
-	// Third call: stale-while-revalidate returns stale value, triggers background refresh
-	d3, err := discoverOIDC(providerURL)
-	require.NoError(t, err)
-	require.NotNil(t, d3)
-
-	// Wait for background goroutine to complete the refresh
-	require.Eventually(t, func() bool {
-		return fetchCount.Load() == int32(2)
-	}, 5*time.Second, 10*time.Millisecond, "expected background re-fetch after cache expiry")
-
-	// Fourth call: should return fresh cached value without another fetch
-	d4, err := discoverOIDC(providerURL)
-	require.NoError(t, err)
-	require.NotNil(t, d4)
-	require.Equal(t, int32(2), fetchCount.Load(), "expected no additional fetch after refresh")
+	require.ErrorContains(t, InitOIDCDiscovery(server.URL), "status 404")
+	require.ErrorContains(t, InitOIDCDiscovery(server.URL+"/realm"), "missing required endpoints")
+	document["userinfo_endpoint"] = "/userinfo"
+	require.NoError(t, InitOIDCDiscovery(server.URL+"/realm/"))
+	require.Equal(t, oauth2.Endpoint{AuthURL: "/authorize", TokenURL: "/token"}, oidcEndpoint)
+	require.Equal(t, "/userinfo", oidcProfileURL)
 }

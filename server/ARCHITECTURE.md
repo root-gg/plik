@@ -235,7 +235,7 @@ Each handler file contains one or more `http.Handler` functions.
 | `login.go` | — | Steps shared by all the logins: login cookie, OAuth2 with PKCE S256 (RFC 7636), email domains, account creation and update, session |
 | `google.go` | `GoogleLogin`, `GoogleCallback` | Google settings and profile |
 | `github.go` | `GitHubLogin`, `GitHubCallback` | GitHub settings and profile; optional org restriction |
-| `oidc.go` | `OIDCLogin`, `OIDCCallback` | OpenID Connect settings and claims |
+| `oidc.go` | `OIDCLogin`, `OIDCCallback` | OpenID Connect settings and claims. The discovery document is read once, when Plik starts |
 | `ovh.go` | `OvhLogin`, `OvhCallback` | OVH API, not OAuth2 |
 | `cli_auth.go` | `CLIAuthInit`, `CLIAuthApprove`, `CLIAuthPoll` | CLI device auth flow |
 | `me.go` | `UserInfo`, `PatchMe`, `DeleteAccount`, `GetUserStatistics`, `GetUserUploads`, `RemoveUserUploads` | Current user; token filter param accepts both prefixed and legacy UUID formats (no DB lookup, works for revoked tokens) |

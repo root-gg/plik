@@ -105,8 +105,7 @@ func newLoginContext(t *testing.T) (*context.Context, *fakeProvider) {
 	githubEndpoint = googleEndpoint
 	githubProfileURL = server.URL + "/profile"
 	githubOrgsURL = server.URL + "/orgs"
-	config.OIDCProviderURL = server.URL
-	ResetOIDCDiscoveryCache()
+	require.NoError(t, InitOIDCDiscovery(server.URL))
 
 	ctx := newTestingContext(config)
 	ctx.SetAuthenticator(&common.SessionAuthenticator{SignatureKey: "sigkey", SessionTimeout: 60})

@@ -94,6 +94,8 @@ OIDCValidDomains = ["company.com"]      # Optional: restrict by email domain
 OIDCRequireVerifiedEmail = true         # Optional: reject unverified emails (default: false)
 ```
 
+Plik reads the endpoints of the provider when it starts. It doesn't start if it can't reach the provider, and must be restarted if they change.
+
 ## Reused Names
 
 A Google address or a GitHub username can be given to someone else later. Plik saves the permanent ID of the account at each login, and refuses another account with the same name.

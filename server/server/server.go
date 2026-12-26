@@ -204,7 +204,7 @@ func (ps *PlikServer) start() (err error) {
 	}
 
 	if ps.config.OIDCAuthentication {
-		err = handlers.InitOIDCDiscovery(ps.config.OIDCProviderURL, log)
+		err = handlers.InitOIDCDiscovery(ps.config.OIDCProviderURL)
 		if err != nil {
 			return fmt.Errorf("unable to initialize OIDC provider : %s", err)
 		}

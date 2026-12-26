@@ -7,135 +7,48 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
-	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/oauth2"
 
-	"github.com/root-gg/logger"
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
 )
 
-type oidcDiscovery struct {
-	AuthorizationEndpoint string `json:"authorization_endpoint"`
-	TokenEndpoint         string `json:"token_endpoint"`
-	UserinfoEndpoint      string `json:"userinfo_endpoint"`
-}
+// Set by InitOIDCDiscovery
+var oidcEndpoint oauth2.Endpoint
+var oidcProfileURL string
 
-const oidcDiscoveryCacheTTL = 1 * time.Hour
-
-type oidcDiscoveryEntry struct {
-	discovery   *oidcDiscovery
-	providerURL string
-	fetchedAt   time.Time
-}
-
-var (
-	oidcDiscoveryCache      *oidcDiscoveryEntry
-	oidcDiscoveryMu         sync.Mutex
-	oidcDiscoveryRefreshing bool
-	oidcLog                 *logger.Logger
-)
-
-func fetchOIDCDiscovery(providerURL string) (*oidcDiscovery, error) {
+// InitOIDCDiscovery reads the endpoints of the provider, once, when Plik starts.
+// Plik doesn't start if the provider can't be reached.
+func InitOIDCDiscovery(providerURL string) error {
 	req, err := http.NewRequest(http.MethodGet, strings.TrimRight(providerURL, "/")+"/.well-known/openid-configuration", nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	var discovery oidcDiscovery
+	var discovery struct {
+		AuthorizationEndpoint string `json:"authorization_endpoint"`
+		TokenEndpoint         string `json:"token_endpoint"`
+		UserinfoEndpoint      string `json:"userinfo_endpoint"`
+	}
 	if err := callProvider(req, &discovery); err != nil {
-		return nil, fmt.Errorf("unable to read the OIDC discovery document : %s", err)
+		return fmt.Errorf("unable to read the OIDC discovery document : %s", err)
 	}
 	if discovery.AuthorizationEndpoint == "" || discovery.TokenEndpoint == "" || discovery.UserinfoEndpoint == "" {
-		return nil, fmt.Errorf("OIDC discovery document missing required endpoints")
+		return fmt.Errorf("OIDC discovery document missing required endpoints")
 	}
 
-	return &discovery, nil
+	oidcEndpoint = oauth2.Endpoint{AuthURL: discovery.AuthorizationEndpoint, TokenURL: discovery.TokenEndpoint}
+	oidcProfileURL = discovery.UserinfoEndpoint
+	return nil
 }
 
-// InitOIDCDiscovery fetches the OIDC discovery document at startup.
-// Fails fast if the provider is unreachable or misconfigured.
-func InitOIDCDiscovery(providerURL string, log *logger.Logger) error {
-	oidcDiscoveryMu.Lock()
-	oidcLog = log
-	oidcDiscoveryMu.Unlock()
-	_, err := discoverOIDC(providerURL)
-	return err
-}
-
-// discoverOIDC fetches and caches the OIDC discovery document.
-// Stale-while-revalidate: returns stale cached value immediately while
-// a single background goroutine refreshes. Only the cold start (no cache)
-// fetches synchronously.
-func discoverOIDC(providerURL string) (*oidcDiscovery, error) {
-	oidcDiscoveryMu.Lock()
-	cached := oidcDiscoveryCache
-	if cached != nil && cached.providerURL == providerURL {
-		if time.Since(cached.fetchedAt) < oidcDiscoveryCacheTTL {
-			oidcDiscoveryMu.Unlock()
-			return cached.discovery, nil
-		}
-		// Stale: return immediately, trigger single background refresh
-		if !oidcDiscoveryRefreshing {
-			oidcDiscoveryRefreshing = true
-			go refreshOIDCDiscovery(providerURL)
-		}
-		oidcDiscoveryMu.Unlock()
-		return cached.discovery, nil
-	}
-	oidcDiscoveryMu.Unlock()
-
-	// Cold start: synchronous fetch
-	discovery, err := fetchOIDCDiscovery(providerURL)
-	if err != nil {
-		return nil, err
-	}
-
-	oidcDiscoveryMu.Lock()
-	oidcDiscoveryCache = &oidcDiscoveryEntry{
-		discovery:   discovery,
-		providerURL: providerURL,
-		fetchedAt:   time.Now(),
-	}
-	oidcDiscoveryMu.Unlock()
-
-	return discovery, nil
-}
-
-func refreshOIDCDiscovery(providerURL string) {
-	discovery, err := fetchOIDCDiscovery(providerURL)
-	oidcDiscoveryMu.Lock()
-	defer oidcDiscoveryMu.Unlock()
-	oidcDiscoveryRefreshing = false
-	if err != nil {
-		if oidcLog != nil {
-			oidcLog.Warningf("OIDC discovery background refresh failed: %s", err)
-		}
-		return
-	}
-	oidcDiscoveryCache = &oidcDiscoveryEntry{
-		discovery:   discovery,
-		providerURL: providerURL,
-		fetchedAt:   time.Now(),
-	}
-}
-
-// ResetOIDCDiscoveryCache resets the cached OIDC discovery document (for testing)
-func ResetOIDCDiscoveryCache() {
-	oidcDiscoveryMu.Lock()
-	defer oidcDiscoveryMu.Unlock()
-	oidcDiscoveryCache = nil
-	oidcDiscoveryRefreshing = false
-}
-
-func oidcOAuthConfig(config *common.Configuration, discovery *oidcDiscovery) *oauth2.Config {
+func oidcOAuthConfig(config *common.Configuration) *oauth2.Config {
 	return &oauth2.Config{
 		ClientID:     config.OIDCClientID,
 		ClientSecret: config.OIDCClientSecret,
-		Endpoint:     oauth2.Endpoint{AuthURL: discovery.AuthorizationEndpoint, TokenURL: discovery.TokenEndpoint},
+		Endpoint:     oidcEndpoint,
 		Scopes:       []string{"openid", "email", "profile"},
 	}
 }
@@ -189,13 +102,7 @@ func OIDCLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Request
 		return
 	}
 
-	discovery, err := discoverOIDC(config.OIDCProviderURL)
-	if err != nil {
-		ctx.InternalServerError("unable to discover OIDC endpoints", err)
-		return
-	}
-
-	startOAuthLogin(ctx, resp, oidcOAuthConfig(config, discovery), "/auth/oidc/callback")
+	startOAuthLogin(ctx, resp, oidcOAuthConfig(config), "/auth/oidc/callback")
 }
 
 // OIDCCallback authenticate OIDC user.
@@ -206,13 +113,7 @@ func OIDCCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	discovery, err := discoverOIDC(config.OIDCProviderURL)
-	if err != nil {
-		ctx.InternalServerError("unable to discover OIDC endpoints", err)
-		return
-	}
-
-	token := finishOAuthLogin(ctx, req, oidcOAuthConfig(config, discovery))
+	token := finishOAuthLogin(ctx, req, oidcOAuthConfig(config))
 	if token == nil {
 		return
 	}
@@ -225,7 +126,7 @@ func OIDCCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 	idTokenSub := claims.Sub
 
 	// The userinfo replaces the claims of the id_token that it also has
-	if err := callProviderWithToken(req, discovery.UserinfoEndpoint, token, &claims); err != nil {
+	if err := callProviderWithToken(req, oidcProfileURL, token, &claims); err != nil {
 		ctx.InternalServerError("unable to get user info from OIDC", err)
 		return
 	}
