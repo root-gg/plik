@@ -318,6 +318,33 @@ test.describe('Image viewer', () => {
 })
 
 test.describe('Viewer navigation', () => {
+    test('shows the last file opened when an earlier one answers late', async ({ page }) => {
+        await page.goto('/')
+        await page.locator('input[type="file"]').setInputFiles([
+            { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('file A') },
+            { name: 'b.txt', mimeType: 'text/plain', buffer: Buffer.from('file B') },
+        ])
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        const viewButtons = page.getByRole('button', { name: 'View', exact: true })
+        await expect(viewButtons).toHaveCount(2)
+
+        let answerA
+        await page.route('**/a.txt*', async (route) => {
+            await new Promise(resolve => { answerA = resolve })
+            await route.continue()
+        })
+        const panel = page.locator('#file-viewer-panel')
+        await viewButtons.first().click()
+        await panel.getByTitle('Next file (→)').click()
+        await expect(panel).toContainText('file B')
+
+        const lateAnswer = page.waitForResponse('**/a.txt*')
+        answerA()
+        await (await lateAnswer).finished()
+        await page.waitForTimeout(100)
+        await expect(panel).toContainText('file B')
+    })
+
     test('navigates between viewable files with arrows and keyboard', async ({ page }) => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')
