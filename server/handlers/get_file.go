@@ -10,7 +10,6 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
-	"github.com/root-gg/plik/server/data"
 )
 
 // GetFile download a file
@@ -52,16 +51,6 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	} else {
 		if file.Status != common.FileUploaded {
 			ctx.NotFound("file %s (%s) is not available : %s", file.Name, file.ID, file.Status)
-			return
-		}
-	}
-
-	if req.Method == "GET" && upload.OneShot {
-		// Update file status
-		// For streaming upload the status is set to deleted by the add_file handler
-		err := ctx.GetMetadataBackend().UpdateFileStatus(file, file.Status, common.FileRemoved)
-		if err != nil {
-			ctx.InternalServerError("unable to update file status", err)
 			return
 		}
 	}
@@ -129,20 +118,28 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		}
 
 		if req.Method == "GET" {
-			// Get file in data backend
-			var backend data.Backend
-			if upload.Stream {
-				backend = ctx.GetStreamBackend()
-			} else {
-				backend = ctx.GetDataBackend()
-			}
-
-			fileReader, err := backend.GetFile(file)
+			fileReader, err := getUploadBackend(ctx, upload).GetFile(file)
 			if err != nil {
 				ctx.InternalServerError("unable to get file from data backend", err)
 				return
 			}
 			defer func() { _ = fileReader.Close() }()
+
+			// The status of a stream is updated by the add_file handler
+			if upload.OneShot && !upload.Stream {
+				err = ctx.GetMetadataBackend().UpdateFileStatus(file, file.Status, common.FileRemoved)
+				if err != nil {
+					ctx.InternalServerError("unable to update file status", err)
+					return
+				}
+
+				defer func() {
+					err := purge(ctx, file)
+					if err != nil {
+						log.Warningf("%s", err.Error())
+					}
+				}()
+			}
 
 			countDownload(ctx, req, file)
 
@@ -150,15 +147,9 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 			_, err = io.Copy(resp, fileReader)
 			if err != nil {
 				log.Warningf("error while copying file to response : %s", err)
+				// Cut the connection, or the client would take the file for a complete one
+				panic(http.ErrAbortHandler)
 			}
-		}
-	}
-
-	if file.Status == common.FileRemoved {
-		// Remove the file asynchronously
-		err := purge(ctx, file)
-		if err != nil {
-			log.Warningf("%s", err.Error())
 		}
 	}
 }

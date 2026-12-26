@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
+	"github.com/root-gg/plik/server/server"
 )
 
 func TestUploadFileTwice(t *testing.T) {
@@ -261,6 +262,83 @@ func TestStream(t *testing.T) {
 	_, err = pc.downloadFile(upload.Metadata(), file.Metadata())
 	require.Error(t, err, "unable to download file")
 	require.Contains(t, err.Error(), fmt.Sprintf("file %s (%s) is not available : deleted", file.Name, file.metadata.ID), "invalid error")
+}
+
+// startStream create a stream upload and start to send its file
+func startStream(t *testing.T, ps *server.PlikServer, pc *Client, oneShot bool, reader io.Reader) (upload *Upload, file *File, uploadErr chan error) {
+	upload = pc.NewUpload()
+	upload.Stream = true
+	upload.OneShot = oneShot
+	file = upload.AddFileFromReader("filename", reader)
+	require.NoError(t, upload.Create(), "unable to create upload")
+
+	uploadErr = make(chan error, 1)
+	go func() { uploadErr <- upload.Upload() }()
+	requireFileStatus(t, ps, file, common.FileUploading)
+
+	return upload, file, uploadErr
+}
+
+func requireFileStatus(t *testing.T, ps *server.PlikServer, file *File, status string) {
+	require.Eventually(t, func() bool {
+		f, err := ps.GetMetadataBackend().GetFile(file.Metadata().ID)
+		return err == nil && f != nil && f.Status == status
+	}, 5*time.Second, 10*time.Millisecond, "file status is not %s", status)
+}
+
+func downloadStream(t *testing.T, pc *Client, upload *Upload, file *File) (content []byte, err error) {
+	var reader io.ReadCloser
+	require.Eventually(t, func() bool {
+		reader, err = pc.downloadFile(upload.Metadata(), file.Metadata())
+		return err == nil
+	}, 5*time.Second, 10*time.Millisecond, "unable to download file")
+	defer reader.Close()
+	return io.ReadAll(reader)
+}
+
+func TestStreamOneShot(t *testing.T) {
+	ps, pc := newPlikServerAndClient()
+	defer shutdown(ps)
+	require.NoError(t, startWithClient(ps, pc), "unable to start plik server")
+
+	upload, file, uploadErr := startStream(t, ps, pc, true, bytes.NewBufferString("data"))
+
+	content, err := downloadStream(t, pc, upload, file)
+	require.NoError(t, err, "unable to read file")
+	require.Equal(t, "data", string(content), "invalid file content")
+	require.NoError(t, <-uploadErr, "upload error")
+	requireFileStatus(t, ps, file, common.FileDeleted)
+}
+
+func TestStreamCut(t *testing.T) {
+	ps, pc := newPlikServerAndClient()
+	defer shutdown(ps)
+	require.NoError(t, startWithClient(ps, pc), "unable to start plik server")
+
+	data := bytes.NewReader(make([]byte, 100000))
+	upload, file, uploadErr := startStream(t, ps, pc, false, io.MultiReader(data, common.NewErrorReaderString("cut")))
+
+	_, err := downloadStream(t, pc, upload, file)
+	require.Error(t, err, "the file looks complete to the downloader")
+	require.Error(t, <-uploadErr, "missing upload error")
+	requireFileStatus(t, ps, file, common.FileMissing) // Can be retried
+}
+
+func TestStreamCancel(t *testing.T) {
+	ps, pc := newPlikServerAndClient()
+	defer shutdown(ps)
+	require.NoError(t, startWithClient(ps, pc), "unable to start plik server")
+
+	_, file, uploadErr := startStream(t, ps, pc, false, bytes.NewBufferString("data"))
+	time.Sleep(50 * time.Millisecond)
+	require.NoError(t, file.Delete(), "unable to remove file")
+
+	select {
+	case err := <-uploadErr:
+		require.Error(t, err, "missing upload error")
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "the upload still waits for a download")
+	}
 }
 
 func TestTTL(t *testing.T) {

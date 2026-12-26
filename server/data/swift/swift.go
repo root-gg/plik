@@ -71,6 +71,7 @@ func (b *Backend) AddFile(file *common.File, fileReader io.Reader) (err error) {
 
 	_, err = io.Copy(object, fileReader)
 	if err != nil {
+		_ = object.CloseWithError(err)
 		return err
 	}
 	err = object.Close()
