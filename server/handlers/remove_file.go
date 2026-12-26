@@ -57,7 +57,7 @@ func purge(ctx *context.Context, file *common.File) (err error) {
 		return nil
 	}
 
-	err = ctx.GetDataBackend().RemoveFile(file)
+	err = getUploadBackend(ctx, ctx.GetUpload()).RemoveFile(file)
 	if err != nil {
 		return fmt.Errorf("unable to delete file %s from upload %s : %s", file.ID, file.UploadID, err)
 	}
