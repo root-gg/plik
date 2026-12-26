@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import bn from './locales/bn.json'
 import de from './locales/de.json'
 import en from './locales/en.json'
 import es from './locales/es.json'
@@ -16,7 +17,7 @@ import sv from './locales/sv.json'
 import tr from './locales/tr.json'
 import zh from './locales/zh.json'
 
-const messages = { de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, tr, zh }
+const messages = { bn, de, en, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, tr, zh }
 
 /**
  * Pick one of the "one | few | many" forms of a text with the rule of the language.

@@ -38,6 +38,7 @@ export const BUILTIN_LANGUAGES = [
     { name: 'tr', label: 'Türkçe', flag: 'flags/tr.svg' },
     { name: 'ru', label: 'Русский', flag: 'flags/ru.svg' },
     { name: 'hi', label: 'हिन्दी', flag: 'flags/hi.svg' },
+    { name: 'bn', label: 'বাংলা', flag: 'flags/bn.svg' },
     { name: 'zh', label: '中文', flag: 'flags/zh.svg' },
     { name: 'ja', label: '日本語', flag: 'flags/ja.svg' },
 ]

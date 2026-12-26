@@ -12,6 +12,7 @@ Plik supports multiple languages in the web interface, with automatic detection 
 
 | Code | Language |
 |------|----------|
+| `bn` | বাংলা |
 | `de` | Deutsch |
 | `en` | English |
 | `es` | Español |
