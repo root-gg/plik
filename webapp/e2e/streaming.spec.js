@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.js'
+import { test, expect, uploadTestFile } from './fixtures.js'
 
 /**
  * Tests for streaming upload functionality.
@@ -162,6 +162,24 @@ test.describe('Streaming uploads', () => {
         // URL should use /stream/ path, not /file/
         expect(capturedUrl).toContain('/stream/')
         expect(capturedUrl).not.toContain('/file/')
+    })
+
+    test('Retry sends the file to the same stream', async ({ page, withConfig }) => {
+        await withConfig({ feature_stream: 'default' })
+        const urls = []
+        await page.route('**/stream/**', async (route) => {
+            if (route.request().method() !== 'POST') return route.continue()
+            urls.push(route.request().url())
+            if (urls.length > 1) return route.fulfill({ json: { id: 'sent', fileName: 'stream.txt' } })
+            // The network is down : the refresh fails too
+            await page.route('**/upload/**', (refresh) => refresh.abort())
+            return route.abort()
+        })
+
+        await uploadTestFile(page, 'stream.txt')
+        await page.getByRole('button', { name: 'Retry', exact: true }).click()
+        await expect.poll(() => urls.length).toBe(2)
+        expect(urls[1]).toBe(urls[0])
     })
 
     test('View button hidden for streaming uploads', async ({ page, withConfig }) => {

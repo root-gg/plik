@@ -1,6 +1,7 @@
 package common
 
 import (
+	"bytes"
 	"crypto/tls"
 	"net"
 	"os"
@@ -404,6 +405,19 @@ func TestConfiguration_EnvironmentOverride(t *testing.T) {
 	require.Equal(t, int64(42), config.MaxFileSize)
 	require.EqualValues(t, []string{"127.0.0.1"}, config.UploadWhitelist)
 	require.EqualValues(t, map[string]any{"path": "files"}, config.MetadataBackendConfig)
+}
+
+func TestConfiguration_EnvironmentUnknown(t *testing.T) {
+	t.Setenv(envPrefix+"CONFIG", "plikd.cfg")
+	t.Setenv(envPrefix+"FEATURE_E_2_EE", "forced")
+	t.Setenv(envPrefix+"FEATURE_E2EE", "forced")
+
+	config := NewConfiguration()
+	output := &bytes.Buffer{}
+	config.LogOutput = output
+
+	require.NoError(t, config.EnvironmentOverride())
+	require.Equal(t, "[WARNING] Unknown environment variable PLIKD_FEATURE_E2EE is ignored\n", output.String())
 }
 
 func TestConfiguration_NewLogger(t *testing.T) {

@@ -42,9 +42,8 @@ func UnmarshalUpload(bytes []byte, upload *Upload) (version int, err error) {
 	}
 
 	uploadV1 := &UploadV1{}
-	err = json.Unmarshal(bytes, uploadV1)
-	if err != nil {
-		return -1, err
+	if json.Unmarshal(bytes, uploadV1) != nil {
+		return -1, err // The error of the current format
 	}
 
 	upload.TTL = uploadV1.TTL

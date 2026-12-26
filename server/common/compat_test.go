@@ -34,6 +34,10 @@ func TestUnmarshalUploadInvalid(t *testing.T) {
 	upload := &Upload{}
 	_, err := UnmarshalUpload([]byte("blah"), upload)
 	require.Error(t, err, "unmarshal upload error expected")
+
+	// Not the error of the format of Plik <1.3
+	_, err = UnmarshalUpload([]byte(`{"ttl":"30","files":[{"fileName":"file"}]}`), upload)
+	require.ErrorContains(t, err, "Upload.ttl")
 }
 
 func TestMarshalUpload(t *testing.T) {

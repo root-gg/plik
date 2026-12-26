@@ -2,6 +2,7 @@ package gcs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 
@@ -152,12 +153,15 @@ func (b *Backend) AddFile(file *common.File, fileReader io.Reader) (err error) {
 	// Get object name
 	objectName := b.getObjectName(file.UploadID, file.ID)
 
+	// Cancelling the context is the only way to stop without saving the object
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	// Get a writer
-	wc := b.client.Bucket(b.Config.Bucket).Object(objectName).NewWriter(context.Background())
+	wc := b.client.Bucket(b.Config.Bucket).Object(objectName).NewWriter(ctx)
 
 	_, err = io.Copy(wc, fileReader)
 	if err != nil {
-		_ = wc.Close()
 		return fmt.Errorf("Unable to write GCS object %s : %s", objectName, err)
 	}
 
@@ -178,7 +182,7 @@ func (b *Backend) RemoveFile(file *common.File) (err error) {
 	err = b.client.Bucket(b.Config.Bucket).Object(objectName).Delete(context.Background())
 	if err != nil {
 		// Ignore "file not found" errors
-		if err == storage.ErrObjectNotExist {
+		if errors.Is(err, storage.ErrObjectNotExist) {
 			return nil
 		}
 

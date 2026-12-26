@@ -182,7 +182,7 @@ func CLIAuthApprove(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 
 	err = ctx.GetMetadataBackend().CreateToken(token)
 	if err != nil {
-		ctx.InternalServerError("unable to create token : %s", err)
+		ctx.InternalServerError("unable to create token", err)
 		return
 	}
 
