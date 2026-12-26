@@ -42,14 +42,10 @@ async function handleSubmit() {
   }
   loading.value = true
   try {
-    const ok = await login(loginName.value, password.value)
-    if (ok) {
-      router.push(consumeRedirect())
-    } else {
-      error.value = $t('loginView.invalidCredentials')
-    }
+    await login(loginName.value, password.value)
+    router.push(consumeRedirect())
   } catch (err) {
-    error.value = err.message || $t('loginView.loginFailed')
+    error.value = err.status === 403 ? $t('loginView.invalidCredentials') : err.message || $t('loginView.loginFailed')
   } finally {
     loading.value = false
   }

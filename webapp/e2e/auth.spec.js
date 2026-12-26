@@ -31,8 +31,18 @@ test.describe('Authentication', () => {
         await page.getByPlaceholder('Enter your password').fill('badpassword')
         await page.getByRole('button', { name: /Sign in/i }).click()
 
-        // Error message should appear
-        await expect(page.getByText(/invalid|error|denied|unauthorized/i).first()).toBeVisible({ timeout: 5_000 })
+        await expect(page.getByText('Invalid credentials')).toBeVisible()
+    })
+
+    test('login shows the error of the server when it fails', async ({ page }) => {
+        await page.route('**/auth/local/login', (route) => route.fulfill({ status: 500, body: 'unable to get user from metadata backend' }))
+        await page.goto('/#/login')
+
+        await page.getByPlaceholder('Enter your login').fill(ADMIN_LOGIN)
+        await page.getByPlaceholder('Enter your password').fill(ADMIN_PASSWORD)
+        await page.getByRole('button', { name: /Sign in/i }).click()
+
+        await expect(page.getByText('unable to get user from metadata backend')).toBeVisible()
     })
 
     test('logout clears session', async ({ authenticatedPage: page }) => {
