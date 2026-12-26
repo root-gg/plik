@@ -228,6 +228,10 @@ describe('filterQuotaInput', () => {
         expect(filterQuotaInput('1.5', true)).toBe('1.5')
     })
 
+    it('reads a comma as a decimal point', () => {
+        expect(filterQuotaInput('5,5', true)).toBe('5.5')
+    })
+
     it('allows only one decimal point', () => {
         expect(filterQuotaInput('1.2.3', true)).toBe('1.23')
     })
