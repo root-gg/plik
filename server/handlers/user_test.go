@@ -149,7 +149,7 @@ func TestCreateUser_DuplicateUser(t *testing.T) {
 
 	rr := ctx.NewRecorder(req)
 	CreateUser(ctx, rr, req)
-	context.TestInternalServerError(t, rr, "unable to save user")
+	context.TestFail(t, rr, http.StatusConflict, "user user already exists")
 }
 
 func TestUpdateUser(t *testing.T) {

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 
@@ -53,6 +54,16 @@ func CreateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 	user, err := common.CreateUserFromParams(userParams)
 	if err != nil {
 		ctx.BadRequest("unable to create user : %s", err)
+		return
+	}
+
+	existing, err := ctx.GetMetadataBackend().GetUser(user.ID)
+	if err != nil {
+		ctx.InternalServerError("unable to get user", err)
+		return
+	}
+	if existing != nil {
+		ctx.Fail(fmt.Sprintf("user %s already exists", user.Login), nil, http.StatusConflict)
 		return
 	}
 
