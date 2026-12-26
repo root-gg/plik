@@ -107,9 +107,6 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		if declared != nil && declared.Status == common.FileMissing {
 			file = declared
 		}
-	} else if file.Name != fileName {
-		ctx.BadRequest("invalid file name")
-		return
 	}
 
 	if file == nil {
