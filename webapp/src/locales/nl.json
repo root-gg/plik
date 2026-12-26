@@ -102,6 +102,7 @@
         "notSet": "Niet ingesteld",
         "editPassphrase": "Passphrase bewerken",
         "includePassphraseInLink": "Passphrase opnemen in link",
+        "shortLinkHelp": "Makkelijker over te typen, maar ook makkelijker te raden. Eenmaal ingeschakeld kan hij niet meer worden uitgeschakeld",
         "adminUrl": "Admin-URL",
         "adminUrlHelp": "Deel deze URL zodat anderen bestanden aan deze upload kunnen toevoegen",
         "actions": "Acties",

@@ -102,6 +102,7 @@
         "notSet": "Non impostata",
         "editPassphrase": "Modifica passphrase",
         "includePassphraseInLink": "Includi passphrase nel link",
+        "shortLinkHelp": "Più facile da copiare a mano, ma anche più facile da indovinare. Una volta attivato, non si può più disattivare",
         "adminUrl": "URL di amministrazione",
         "adminUrlHelp": "Condividi questo URL per permettere ad altri di aggiungere file a questo caricamento",
         "actions": "Azioni",

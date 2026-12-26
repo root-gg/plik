@@ -102,6 +102,7 @@
         "notSet": "Inte angiven",
         "editPassphrase": "Redigera lösenfras",
         "includePassphraseInLink": "Inkludera lösenfras i länken",
+        "shortLinkHelp": "Lättare att skriva av, men också lättare att gissa. När den väl är på kan den inte stängas av",
         "adminUrl": "Admin-URL",
         "adminUrlHelp": "Dela denna URL med andra för att låta dem lägga till filer i denna uppladdning",
         "actions": "Åtgärder",

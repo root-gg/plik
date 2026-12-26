@@ -219,6 +219,7 @@ When processing a request, limits are resolved via the custom `Context`:
 | POST | `/upload` | `CreateUpload` | Token | Create upload with options |
 | GET | `/upload/{uploadID}` | `GetUpload` | Token | Get upload metadata |
 | DELETE | `/upload/{uploadID}` | `RemoveUpload` | Token | Delete upload |
+| POST | `/upload/{uploadID}/shortlink` | `CreateShortLink` | Token | Give a short link to an existing upload |
 | POST | `/upload/{uploadID}/unlock` | `UnlockUpload` | Upload password or upload token | Set the cookie that lets a browser read a password-protected upload (`stdChain`) |
 | POST | `/file/{uploadID}` | `AddFile` | Token | Add file to upload |
 | POST | `/file/{uploadID}/{fileID}/{filename}` | `AddFile` | Token | Add file with known ID (stream mode) |

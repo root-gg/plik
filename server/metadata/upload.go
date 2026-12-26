@@ -21,6 +21,15 @@ func (b *Backend) UpdateUploadExpirationDate(upload *common.Upload) (err error) 
 	return b.db.Model(upload).Update("expire_at", upload.ExpireAt).Error
 }
 
+// SetUploadShortID saves the short ID of an upload in DB. If two requests come at once, both get the first one
+func (b *Backend) SetUploadShortID(upload *common.Upload) (err error) {
+	err = b.db.Model(&common.Upload{}).Where("id = ? AND short_id IS NULL", upload.ID).Update("short_id", upload.ShortID).Error
+	if err != nil {
+		return err
+	}
+	return b.db.Select("short_id").Take(upload).Error
+}
+
 // GetUpload return an upload from the DB, from its ID or its short ID ( return nil and no error if not found )
 // The two can't be confused, only short IDs have dashes
 func (b *Backend) GetUpload(ID string) (upload *common.Upload, err error) {

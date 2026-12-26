@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, unlockUpload, removeUpload, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
+import { getUpload, unlockUpload, removeUpload, createShortLink as apiCreateShortLink, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
 import { base, getUploadURL } from '../address.js'
 import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
 import { encryptFile, decryptStream } from '../crypto.js'
@@ -322,6 +322,16 @@ async function fetchUpload() {
     else error.value = message
   } finally {
     loading.value = false
+  }
+}
+
+async function createShortLink() {
+  uploadError.value = null
+  try {
+    const { shortId } = await apiCreateShortLink(props.id, uploadToken.value)
+    upload.value.shortId = shortId
+  } catch (err) {
+    uploadError.value = err.message
   }
 }
 
@@ -745,6 +755,7 @@ watch(activeFiles, (files) => {
         @delete-upload="deleteUpload"
         @add-files="triggerAddFiles"
         @show-qr="openQrUpload"
+        @create-short-link="createShortLink"
         @error="uploadError = $event" />
 
       <!-- Loading placeholder sidebar -->

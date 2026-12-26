@@ -102,6 +102,7 @@
         "notSet": "Ikkje sett",
         "editPassphrase": "Rediger passordfrase",
         "includePassphraseInLink": "Ta med passordfrasen i lenkja",
+        "shortLinkHelp": "Lettare å skriva av, men òg lettare å gjetta. Når ho først er på, kan ho ikkje slåast av",
         "adminUrl": "Administrator-URL",
         "adminUrlHelp": "Del denne URL-en med andre, slik at dei kan leggja til filer i denne opplastinga",
         "actions": "Handlingar",

@@ -256,6 +256,13 @@ export function removeUpload(id, uploadToken) {
     return apiCall(`${base}/upload/${id}`, 'DELETE', null, headers)
 }
 
+/** Give a short link to an existing upload */
+export function createShortLink(id, uploadToken) {
+    const headers = {}
+    if (uploadToken) headers['X-UploadToken'] = uploadToken
+    return apiCall(`${base}/upload/${id}/shortlink`, 'POST', null, headers)
+}
+
 // ── File Operations ──
 
 /**
