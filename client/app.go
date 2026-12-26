@@ -13,6 +13,7 @@ import (
 
 	"github.com/root-gg/plik/client/archive"
 	"github.com/root-gg/plik/client/crypto"
+	"github.com/root-gg/plik/client/crypto/age"
 	"github.com/root-gg/plik/plik"
 	"github.com/root-gg/plik/server/common"
 )
@@ -146,9 +147,9 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 		}
 
 		// Set E2EE metadata on the upload when using age backend with passphrase mode.
-		// Recipient mode (-r <pubkey>) is not webapp-compatible — the webapp can't
+		// Recipient mode (--recipient or .plikrc) is not webapp-compatible — the webapp can't
 		// ask for the private key, so we don't flag the upload as E2EE.
-		if cli.Config.SecureMethod == "age" && cli.Arguments["--recipient"] == nil {
+		if config, ok := cli.CryptoBackend.GetConfiguration().(*age.Config); ok && config.Recipient == "" {
 			upload.E2EE = "age"
 		}
 	}
