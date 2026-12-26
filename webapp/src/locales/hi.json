@@ -54,8 +54,7 @@
         "admin": "व्यवस्थापक",
         "login": "लॉगिन",
         "impersonating": "प्रतिरूपण",
-        "stopImpersonating": "प्रतिरूपण बंद करें",
-        "loginFailed": "लॉगिन विफल"
+        "stopImpersonating": "प्रतिरूपण बंद करें"
     },
     "uploadSidebar": {
         "uploadSettings": "अपलोड सेटिंग्स",

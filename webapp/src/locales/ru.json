@@ -54,8 +54,7 @@
         "admin": "Управление",
         "login": "Вход",
         "impersonating": "Режим подмены",
-        "stopImpersonating": "Прекратить подмену",
-        "loginFailed": "Ошибка входа"
+        "stopImpersonating": "Прекратить подмену"
     },
     "uploadSidebar": {
         "uploadSettings": "Настройки загрузки",

@@ -54,8 +54,7 @@
         "admin": "Admin",
         "login": "Entrar",
         "impersonating": "Personificando",
-        "stopImpersonating": "Parar personificação",
-        "loginFailed": "Falha no login"
+        "stopImpersonating": "Parar personificação"
     },
     "uploadSidebar": {
         "uploadSettings": "Configurações de envio",

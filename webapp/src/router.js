@@ -77,6 +77,9 @@ const router = createRouter({
 // Redirect to login when authentication is required and user is not logged in.
 // The intended destination is saved in sessionStorage so it survives OAuth round-trips.
 router.beforeEach((to) => {
+    // App.vue shows the error instead of the page
+    if (auth.error) return true
+
     // If already authenticated and visiting login, redirect to the intended destination
     if (to.name === 'login' && auth.user) {
         const redirect = sessionStorage.getItem('plik-auth-redirect') || '/'

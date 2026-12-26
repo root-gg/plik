@@ -54,8 +54,7 @@
         "admin": "管理者",
         "login": "ログイン",
         "impersonating": "代理ログイン中",
-        "stopImpersonating": "代理ログインを終了",
-        "loginFailed": "ログインに失敗しました"
+        "stopImpersonating": "代理ログインを終了"
     },
     "uploadSidebar": {
         "uploadSettings": "アップロード設定",

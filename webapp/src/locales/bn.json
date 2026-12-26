@@ -54,8 +54,7 @@
         "admin": "অ্যাডমিন",
         "login": "লগইন",
         "impersonating": "অন্য ব্যবহারকারী হিসেবে আছেন",
-        "stopImpersonating": "নিজের অ্যাকাউন্টে ফিরুন",
-        "loginFailed": "লগইন হয়নি"
+        "stopImpersonating": "নিজের অ্যাকাউন্টে ফিরুন"
     },
     "uploadSidebar": {
         "uploadSettings": "আপলোড সেটিংস",

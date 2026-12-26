@@ -54,8 +54,7 @@
         "admin": "Admin",
         "login": "Connexion",
         "impersonating": "Usurpation d'identité",
-        "stopImpersonating": "Arrêter l'usurpation",
-        "loginFailed": "Échec de connexion"
+        "stopImpersonating": "Arrêter l'usurpation"
     },
     "uploadSidebar": {
         "uploadSettings": "Paramètres d'envoi",

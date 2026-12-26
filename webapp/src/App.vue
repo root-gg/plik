@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppHeader from './components/AppHeader.vue'
+import ErrorState from './components/ErrorState.vue'
+import { auth } from './authStore.js'
 import { settings } from './settings.js'
 import { config } from './config.js'
 
@@ -25,6 +27,8 @@ const bgStyle = computed(() => {
 const overlayStyle = computed(() => ({
     backgroundColor: `rgba(0, 0, 0, ${settings.overlayOpacity ?? 0.55})`,
 }))
+
+const reload = () => window.location.reload()
 
 const hasBackground = computed(() => !!settings.backgroundImage)
 
@@ -50,7 +54,10 @@ const footerHTML = computed(() => {
 
     <!-- Main Content Area -->
     <div class="flex-1 flex relative z-10">
-      <router-view v-slot="{ Component }">
+      <main v-if="auth.error" class="flex-1 p-4">
+        <ErrorState :message="auth.error" @retry="reload" />
+      </main>
+      <router-view v-else v-slot="{ Component }">
         <transition name="fade" mode="out-in">
           <component :is="Component" />
         </transition>

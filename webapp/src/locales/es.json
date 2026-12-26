@@ -54,8 +54,7 @@
         "admin": "Admin",
         "login": "Iniciar sesión",
         "impersonating": "Suplantando",
-        "stopImpersonating": "Dejar de suplantar",
-        "loginFailed": "Error de inicio de sesión"
+        "stopImpersonating": "Dejar de suplantar"
     },
     "uploadSidebar": {
         "uploadSettings": "Ajustes de subida",

@@ -54,8 +54,7 @@
         "admin": "Yönetici",
         "login": "Giriş yap",
         "impersonating": "Yerine geçilen kullanıcı:",
-        "stopImpersonating": "Kendi hesabına dön",
-        "loginFailed": "Giriş başarısız"
+        "stopImpersonating": "Kendi hesabına dön"
     },
     "uploadSidebar": {
         "uploadSettings": "Yükleme ayarları",
