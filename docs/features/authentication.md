@@ -8,6 +8,8 @@ FeatureAuthentication = "enabled"   # Opt-in
 FeatureAuthentication = "forced"    # All uploads require auth
 ```
 
+Also set `PlikDomain` to the address where users open Plik, for example `https://plik.example.com`. **Always set it for Google, GitHub, OVH and OIDC logins**: the provider sends users back to this address. With an `https://` address, users can only log in over HTTPS.
+
 ## Local Accounts
 
 Create users via the server CLI:
