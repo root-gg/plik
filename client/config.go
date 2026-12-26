@@ -699,7 +699,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 	// Ask for domain
 	var domain string
 	fmt.Println("Please enter your plik domain [default:http://127.0.0.1:8080] : ")
-	_, err = fmt.Scanf("%s", &domain)
+	_, err = fmt.Scanln(&domain)
 	if err == nil {
 		domain = strings.TrimRight(domain, "/")
 		parsedDomain, err := url.Parse(domain)
