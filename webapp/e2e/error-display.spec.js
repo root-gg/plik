@@ -62,6 +62,15 @@ test.describe('Error display components', () => {
         await expect(page.getByRole('button', { name: 'Tokens', exact: true })).toBeVisible()
     })
 
+    test('the HTML page of a proxy is not shown as an error', async ({ page }) => {
+        await page.route('**/upload/someuploadid', (route) => route.fulfill({
+            status: 502, contentType: 'text/html', body: '<html><head><title>502 Bad Gateway</title></head></html>',
+        }))
+        await page.goto('/#/?id=someuploadid')
+
+        await expect(page.locator('main .glass-card.border-danger-500\\/50')).toContainText('Unknown error (HTTP 502)')
+    })
+
     test.describe('Home view — ErrorBanner', () => {
         test('shows error banner when API fails', async ({ authenticatedPage: page }) => {
             // Intercept the uploads API to return 500

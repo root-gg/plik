@@ -192,24 +192,15 @@ const activeFiles = computed(() => {
 
 ## API Error Handling
 
-### The two-pass text→JSON pattern
+### Error messages
 
-The Plik server returns errors as **either JSON or plain text** depending on the endpoint. The `apiCall` function handles this with a two-pass approach:
+`errorMessage()` in `api.js` picks the message of an error answer, for `apiCall`, `uploadFile` and `fetchFile`:
 
-```js
-// 1. Read as text first (always works)
-const text = await resp.text()
-// 2. Try to parse as JSON
-try {
-    const body = JSON.parse(text)
-    message = body.message || body || message
-} catch {
-    // 3. Fall back to raw text (e.g., "upload abc123 not found")
-    message = text || message
-}
-```
+- plain text: the text, e.g. `upload abc123 not found`
+- JSON: its `message`
+- HTML: the default message, because such a page comes from a proxy, e.g. a 502 of nginx
 
-> **Why**: Calling `resp.json()` first consumes the body stream. If it fails (plain text response), `resp.text()` would then also fail with "body stream already read". The text-first approach avoids this.
+> **Why the body is read as text first**: `resp.json()` consumes the body, so `resp.text()` can't be called after it fails.
 
 ### Network error wrapping
 
@@ -217,7 +208,7 @@ try {
 
 ### XHR upload errors
 
-`uploadFile` uses XHR (not fetch) for progress tracking. The server returns **plain text** errors, not JSON, so the XHR error handler uses the same two-pass pattern: try `JSON.parse`, fall back to `xhr.responseText`. The `error` event (network failure) produces `"Upload connection lost — check your network"` instead of the generic browser error.
+`uploadFile` uses XHR (not fetch) for progress tracking. The `error` event (network failure) produces `"Upload connection lost — check your network"` instead of the generic browser error.
 
 ### Error display format
 
