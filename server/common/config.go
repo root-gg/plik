@@ -167,8 +167,6 @@ func NewConfiguration() (config *Configuration) {
 	config.Stream = true
 	config.ProtectedByPassword = true
 
-	config.OvhAPIEndpoint = "https://eu.api.ovh.com/1.0"
-
 	config.OIDCProviderName = "OpenID"
 
 	config.EnableArchiveCompression = true
@@ -265,6 +263,11 @@ func (config *Configuration) Initialize() (err error) {
 	err = config.initializeFeatureFlags()
 	if err != nil {
 		return err
+	}
+
+	// plikd.cfg sets it to ""
+	if config.OvhAPIEndpoint == "" {
+		config.OvhAPIEndpoint = "https://eu.api.ovh.com/1.0"
 	}
 
 	config.GoogleAuthentication = config.FeatureAuthentication != FeatureDisabled && config.GoogleAPIClientID != "" && config.GoogleAPISecret != ""

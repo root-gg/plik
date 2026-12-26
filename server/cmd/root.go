@@ -44,7 +44,7 @@ func init() {
 	// Here you will define your flags and configuration settings.
 	// Cobra supports persistent flags, which, if defined here,
 	// will be global for your application.
-	rootCmd.PersistentFlags().StringVar(&configPath, "config", "", "config file (default: ./plikd.cfg or /etc/plikd.cfg, env: PLIKD_CONFIG)")
+	rootCmd.PersistentFlags().StringVar(&configPath, "config", "", "config file (default: ./plikd.cfg, /etc/plikd.cfg or /etc/plik/plikd.cfg, env: PLIKD_CONFIG)")
 
 	// Cobra also supports local flags, which will only run
 	// when this action is called directly.
@@ -81,13 +81,11 @@ func initConfig() {
 			}
 		} else {
 			// Use config file from default locations.
-			info, err := os.Stat("plikd.cfg")
-			if err == nil && !info.IsDir() {
-				configPath = "plikd.cfg"
-			} else {
-				info, err := os.Stat("/etc/plikd.cfg")
+			for _, path := range []string{"plikd.cfg", "/etc/plikd.cfg", "/etc/plik/plikd.cfg"} {
+				info, err := os.Stat(path)
 				if err == nil && !info.IsDir() {
-					configPath = "/etc/plikd.cfg"
+					configPath = path
+					break
 				}
 			}
 		}

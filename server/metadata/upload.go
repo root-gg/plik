@@ -376,7 +376,7 @@ func (b *Backend) forEachUpload(f func(upload *common.Upload) error, unscoped bo
 		}
 	}
 
-	return nil
+	return rows.Err()
 }
 
 // ForEachUpload execute f for every upload in the database

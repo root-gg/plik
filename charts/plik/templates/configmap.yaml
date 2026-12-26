@@ -43,6 +43,7 @@ data:
 
     DefaultTTLStr       = {{ .Values.plikd.DefaultTTLStr | quote }}
     MaxTTLStr           = {{ .Values.plikd.MaxTTLStr | quote }}
+    StreamTimeoutStr    = {{ .Values.plikd.StreamTimeoutStr | quote }}
 
     FeatureAuthentication = {{ .Values.plikd.FeatureAuthentication | quote }}
     FeatureLocalLogin     = {{ .Values.plikd.FeatureLocalLogin | quote }}

@@ -82,7 +82,12 @@ plikd:
   DataBackendConfig:
     Endpoint: "s3.amazonaws.com"
     Bucket: "my-bucket"
-    # Credentials should be provided via secret
+    UseSSL: true
+
+secrets:
+  dataBackend:
+    AccessKeyID: "access_key_id"
+    SecretAccessKey: "access_key_secret"
 ```
 
 #### Custom Database Connection String
@@ -93,30 +98,39 @@ The default `MetadataBackendConfig.ConnectionString` is `/home/plik/server/db/pl
 plikd:
   MetadataBackendConfig:
     Driver: "postgres"
-    ConnectionString: "host=pg.example.com user=plik dbname=plik sslmode=require"
+
+secrets:
+  metadataBackend:
+    ConnectionString: "host=pg.example.com user=plik password=db_password dbname=plik sslmode=require"
 ```
 
 When using a remote database, `dbPersistence` is not needed.
 
 ### Secrets Management
 
-Sensitive values (API secrets, database passwords) are managed via a Kubernetes Secret. You can either provide them in `values.yaml` (which will be automatically extracted into a Secret and injected as environment variables) or specify an `existingSecret`.
+Sensitive values (API secrets, database passwords) are managed via a Kubernetes Secret. You can either provide them under `secrets` in `values.yaml` (the chart creates the Secret and injects it as environment variables) or use an existing Secret:
 
 ```yaml
 # Use an existing secret containing PLIKD_GOOGLE_API_SECRET, etc.
-existingSecret: "my-custom-plik-secret"
+secrets:
+  existingSecret: "my-custom-plik-secret"
 ```
+
+> [!WARNING]
+> Values under `plikd` are stored in a ConfigMap, in plain text. Don't put secrets there.
 
 The following environment variables are supported for secret injection:
 
 | Environment Variable | Values Key |
 |---------------------|------------|
-| `PLIKD_GOOGLE_API_SECRET` | `plikd.GoogleApiSecret` |
-| `PLIKD_OVH_API_SECRET` | `plikd.OvhApiSecret` |
-| `PLIKD_OVH_API_KEY` | `plikd.OvhApiKey` |
-| `PLIKD_OIDC_CLIENT_SECRET` | `plikd.OIDCClientSecret` |
-| `PLIKD_DATA_BACKEND_CONFIG` | `plikd.DataBackendConfig` (sensitive keys as JSON) |
-| `PLIKD_METADATA_BACKEND_CONFIG` | `plikd.MetadataBackendConfig` (sensitive keys as JSON) |
+| `PLIKD_GOOGLE_API_SECRET` | `secrets.googleApiSecret` |
+| `PLIKD_GIT_HUB_API_SECRET` | `secrets.githubApiSecret` |
+| `PLIKD_OVH_API_KEY` | `secrets.ovhApiKey` |
+| `PLIKD_OVH_API_SECRET` | `secrets.ovhApiSecret` |
+| `PLIKD_OIDC_CLIENT_SECRET` | `secrets.oidcClientSecret` |
+| `PLIKD_DEFAULT_ADMIN_PASSWORD` | `secrets.defaultAdminPassword` |
+| `PLIKD_DATA_BACKEND_CONFIG` | `secrets.dataBackend`, as JSON. Merged with `plikd.DataBackendConfig` |
+| `PLIKD_METADATA_BACKEND_CONFIG` | `secrets.metadataBackend`, as JSON. Merged with `plikd.MetadataBackendConfig` |
 
 ## Service and Ingress
 
