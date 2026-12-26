@@ -216,6 +216,8 @@ plikd:
   DefaultTTLStr: "30d"
   # -- Maximum upload TTL
   MaxTTLStr: "30d"
+  # -- Max wait for a streaming download to start (`0` = no timeout)
+  StreamTimeoutStr: "5m"
 
   # -- Login for the default local admin user to create on first startup (empty = disabled).
   # Idempotent: skipped if the user already exists.
