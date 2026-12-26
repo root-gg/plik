@@ -271,7 +271,7 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter *io.Pip
 				break
 			}
 		} else if err != nil {
-			err = common.NewHTTPError("unable to read data from request body : %s", err, http.StatusInternalServerError)
+			err = common.NewHTTPError("unable to read data from request body", err, http.StatusInternalServerError)
 			break
 		}
 
