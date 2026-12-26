@@ -336,7 +336,7 @@ func OvhCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		if updated {
 			err = ctx.GetMetadataBackend().UpdateUser(user)
 			if err != nil {
-				ctx.InternalServerError("unable to update user : %s", err)
+				ctx.InternalServerError("unable to update user", err)
 				return
 			}
 		}

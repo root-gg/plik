@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"regexp"
 
-	"github.com/gorilla/mux"
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
 )
@@ -68,8 +67,8 @@ func PatchMe(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		}
 	}
 
-	if err := ctx.GetMetadataBackend().UpdateUser(user); err != nil {
-		ctx.InternalServerError("unable to update user : %s", err)
+	if err := ctx.GetMetadataBackend().UpdateUserProfile(user); err != nil {
+		ctx.InternalServerError("unable to update user", err)
 		return
 	}
 
@@ -175,15 +174,10 @@ func GetUserStatistics(ctx *context.Context, resp http.ResponseWriter, req *http
 
 // DeleteAccount remove a user account
 func DeleteAccount(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	// Feature flag check : only gate the self-delete endpoint (DELETE /me)
-	// The admin route (DELETE /user/{userID}) always has a userID mux variable
-	vars := mux.Vars(req)
-	if _, isAdminRoute := vars["userID"]; !isAdminRoute {
-		config := ctx.GetConfig()
-		if config.FeatureDeleteAccount == common.FeatureDisabled {
-			ctx.BadRequest("delete account is not enabled")
-			return
-		}
+	// Users can also delete their own account with DELETE /user/{userID}
+	if !ctx.IsAdmin() && ctx.GetConfig().FeatureDeleteAccount == common.FeatureDisabled {
+		ctx.BadRequest("delete account is not enabled")
+		return
 	}
 
 	// Get user from context

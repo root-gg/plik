@@ -101,7 +101,10 @@ func Authenticate(allowToken bool) context.Middleware {
 
 				user, err := getUserFromSessionCookie(ctx)
 				if err != nil {
-					common.Logout(resp, ctx.GetAuthenticator())
+					// The session is still valid when the database fails
+					if err.StatusCode == http.StatusForbidden {
+						common.Logout(resp, ctx.GetAuthenticator())
+					}
 					ctx.Error(err)
 					return
 				}

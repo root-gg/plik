@@ -29,9 +29,8 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		panic("missing upload from context")
 	}
 
-	// For E2EE uploads, redirect the webapp to the download page
-	// so decryption can happen client-side
-	if upload.E2EE != "" && common.IsPlikWebapp(req) {
+	// A browser can only decrypt the file on the download page
+	if upload.E2EE != "" && !ctx.GetConfig().NoWebInterface && common.IsBrowserNavigation(req) {
 		http.Redirect(resp, req, ctx.GetConfig().Path+upload.GetURLPath(), http.StatusTemporaryRedirect)
 		return
 	}

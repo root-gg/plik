@@ -58,7 +58,7 @@ func CreateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 
 	err = ctx.GetMetadataBackend().CreateUser(user)
 	if err != nil {
-		ctx.InternalServerError("unable to save user : %s", err)
+		ctx.InternalServerError("unable to save user", err)
 		return
 	}
 
@@ -132,7 +132,7 @@ func UpdateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 
 	err = ctx.GetMetadataBackend().UpdateUser(user)
 	if err != nil {
-		ctx.InternalServerError("unable to save user : %s", err)
+		ctx.InternalServerError("unable to save user", err)
 		return
 	}
 

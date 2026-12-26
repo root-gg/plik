@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/gorilla/mux"
 
@@ -23,8 +22,7 @@ func askPassword(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 	// The cookie of the form isn't sent to a separate download domain
 	hasForm := !config.NoWebInterface && config.DownloadDomain == ""
 
-	// curl and wget don't ask for HTML
-	if hasForm && req.Method == http.MethodGet && strings.Contains(req.Header.Get("Accept"), "text/html") {
+	if hasForm && common.IsBrowserNavigation(req) {
 		// The ID or the short ID, as in the link
 		page := config.Path + "/#/?id=" + mux.Vars(req)["uploadID"]
 		http.Redirect(resp, req, page+"&download="+url.QueryEscape(req.RequestURI), http.StatusSeeOther)
