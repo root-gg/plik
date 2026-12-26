@@ -82,6 +82,14 @@ func IsPlikWebapp(req *http.Request) bool {
 	return req.Header.Get("X-ClientApp") == "web_client"
 }
 
+// IsBrowserNavigation checks if the request comes from a browser opening a link
+//
+// They all accept XHTML then : https://fetch.spec.whatwg.org/#document-accept-header-value
+// curl and wget send */*, and Java 18 and older text/html without XHTML.
+func IsBrowserNavigation(req *http.Request) bool {
+	return req.Method == http.MethodGet && strings.Contains(req.Header.Get("Accept"), "application/xhtml+xml")
+}
+
 // Ensure HTTPError implements error
 var _ error = (*HTTPError)(nil)
 
@@ -263,4 +271,9 @@ func LookupBinary(configured string, name string) (string, error) {
 		return "", fmt.Errorf("%s not found at %s and not in $PATH, please install or set the path in ~/.plikrc", name, configured)
 	}
 	return path, nil
+}
+
+// ShellQuote protects a value in a shell command, a file named it's.txt for example
+func ShellQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }

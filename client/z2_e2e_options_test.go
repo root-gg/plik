@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -173,6 +175,31 @@ func TestCLI_Password(t *testing.T) {
 	meta := getUploadMetadataAuth(t, result.Stdout, "foo bar", "baz")
 	require.Equal(t, true, meta["protectedByPassword"], "protectedByPassword should be true")
 	require.Contains(t, result.Stdout, `curl -s -u 'foo bar' "`, "the printed command should ask for the password")
+}
+
+// The printed command must work whatever the name of the file
+func TestCLI_DownloadCommandQuotes(t *testing.T) {
+	requireBinary(t, "curl")
+
+	dir := t.TempDir()
+	name := "it's $HOME.txt"
+	createTestFile(t, dir, name, testContent)
+
+	config := newTestConfig()
+	config.Quiet = false
+	result := runCLI(t, config, map[string]any{"FILE": []string{dir + "/" + name}})
+
+	_, command, found := strings.Cut(result.Stdout, "Commands : \n")
+	require.True(t, found, "missing download command in %s", result.Stdout)
+
+	cmd := exec.Command("sh", "-c", command)
+	cmd.Dir = t.TempDir()
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "%s : %s", command, out)
+
+	content, err := os.ReadFile(cmd.Dir + "/" + name)
+	require.NoError(t, err)
+	require.Equal(t, testContent, string(content))
 }
 
 func TestCLI_Comments(t *testing.T) {

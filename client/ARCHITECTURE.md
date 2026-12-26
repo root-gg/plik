@@ -15,6 +15,7 @@ client/
 ├── config_test.go   ← unit tests for config parsing (TTL, password, flags, file loading)
 ├── login.go         ← CLI device auth flow (--login)
 ├── progress.go      ← upload progress bar
+├── prompt.go        ← questions to the user (passwords, tokens, confirmations)
 ├── update.go        ← self-update mechanism (PlikCLI method)
 ├── update_test.go   ← unit tests for update flow (early exits, error handling)
 ├── archive/         ← archive backends (tar, zip) — errors via CloseWithError
@@ -45,7 +46,7 @@ client/
 **`main()` flow** (in `plik.go`):
 1. Parse CLI args → early exits: `--version`, `--mcp`, `--info`, `--login`
 2. Load config from `.plikrc` → `NewPlikCLI(config, args)`
-   - First-run wizard is skipped when `--quiet`, `--yes`, or `--server` is set
+   - First-run wizard is skipped when `--quiet`, `--yes`, or `--server` is set. It is refused with neither a file nor a terminal: the piped data would answer it
    - `--server` clears the token and ignores `AutoUpdate` and `Insecure`: the config was written for another server
    - `--insecure` disables the automatic update: it could come from anyone
 3. Dispatch to `cli.Run(client)` for the upload flow
@@ -114,7 +115,7 @@ Implements a device authorization flow for CLI authentication:
 1. POST `/auth/cli/init` with hostname → receives a code, secret, and verification URL
 2. Opens verification URL in user's browser (best-effort)
 3. Polls POST `/auth/cli/poll` with code + secret every 2s
-4. On approval, saves the token to `~/.plikrc` via surgical text patching (`patchToken`) that preserves user comments and profile ordering, then exits
+4. On approval, returns the token. `--login` saves it to `~/.plikrc` via surgical text patching (`patchToken`) that preserves user comments and profile ordering. The first-run setup writes it with the rest of the new file
 
 `saveToken()` performs an in-place edit of the raw config file bytes — it finds the correct `Token = "..."` line (top-level or inside `[Profiles.<name>]`) and replaces only its value. If no Token line exists, one is inserted after the URL line (if present), otherwise right after the section header. This avoids the full-file rewrite that `writeConfig()` would produce.
 
@@ -147,6 +148,8 @@ When the `age` backend is used, the upload is flagged as E2EE (`upload.E2EE = "a
 ### Self-Update (`update.go`)
 
 The client can update itself by downloading the latest matching binary from the configured Plik server. It compares versions and replaces the current binary in-place. Between the current and target versions, the client displays changelogs from the releases list. If the client's current version is not found in the list (e.g. RC upgrading to stable), only the target version's changelog is shown.
+
+Without a terminal (piped data, script), the automatic update is skipped unless `--yes` is set.
 
 ### MCP Server (`mcp.go`)
 

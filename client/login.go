@@ -41,8 +41,8 @@ type cliAuthPollResponse struct {
 
 // login performs the device authorization flow.
 // It initiates a session on the server, displays a URL for the user to
-// authenticate in their browser, polls for approval, and saves the token.
-func login(cfg *CliConfig, client *plik.Client) error {
+// authenticate in their browser, polls for approval, and returns the token.
+func login(serverURL string, client *plik.Client) (token string, err error) {
 	// Get hostname for token comment
 	hostname, _ := os.Hostname()
 
@@ -50,33 +50,33 @@ func login(cfg *CliConfig, client *plik.Client) error {
 	initReq := cliAuthInitRequest{Hostname: hostname}
 	initBody, err := json.Marshal(initReq)
 	if err != nil {
-		return fmt.Errorf("unable to serialize init request: %s", err)
+		return "", fmt.Errorf("unable to serialize init request: %s", err)
 	}
 
-	resp, err := client.HTTPClient.Post(cfg.URL+"/auth/cli/init", "application/json", bytes.NewBuffer(initBody))
+	resp, err := client.HTTPClient.Post(serverURL+"/auth/cli/init", "application/json", bytes.NewBuffer(initBody))
 	if err != nil {
-		return fmt.Errorf("unable to contact server: %s", err)
+		return "", fmt.Errorf("unable to contact server: %s", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("server error (%d): %s", resp.StatusCode, string(body))
+		return "", fmt.Errorf("server error (%d): %s", resp.StatusCode, string(body))
 	}
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return fmt.Errorf("unable to read response: %s", err)
+		return "", fmt.Errorf("unable to read response: %s", err)
 	}
 
 	var initResp cliAuthInitResponse
 	if err := json.Unmarshal(respBody, &initResp); err != nil {
-		return fmt.Errorf("unable to parse response: %s", err)
+		return "", fmt.Errorf("unable to parse response: %s", err)
 	}
 
 	// Step 2: Build verify URL from client config (not server response)
 	// The server's VerifyURL may use its internal address (e.g. 127.0.0.1:8080)
-	verifyURL := fmt.Sprintf("%s/#/cli-auth?code=%s", cfg.URL, initResp.Code)
+	verifyURL := fmt.Sprintf("%s/#/cli-auth?code=%s", serverURL, initResp.Code)
 	if hostname != "" {
 		verifyURL += "&hostname=" + url.QueryEscape(hostname)
 	}
@@ -97,32 +97,19 @@ func login(cfg *CliConfig, client *plik.Client) error {
 	for time.Now().Before(deadline) {
 		time.Sleep(pollInterval)
 
-		token, err := pollForToken(client, cfg.URL, initResp.Code, initResp.Secret)
+		token, err = pollForToken(client, serverURL, initResp.Code, initResp.Secret)
 		if err != nil {
-			return err
+			return "", err
 		}
 
 		if token != "" {
-			fmt.Printf("\n\n")
-
-			// Step 4: Save token to config
-			err := saveToken(cfg, token)
-			if err != nil {
-				// Still print the token so the user isn't locked out
-				fmt.Printf("  Warning: unable to save token to config: %s\n", err)
-				fmt.Printf("  Your token is: %s\n", token)
-				fmt.Printf("  Add it to your .plikrc manually.\n")
-				return nil
-			}
-
-			fmt.Printf("  ✓ Authenticated! Token saved to ~/.plikrc\n")
-			fmt.Printf("  Token: %s\n\n", token)
-			return nil
+			fmt.Printf("\n\n  ✓ Authenticated!\n")
+			return token, nil
 		}
 	}
 
 	fmt.Printf("\n\n")
-	return fmt.Errorf("authentication timed out after %s — please try again", timeout)
+	return "", fmt.Errorf("authentication timed out after %s — please try again", timeout)
 }
 
 func pollForToken(client *plik.Client, serverURL, code, secret string) (string, error) {
@@ -266,7 +253,8 @@ func openBrowser(url string) {
 	case "darwin":
 		cmd = exec.Command("open", url)
 	case "windows":
-		cmd = exec.Command("cmd", "/c", "start", url)
+		// Not "cmd /c start", it cuts the URL at the &
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
 	default:
 		return
 	}

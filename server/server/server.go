@@ -108,7 +108,7 @@ func (ps *PlikServer) startMetricsHTTPServer() {
 	go func() {
 		log.Infof("Starting metrics HTTP server at : http://%s", addr)
 		err := ps.metricsHTTPServer.ListenAndServe()
-		if err != nil {
+		if !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("Unable to start metrics HTTP server : %s", err)
 		}
 	}()
@@ -273,12 +273,8 @@ func (ps *PlikServer) start() (err error) {
 	// Start HTTP Server
 	go func() {
 		err := ps.httpServer.Serve(listener)
-		if err != nil {
-			ps.mu.Lock()
-			defer ps.mu.Unlock()
-			if !ps.done {
-				log.Fatalf("Unable to start HTTP server : %s", err)
-			}
+		if !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("Unable to start HTTP server : %s", err)
 		}
 	}()
 

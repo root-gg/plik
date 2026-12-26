@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.js'
+import { test, expect, uploadTestFile } from './fixtures.js'
 
 test.describe('Error display components', () => {
     test.describe('Download view — ErrorState', () => {
@@ -35,6 +35,18 @@ test.describe('Error display components', () => {
             // Error should still be visible (upload still doesn't exist)
             await expect(errorCard).toBeVisible()
         })
+    })
+
+    test('Download view — a failed refresh keeps the page and shows a banner', async ({ page }) => {
+        await uploadTestFile(page, 'kept.txt')
+        await expect(page.getByRole('link', { name: 'kept.txt' })).toBeVisible({ timeout: 10_000 })
+
+        await page.route('**/upload/**', (route) => route.abort())
+        await page.getByRole('button', { name: 'Remove file' }).click()
+        await page.getByRole('button', { name: 'Delete', exact: true }).last().click()
+
+        await expect(page.locator('main .glass-card.border-danger-500\\/50')).toBeVisible({ timeout: 5_000 })
+        await expect(page.getByRole('link', { name: 'kept.txt' })).toBeVisible()
     })
 
     test.describe('Home view — ErrorBanner', () => {

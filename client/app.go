@@ -13,6 +13,7 @@ import (
 
 	"github.com/root-gg/plik/client/archive"
 	"github.com/root-gg/plik/client/crypto"
+	"github.com/root-gg/plik/client/crypto/age"
 	"github.com/root-gg/plik/plik"
 	"github.com/root-gg/plik/server/common"
 )
@@ -36,29 +37,6 @@ func NewPlikCLI(config *CliConfig, arguments map[string]any) *PlikCLI {
 		Stdout:    os.Stdout,
 		Stderr:    os.Stderr,
 	}
-}
-
-// askConfirmation prompts the user for confirmation.
-// When --yes is set, it returns defaultValue immediately without prompting.
-func (cli *PlikCLI) askConfirmation(defaultValue bool) (bool, error) {
-	if cli.Config.Yes {
-		return defaultValue, nil
-	}
-	return common.AskConfirmation(defaultValue)
-}
-
-// askPassphrase prompts the user for the encryption passphrase.
-func (cli *PlikCLI) askPassphrase() (passphrase string, err error) {
-	if len(cli.Config.filePaths) == 0 {
-		return "", fmt.Errorf("can't ask for a passphrase when uploading from stdin, use --passphrase PASSPHRASE")
-	}
-
-	cli.errorf("Please enter a passphrase : ")
-	_, err = fmt.Scanln(&passphrase)
-	if err != nil {
-		return "", fmt.Errorf("unable to get passphrase : %w", err)
-	}
-	return passphrase, nil
 }
 
 // Run executes the main upload flow.
@@ -134,7 +112,7 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 		}
 
 		if cli.Arguments["--passphrase"] == "-" {
-			cli.Arguments["--passphrase"], err = cli.askPassphrase()
+			cli.Arguments["--passphrase"], err = cli.Config.askSecret("passphrase")
 			if err != nil {
 				return err
 			}
@@ -146,9 +124,9 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 		}
 
 		// Set E2EE metadata on the upload when using age backend with passphrase mode.
-		// Recipient mode (-r <pubkey>) is not webapp-compatible — the webapp can't
+		// Recipient mode (--recipient or .plikrc) is not webapp-compatible — the webapp can't
 		// ask for the private key, so we don't flag the upload as E2EE.
-		if cli.Config.SecureMethod == "age" && cli.Arguments["--recipient"] == nil {
+		if config, ok := cli.CryptoBackend.GetConfiguration().(*age.Config); ok && config.Recipient == "" {
 			upload.E2EE = "age"
 		}
 	}
@@ -317,12 +295,12 @@ func (cli *PlikCLI) getFileCommand(file *plik.File) (command string, err error) 
 	case "wget":
 		command += "wget -q -O-"
 		if cli.Config.Password != "" {
-			command += fmt.Sprintf(" --user '%s' --ask-password", login)
+			command += " --user " + common.ShellQuote(login) + " --ask-password"
 		}
 	case "curl":
 		command += "curl -s"
 		if cli.Config.Password != "" {
-			command += fmt.Sprintf(" -u '%s'", login)
+			command += " -u " + common.ShellQuote(login)
 		}
 	default:
 		command += cli.Config.DownloadBinary
@@ -332,7 +310,8 @@ func (cli *PlikCLI) getFileCommand(file *plik.File) (command string, err error) 
 	if err != nil {
 		return "", err
 	}
-	command += fmt.Sprintf(` "%s"`, URL)
+	// Not shellQuote, cmd.exe only knows double quotes. The shell replaces a $ in them
+	command += fmt.Sprintf(` "%s"`, strings.ReplaceAll(URL.String(), "$", "%24"))
 
 	// If Ssl
 	if cli.Config.Secure {
@@ -342,12 +321,12 @@ func (cli *PlikCLI) getFileCommand(file *plik.File) (command string, err error) 
 	// If archive
 	if cli.Config.Archive {
 		if cli.Config.ArchiveMethod == "zip" {
-			command += fmt.Sprintf(` > '%s'`, file.Name)
+			command += " > " + common.ShellQuote(file.Name)
 		} else {
 			command += fmt.Sprintf(" | %s", cli.ArchiveBackend.Comments())
 		}
 	} else {
-		command += fmt.Sprintf(` > '%s'`, file.Name)
+		command += " > " + common.ShellQuote(file.Name)
 	}
 
 	return

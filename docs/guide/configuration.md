@@ -20,6 +20,8 @@ PLIKD_DEBUG_REQUESTS=true ./plikd
 PLIKD_LISTEN_PORT=9090 ./plikd
 ```
 
+Plik ignores the variables that it doesn't know, with a warning at startup.
+
 Arrays and maps must be provided in JSON format. Arrays are overridden, maps are merged:
 
 ```bash
@@ -91,7 +93,7 @@ Features can be set to one of four states:
 | `FeatureText` | `enabled` | Text upload dialog |
 | `FeatureE2EE` | `enabled` | [End-to-end encryption](../features/encryption#feature-flag) (`forced` = files that aren't encrypted are refused) |
 | `FeatureLocalLogin` | `enabled` | Local login form (enable/disable only) |
-| `FeatureDeleteAccount` | `enabled` | Allow users to delete their own account (enable/disable only) |
+| `FeatureDeleteAccount` | `enabled` | Allow users to delete their own account, admins always can (enable/disable only) |
 
 ## Full Example
 

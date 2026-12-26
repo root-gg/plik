@@ -105,7 +105,7 @@ func (ob *Backend) Encrypt(in io.Reader) (out io.Reader, err error) {
 
 // Comments implementation for OpenSSL Crypto Backend
 func (ob *Backend) Comments() string {
-	return fmt.Sprintf("openssl %s -d -pass pass:%s %s", ob.Config.Cipher, ob.Config.Passphrase, ob.Config.Options)
+	return fmt.Sprintf("openssl %s -d -pass %s %s", ob.Config.Cipher, common.ShellQuote("pass:"+ob.Config.Passphrase), ob.Config.Options)
 }
 
 // GetConfiguration implementation for OpenSSL Crypto Backend

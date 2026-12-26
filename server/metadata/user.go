@@ -19,6 +19,11 @@ func (b *Backend) UpdateUser(user *common.User) (err error) {
 	return b.db.Save(user).Error
 }
 
+// UpdateUserProfile update only the fields that users can edit with PATCH /me
+func (b *Backend) UpdateUserProfile(user *common.User) (err error) {
+	return b.db.Model(user).Select("Name", "Email", "Theme", "Language").Updates(user).Error
+}
+
 // GetUser return a user from DB ( return nil and no error if not found )
 func (b *Backend) GetUser(ID string) (user *common.User, err error) {
 	user = &common.User{}
