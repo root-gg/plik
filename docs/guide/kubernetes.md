@@ -82,6 +82,7 @@ plikd:
   DataBackendConfig:
     Endpoint: "s3.amazonaws.com"
     Bucket: "my-bucket"
+    UseSSL: true
 
 secrets:
   dataBackend:
