@@ -125,6 +125,21 @@ test.describe('Upload flow', () => {
         await expect(page.getByRole('link', { name: /paste\.\w+/ })).toBeVisible()
     })
 
+    test('pasting in a text field stays in the field', async ({ page }) => {
+        await page.goto('/')
+        await page.waitForLoadState('networkidle')
+        await page.locator('label, div').filter({ hasText: /^Password/ }).getByRole('button').first().click()
+
+        const prevented = await page.getByPlaceholder('Password').evaluate((input) => {
+            const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() })
+            event.clipboardData.setData('text/plain', 'secret')
+            input.dispatchEvent(event)
+            return event.defaultPrevented
+        })
+        expect(prevented).toBe(false)
+        await expect(page.locator('.cm-content')).not.toBeVisible()
+    })
+
     test('clipboard paste opens text editor with pasted content', async ({ page }) => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')

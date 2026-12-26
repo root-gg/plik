@@ -7,42 +7,6 @@ import { test, expect, uploadTestFile } from './fixtures.js'
  * server errors, verify the error UI, then unroute and retry.
  */
 test.describe('Upload failure and retry', () => {
-    test('failed upload shows error message and Retry button', async ({ page }) => {
-        // Intercept file upload XHR with a 500 error
-        await page.route('**/file/**', (route) => {
-            if (route.request().method() === 'POST') {
-                return route.fulfill({
-                    status: 500,
-                    contentType: 'application/json',
-                    body: JSON.stringify({ message: 'Internal Server Error' }),
-                })
-            }
-            return route.continue()
-        })
-
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        // Add a file
-        const input = page.locator('input[type="file"]')
-        await input.setInputFiles({
-            name: 'fail-test.txt',
-            mimeType: 'text/plain',
-            buffer: Buffer.from('will fail'),
-        })
-
-        // Click Upload
-        await page.getByRole('button', { name: 'Upload', exact: true }).click()
-
-        // Wait for navigation to download view
-        await page.waitForURL(/[?&]id=/, { timeout: 10_000 })
-        await page.waitForLoadState('networkidle')
-
-        // File should show error message and Retry button
-        await expect(page.getByText(/upload failed|internal server error/i).first()).toBeVisible({ timeout: 10_000 })
-        await expect(page.getByRole('button', { name: 'Retry' }).first()).toBeVisible()
-    })
-
     test('Retry button re-uploads the file successfully', async ({ page }) => {
         // Intercept to fail on first attempt
         let shouldFail = true
@@ -73,6 +37,7 @@ test.describe('Upload failure and retry', () => {
 
         // Wait for error
         await expect(page.getByRole('button', { name: 'Retry' }).first()).toBeVisible({ timeout: 10_000 })
+        await expect(page.getByText('Temporary failure')).toBeVisible()
 
         // Remove the failure intercept and retry
         shouldFail = false
@@ -83,6 +48,81 @@ test.describe('Upload failure and retry', () => {
 
         // The file should now be in the uploaded files list
         await expect(page.getByText('retry-test.txt').first()).toBeVisible()
+    })
+
+    // The server drops a file whose upload failed, here because it's removed just before
+    test('a file refused by the server keeps its error and can be retried', async ({ page }) => {
+        let shouldFail = true
+        await page.route('**/file/**', async (route) => {
+            const request = route.request()
+            if (request.method() === 'POST' && shouldFail) {
+                shouldFail = false
+                await page.request.delete(request.url(), { headers: { 'X-UploadToken': request.headers()['x-uploadtoken'] } })
+            }
+            return route.continue()
+        })
+
+        await uploadTestFile(page, 'refused.txt', 'retry me')
+        await expect(page.getByText(/invalid file status/)).toBeVisible({ timeout: 10_000 })
+
+        await page.getByRole('button', { name: 'Retry', exact: true }).click()
+        await expect(page.getByRole('link', { name: 'refused.txt' })).toBeVisible({ timeout: 10_000 })
+        await expect(page.getByText(/invalid file status/)).not.toBeVisible()
+    })
+
+    test('a file is uploaded even if the answer of the server is lost', async ({ page }) => {
+        await page.route('**/file/**', async (route) => {
+            if (route.request().method() !== 'POST') return route.continue()
+            await route.fetch()
+            return route.abort()
+        })
+
+        await uploadTestFile(page, 'lost-answer.txt')
+        await expect(page.getByRole('link', { name: 'lost-answer.txt' })).toBeVisible({ timeout: 10_000 })
+        await expect(page.getByRole('button', { name: 'Retry' })).not.toBeVisible()
+    })
+
+    test('Retry removes the error of a file that the server has', async ({ page }) => {
+        let networkDown = false
+        await page.route('**/file/**', async (route) => {
+            if (route.request().method() !== 'POST' || networkDown) return route.continue()
+            await route.fetch()
+            networkDown = true
+            return route.abort()
+        })
+        await page.route('**/upload/*', (route) => networkDown ? route.abort() : route.continue())
+
+        await uploadTestFile(page, 'lost-status.txt')
+        await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible({ timeout: 10_000 })
+
+        await page.unroute('**/upload/*')
+        await page.getByRole('button', { name: 'Retry', exact: true }).click()
+        await expect(page.getByRole('link', { name: 'lost-status.txt' })).toBeVisible({ timeout: 10_000 })
+        await expect(page.getByRole('button', { name: 'Retry' })).not.toBeVisible()
+    })
+
+    test('Try again uploads the files when the page failed to load', async ({ page }) => {
+        await page.route('**/upload/*', (route) => route.abort(), { times: 1 })
+
+        await uploadTestFile(page, 'late.txt')
+        await page.getByRole('button', { name: 'Try again' }).click({ timeout: 10_000 })
+        await expect(page.getByRole('link', { name: 'late.txt' })).toBeVisible({ timeout: 10_000 })
+    })
+
+    test('a cancelled file is removed from the server', async ({ page }) => {
+        // The first 5 files keep the upload busy, so the last one never starts
+        await page.route('**/file/**', (route) => route.request().method() === 'POST' ? undefined : route.continue())
+
+        await page.goto('/')
+        await page.waitForLoadState('networkidle')
+        await page.locator('input[type="file"]').setInputFiles(
+            [1, 2, 3, 4, 5, 6].map(n => ({ name: `file${n}.txt`, mimeType: 'text/plain', buffer: Buffer.from('data') })))
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await page.waitForURL(/[?&]id=/, { timeout: 10_000 })
+
+        const removed = page.waitForResponse(resp => resp.request().method() === 'DELETE' && resp.url().endsWith('/file6.txt'))
+        await page.getByRole('button', { name: 'Cancel upload' }).last().click()
+        expect((await removed).ok()).toBeTruthy()
     })
 
     test('Retry Failed button retries all failed files', async ({ page }) => {
