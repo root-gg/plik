@@ -70,6 +70,13 @@ describe('renderMarkdown', () => {
         expect(html).not.toContain('<script')
     })
 
+    it('keeps the source of a diagram as written', () => {
+        const source = 'graph TD\n    A["<b style=\'color: red\'>1 &lt; 2</b>"]'
+        const div = document.createElement('div')
+        div.innerHTML = renderMarkdown(`\`\`\`mermaid\n${source}\n\`\`\``)
+        expect(div.textContent.trim()).toBe(source)
+    })
+
     // ── XSS sanitization ──
 
     it('strips <script> tags', () => {
@@ -96,6 +103,24 @@ describe('renderMarkdown', () => {
     it('strips iframe tags', () => {
         const html = renderMarkdown('<iframe src="https://evil.com"></iframe>')
         expect(html).not.toContain('<iframe')
+    })
+})
+
+describe('comments that pass for a part of Plik', () => {
+    it.each([
+        ['form', '<form action="https://evil.example"><input name="password"></form>', '<form'],
+        ['password field', '<input type="password">', '<input'],
+        ['pop-up', '<button popovertarget="p">Open</button><div popover id="p">x</div>', 'popover'],
+        ['style tag', '<style>nav { display: none }</style>', '<style'],
+        ['style attribute', '<div style="position: fixed">x</div>', 'style='],
+        ['classes of the web app', '<div class="fixed inset-0">x</div>', 'class='],
+    ])('removes a %s', (_, comment, forbidden) => {
+        expect(renderMarkdown(comment)).not.toContain(forbidden)
+    })
+
+    it('keeps task lists and code blocks', () => {
+        expect(renderMarkdown('- [x] done')).toContain('☑ done')
+        expect(renderMarkdown('```js\nlet a\n```')).toContain('class="language-js"')
     })
 })
 

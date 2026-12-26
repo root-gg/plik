@@ -1,6 +1,7 @@
 package common
 
 import (
+	"bytes"
 	"crypto/tls"
 	"net"
 	"os"
@@ -27,8 +28,9 @@ func TestNewConfig(t *testing.T) {
 
 // Test loading the default configuration
 func TestLoadConfig(t *testing.T) {
-	_, err := LoadConfiguration("../plikd.cfg")
+	config, err := LoadConfiguration("../plikd.cfg")
 	require.NoError(t, err, "unable to load config")
+	require.Equal(t, "https://eu.api.ovh.com/1.0", config.OvhAPIEndpoint)
 }
 
 func TestLoadConfigNotFound(t *testing.T) {
@@ -62,7 +64,7 @@ func TestIsWhitelisted(t *testing.T) {
 	require.True(t, config.IsWhitelisted(net.ParseIP("1.2.3.4").To4()), "no whitelist should be always ok")
 	require.True(t, config.IsWhitelisted(net.ParseIP("1234::1").To16()), "no whitelist should be always ok")
 
-	config.UploadWhitelist = []string{"1.1.1.1", "127.0.0.0/24", "1234::/64"}
+	config.UploadWhitelist = []string{"1.1.1.1", "127.0.0.0/24", "1234::/64", "2001:db8::1"}
 	err := config.Initialize()
 	require.NoError(t, err, "unable to initialize invalid config")
 
@@ -73,6 +75,8 @@ func TestIsWhitelisted(t *testing.T) {
 	require.True(t, config.IsWhitelisted(net.ParseIP("1.1.1.1").To4()), "no be whitelisted")
 	require.True(t, config.IsWhitelisted(net.ParseIP("127.0.0.42").To4()), "no be whitelisted")
 	require.True(t, config.IsWhitelisted(net.ParseIP("1234::42").To16()), "no be whitelisted")
+	require.True(t, config.IsWhitelisted(net.ParseIP("2001:db8::1").To16()), "should be whitelisted")
+	require.False(t, config.IsWhitelisted(net.ParseIP("2001:db8::2").To16()), "should not be whitelisted")
 }
 
 func TestInitializeConfigAuthentication(t *testing.T) {
@@ -402,6 +406,19 @@ func TestConfiguration_EnvironmentOverride(t *testing.T) {
 	require.Equal(t, int64(42), config.MaxFileSize)
 	require.EqualValues(t, []string{"127.0.0.1"}, config.UploadWhitelist)
 	require.EqualValues(t, map[string]any{"path": "files"}, config.MetadataBackendConfig)
+}
+
+func TestConfiguration_EnvironmentUnknown(t *testing.T) {
+	t.Setenv(envPrefix+"CONFIG", "plikd.cfg")
+	t.Setenv(envPrefix+"FEATURE_E_2_EE", "forced")
+	t.Setenv(envPrefix+"FEATURE_E2EE", "forced")
+
+	config := NewConfiguration()
+	output := &bytes.Buffer{}
+	config.LogOutput = output
+
+	require.NoError(t, config.EnvironmentOverride())
+	require.Equal(t, "[WARNING] Unknown environment variable PLIKD_FEATURE_E2EE is ignored\n", output.String())
 }
 
 func TestConfiguration_NewLogger(t *testing.T) {

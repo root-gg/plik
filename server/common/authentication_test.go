@@ -3,6 +3,7 @@ package common
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,7 @@ func TestSessionAuthenticator(t *testing.T) {
 	sa := &SessionAuthenticator{SignatureKey: setting.Value, SecureCookies: true, SessionTimeout: maxAge, Path: path}
 
 	user := NewUser("local", "user")
+	user.Password = "password hash"
 
 	sessionCookie, xsrfCookie, err := sa.GenAuthCookies(user)
 	require.NoError(t, err, "unable to generate cookies")
@@ -36,14 +38,21 @@ func TestSessionAuthenticator(t *testing.T) {
 	require.True(t, xsrfCookie.Secure, "invalid xsrf cookie not secure")
 	require.Equal(t, http.SameSiteLaxMode, xsrfCookie.SameSite, "invalid xsrf cookie SameSite")
 
-	uid, xsrf, err := sa.ParseSessionCookie(sessionCookie.Value)
+	uid, xsrf, sessionDigest, err := sa.ParseSessionCookie(sessionCookie.Value)
 	require.NoError(t, err, "unable to parse session cookie")
 	require.Equal(t, user.ID, uid, "invalid user id")
 	require.Equal(t, xsrfCookie.Value, xsrf, "invalid xsrf token")
+	require.Equal(t, user.SessionDigest(), sessionDigest, "invalid session digest")
+
+	claims := jwt.MapClaims{"uid": user.ID, "xsrf": "xsrf", "created_at": strconv.FormatInt(time.Now().Unix(), 10)}
+	oldSession, err := jwt.NewWithClaims(jwt.SigningMethodHS512, claims).SignedString([]byte(sa.SignatureKey))
+	require.NoError(t, err, "unable to sign session")
+	_, _, _, err = sa.ParseSessionCookie(oldSession)
+	RequireError(t, err, "missing session digest")
 
 	time.Sleep(time.Second)
-	uid, xsrf, err = sa.ParseSessionCookie(sessionCookie.Value)
-	require.Error(t, err, "session timeout")
+	_, _, _, err = sa.ParseSessionCookie(sessionCookie.Value)
+	RequireError(t, err, "session timeout")
 }
 
 func TestUnlockCookie(t *testing.T) {

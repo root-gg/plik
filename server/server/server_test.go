@@ -107,6 +107,24 @@ func TestStartShutdownPlikServer(t *testing.T) {
 	require.Equal(t, "can't start a shutdown Plik server", err.Error(), "invalid error")
 }
 
+// The metrics server is closed first : it used to exit the process before the end of the uploads
+func TestShutdownWithMetrics(t *testing.T) {
+	ps := newPlikServer()
+	ps.config.MetricsAddress = "127.0.0.1"
+	ps.config.MetricsPort = ps.config.ListenPort + 1
+	require.NoError(t, ps.Start(), "unable to start plik server")
+	require.Eventually(t, func() bool {
+		resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d", ps.config.MetricsPort))
+		if err != nil {
+			return false
+		}
+		return resp.Body.Close() == nil
+	}, 5*time.Second, 10*time.Millisecond, "unable to start metrics server")
+
+	require.NoError(t, ps.Shutdown(time.Second), "unable to shutdown plik server")
+	time.Sleep(100 * time.Millisecond)
+}
+
 func TestNewPlikServerNoHTTPSCertificates(t *testing.T) {
 	ps := newPlikServer()
 	defer ps.ShutdownNow()

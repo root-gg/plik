@@ -54,8 +54,7 @@ Would you like to authenticate with your browser? [Y/n]
 
   Waiting for authentication...
 
-  ✓ Authenticated! Token saved to ~/.plikrc
-  Token: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+  ✓ Authenticated!
 
 Do you want to enable client auto update ? [Y/n]
 

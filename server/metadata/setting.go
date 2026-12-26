@@ -64,5 +64,5 @@ func (b *Backend) ForEachSetting(f func(setting *common.Setting) error) (err err
 		}
 	}
 
-	return nil
+	return rows.Err()
 }

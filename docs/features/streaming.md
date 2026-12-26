@@ -101,6 +101,7 @@ server {
             end
         ';
         proxy_pass http://$upstream;
+        proxy_http_version 1.1;
     }
 }
 ```

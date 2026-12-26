@@ -497,3 +497,36 @@ func TestUpdateUser_OKGrant(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, updatedUser.IsAdmin)
 }
+
+// Changing a password ends the sessions of the user : only the browser that did it gets a new one
+func TestUpdateUser_PasswordSession(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	ctx.GetAuthenticator().SessionTimeout = 60
+
+	user := common.NewUser(common.ProviderLocal, "user")
+	user.Login = "user"
+	err := ctx.GetMetadataBackend().CreateUser(user)
+	require.NoError(t, err, "unable to create user")
+
+	changePassword := func() *http.Response {
+		req, err := http.NewRequest("POST", "/user/"+user.ID, bytes.NewBufferString(`{"id":"local:user","password":"new password"}`))
+		require.NoError(t, err, "unable to create new request")
+		rr := ctx.NewRecorder(req)
+		UpdateUser(ctx, rr, req)
+		context.TestOK(t, rr)
+		return rr.Result()
+	}
+
+	ctx.SetUser(user)
+	cookies := changePassword().Cookies()
+	require.Len(t, cookies, 2, "missing session cookies")
+	_, _, sessionDigest, err := ctx.GetAuthenticator().ParseSessionCookie(cookies[0].Value)
+	require.NoError(t, err, "invalid session cookie")
+	require.Equal(t, user.SessionDigest(), sessionDigest, "session of the old password")
+
+	// An admin must not get a session of the user
+	ctx.SetUser(&common.User{ID: "local:admin", IsAdmin: true})
+	ctx.SaveOriginalUser()
+	ctx.SetUser(user)
+	require.Empty(t, changePassword().Cookies(), "unexpected session cookies")
+}

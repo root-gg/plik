@@ -52,7 +52,6 @@ function onNameKeydown(e) {
 }
 
 function onNamePaste(e) {
-  e.stopPropagation()
   // Handle paste manually to enforce limit
   e.preventDefault()
   const text = e.clipboardData?.getData('text/plain') || ''

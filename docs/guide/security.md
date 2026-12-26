@@ -215,8 +215,10 @@ Plik uses a dual-cookie XSRF protection mechanism:
 Restrict uploads and user creation to specific IP ranges:
 
 ```toml
-UploadWhitelist = ["10.0.0.0/8", "192.168.1.0/24"]
+UploadWhitelist = ["10.0.0.0/8", "192.168.1.0/24", "2001:db8::1"]
 ```
+
+An address without a mask, IPv4 or IPv6, allows only that address.
 
 Behind a reverse proxy, set `SourceIpHeader`, otherwise Plik checks the address of the proxy. See [Reverse Proxy](../operations/reverse-proxy#source-ip).
 

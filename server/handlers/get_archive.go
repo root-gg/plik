@@ -119,9 +119,12 @@ func GetArchive(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		// The zip archive is piped directly to http response body without buffering
 		archive := zip.NewWriter(resp)
 
-		for _, file := range files {
+		for i, file := range files {
 			fileReader, err := backend.GetFile(file)
 			if err != nil {
+				if i > 0 {
+					abortArchive(ctx, err)
+				}
 				ctx.InternalServerError("unable to get file from data backend", err)
 				return
 			}
@@ -138,21 +141,22 @@ func GetArchive(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 
 			fileWriter, err := archive.CreateHeader(header)
 			if err != nil {
-				ctx.InternalServerError("error while creating zip archive", err)
-				return
+				_ = fileReader.Close()
+				abortArchive(ctx, err)
 			}
 
 			countDownload(ctx, req, file)
 
 			// File is piped directly to zip archive thus to the http response body without buffering
-			_, err = io.Copy(fileWriter, fileReader)
-			if err != nil {
-				log.Warningf("error while copying zip archive to response body : %s", err)
-			}
+			_, copyErr := io.Copy(fileWriter, fileReader)
 
 			err = fileReader.Close()
 			if err != nil {
 				log.Warningf("error while closing zip archive reader : %s", err)
+			}
+
+			if copyErr != nil {
+				abortArchive(ctx, copyErr)
 			}
 		}
 
@@ -162,4 +166,10 @@ func GetArchive(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 			return
 		}
 	}
+}
+
+// abortArchive cuts the connection, or the client would take the archive for a complete one
+func abortArchive(ctx *context.Context, err error) {
+	ctx.GetLogger().Warningf("zip archive cut : %s", err)
+	panic(http.ErrAbortHandler)
 }

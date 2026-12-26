@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `plikd.TlsVersion` defaults to `tlsv12`, like Plik itself. It only matters with `plikd.SslEnabled`
+
+### Fixed
+- `plikd.StreamTimeoutStr`, announced in 1.4.1, was ignored
+- The documentation put the secrets under `plikd`. The chart stores the ones of `plikd.DataBackendConfig` and `plikd.MetadataBackendConfig` in a ConfigMap, in plain text, and ignores the others. If your values have a `SecretAccessKey` or a database password there, move it to `secrets.dataBackend` or `secrets.metadataBackend`
+
+## [1.5.0]
+
 ### Added
 - New `plikd.FeatureShortLink` and `plikd.ShortLinkLength` values to configure short links (default: `enabled`, 8 characters)
 - New `plikd.FeatureE2EE` value to configure end-to-end encryption (default: `enabled`)

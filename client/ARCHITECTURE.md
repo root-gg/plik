@@ -15,6 +15,7 @@ client/
 ├── config_test.go   ← unit tests for config parsing (TTL, password, flags, file loading)
 ├── login.go         ← CLI device auth flow (--login)
 ├── progress.go      ← upload progress bar
+├── prompt.go        ← questions to the user (passwords, tokens, confirmations)
 ├── update.go        ← self-update mechanism (PlikCLI method)
 ├── update_test.go   ← unit tests for update flow (early exits, error handling)
 ├── archive/         ← archive backends (tar, zip) — errors via CloseWithError
@@ -45,7 +46,9 @@ client/
 **`main()` flow** (in `plik.go`):
 1. Parse CLI args → early exits: `--version`, `--mcp`, `--info`, `--login`
 2. Load config from `.plikrc` → `NewPlikCLI(config, args)`
-   - First-run wizard is skipped when `--quiet`, `--yes`, or `--server` is set
+   - First-run wizard is skipped when `--quiet`, `--yes`, or `--server` is set. It is refused with neither a file nor a terminal: the piped data would answer it
+   - `--server` clears the token and ignores `AutoUpdate` and `Insecure`: the config was written for another server
+   - `--insecure` disables the automatic update: it could come from anyone
 3. Dispatch to `cli.Run(client)` for the upload flow
 
 **Early-exit flags** (handled before `cli.Run`):
@@ -95,7 +98,7 @@ The config file supports named profiles via `[Profiles.<name>]` TOML sections. E
 3. Top-level config fields
 4. Built-in defaults (`NewUploadConfig()`)
 
-**Merge semantics**: `mergeProfile()` uses `toml.MetaData.IsDefined()` to apply only fields explicitly set in the profile section. This distinguishes "not present" from "set to zero value" (e.g., `Token = ""` in a profile clears the base token). `validateProfile()` enforces that any profile defining `URL` must also define `Token` to prevent credential leakage to a different server. Similarly, `--server` in `UnmarshalArgs` clears the token (re-settable with `--token`).
+**Merge semantics**: `mergeProfile()` uses `isDefinedInProfile()` to apply only fields explicitly set in the profile section. This distinguishes "not present" from "set to zero value" (e.g., `Token = ""` in a profile clears the base token). `validateProfile()` enforces that any profile defining `URL` must also define `Token` to prevent credential leakage to a different server. Such a profile and `--server` both go through `setServer()`, which clears the token, `AutoUpdate` and `Insecure` of the previous server.
 
 **Key helpers**:
 - `parseProfiles(input string) []string` — splits a comma-separated profile string into a deduplicated ordered list. Trims whitespace, drops empty segments.
@@ -112,7 +115,7 @@ Implements a device authorization flow for CLI authentication:
 1. POST `/auth/cli/init` with hostname → receives a code, secret, and verification URL
 2. Opens verification URL in user's browser (best-effort)
 3. Polls POST `/auth/cli/poll` with code + secret every 2s
-4. On approval, saves the token to `~/.plikrc` via surgical text patching (`patchToken`) that preserves user comments and profile ordering, then exits
+4. On approval, returns the token. `--login` saves it to `~/.plikrc` via surgical text patching (`patchToken`) that preserves user comments and profile ordering. The first-run setup writes it with the rest of the new file
 
 `saveToken()` performs an in-place edit of the raw config file bytes — it finds the correct `Token = "..."` line (top-level or inside `[Profiles.<name>]`) and replaces only its value. If no Token line exists, one is inserted after the URL line (if present), otherwise right after the section header. This avoids the full-file rewrite that `writeConfig()` would produce.
 
@@ -146,6 +149,8 @@ When the `age` backend is used, the upload is flagged as E2EE (`upload.E2EE = "a
 
 The client can update itself by downloading the latest matching binary from the configured Plik server. It compares versions and replaces the current binary in-place. Between the current and target versions, the client displays changelogs from the releases list. If the client's current version is not found in the list (e.g. RC upgrading to stable), only the target version's changelog is shown.
 
+Without a terminal (piped data, script), the automatic update is skipped unless `--yes` is set.
+
 ### MCP Server (`mcp.go`)
 
 Implements a local [Model Context Protocol](https://modelcontextprotocol.io/) server over stdio, enabling AI coding assistants (Cursor, VS Code Copilot, etc.) to upload files via Plik. Activated by `plik --mcp`.
@@ -164,6 +169,10 @@ Uses the official [Go MCP SDK](https://github.com/modelcontextprotocol/go-sdk) (
 **Prompts:** `upload_guide`
 
 **Profile awareness:** All upload tools accept an optional `profile` parameter to target a different server. `clientForProfile()` always re-reads `~/.plikrc` from disk on every tool call, so edits (token rotation, URL changes, `--login`) take effect immediately without restarting the MCP server. It builds a `plik.Client` via `cfg.NewClient()`, which carries over all upload defaults (OneShot, TTL, Token, etc.) from the resolved config. `Stream` is cleared before creating the client to prevent indefinite blocking.
+
+**No encryption:** The MCP server can't encrypt. Uploads are refused when `Secure = true` applies.
+
+**Command line:** `checkMCPArguments()` refuses the options that the tools would ignore: they read `~/.plikrc` again, without the command line.
 
 **Safety gate:** If the MCP server is started with `-P <profile>` (`ProfileSource == "flag"`), the `profile` parameter on tools is rejected — the server is locked to the startup profile(s). `DefaultProfile` and `PLIK_PROFILE` env do not lock.
 

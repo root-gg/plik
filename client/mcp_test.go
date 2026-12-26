@@ -145,6 +145,22 @@ OneShot = true
 	require.Equal(t, "work-token", client.Token)
 }
 
+func TestCheckMCPArguments(t *testing.T) {
+	opts := makeOpts()
+	opts["--mcp"] = true
+	opts["--profile"] = "work"
+	opts["--quiet"] = true
+	opts["FILE"] = []string{}
+	require.NoError(t, checkMCPArguments(opts))
+
+	for option, value := range map[string]any{"--server": "https://plik.example.com", "--oneshot": true, "FILE": []string{"a.txt"}} {
+		opts := makeOpts()
+		opts["--mcp"] = true
+		opts[option] = value
+		require.EqualError(t, checkMCPArguments(opts), option+" can't be used with --mcp")
+	}
+}
+
 func TestListProfiles(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
@@ -191,4 +207,24 @@ ArchiveMethod = "zip"
 		require.Contains(t, text, `"profiles": null`)
 		require.NotContains(t, text, `"default_profile"`)
 	})
+}
+
+// The MCP server can't encrypt, it must not upload in clear when the user asked for encryption
+func TestClientForProfile_Secure(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	err := os.WriteFile(path, []byte(`
+URL = "https://base.example.com"
+Secure = true
+
+[Profiles.clear]
+Secure = false
+`), 0600)
+	require.NoError(t, err)
+	cfg := &CliConfig{ConfigPath: path}
+
+	_, err = clientForProfile(cfg, "")
+	require.ErrorContains(t, err, "the MCP server can't encrypt files")
+
+	_, err = clientForProfile(cfg, "clear")
+	require.NoError(t, err)
 }

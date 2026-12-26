@@ -15,6 +15,7 @@ import (
 	"filippo.io/age"
 	"filippo.io/age/agessh"
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/term"
 
 	"github.com/root-gg/plik/server/common"
 )
@@ -145,6 +146,9 @@ func resolveRecipients(stderr io.Writer, recipient string, yes bool) ([]age.Reci
 			fmt.Fprintf(stderr, "An attacker could substitute their own key and decrypt your files.\n")
 			if yes {
 				fmt.Fprintf(stderr, "Continuing (--yes)\n")
+			} else if !term.IsTerminal(int(os.Stdin.Fd())) {
+				// The answer would be the first line of the piped data
+				return nil, "", fmt.Errorf("can't ask for a confirmation without a terminal, use --yes")
 			} else {
 				fmt.Fprintf(stderr, "Continue? [y/N] : ")
 				ok, err := common.AskConfirmation(false)

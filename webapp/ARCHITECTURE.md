@@ -253,8 +253,8 @@ DownloadView uses **two separate error refs** to avoid upload errors from hiding
 
 | Ref | Purpose | Display |
 |-----|---------|---------|
-| `error` | Page-level failures (e.g., `fetchUpload` fails, upload not found) | Full-page error state via `ErrorState` component (`v-else-if="error"`) — replaces entire content |
-| `uploadError` | Non-file operational errors (reserved for future use) | Dismissible inline `ErrorBanner` within the upload content area |
+| `error` | The page can't be shown: the first `fetchUpload` failed (e.g., upload not found) | Full-page error state via `ErrorState` component (`v-else-if="error"`) — replaces entire content |
+| `uploadError` | Any later error: a refresh, a delete, a file name already taken | Dismissible inline `ErrorBanner` within the upload content area |
 
 > **Why two refs**: The template uses `v-if="loading"` / `v-else-if="error"` / `v-else-if="upload"` branching. If file upload errors set `error`, the `v-else-if="error"` branch takes over and hides the sidebar + file list. The `uploadError` ref keeps errors in the `v-else-if="upload"` block so the user retains context.
 
@@ -265,7 +265,7 @@ File upload errors are shown **per-file in the pending panel**, not in a top ban
 - Have a **Retry** button (per-file) and a **Retry Failed** button (bulk)
 - Have a dismiss (X) button to remove them from the list
 - Keep `isAddingFiles = true` so they don't appear as "Waiting for upload" in the top panel
-- When retried, transition back to `status: 'toUpload'` and re-enter the upload pool
+- When retried, transition back to `status: 'toUpload'` and re-enter the upload pool. The server drops a file whose upload failed: `fileEntry.id` is then cleared, and the retry adds the file again. A stream keeps its `id`, and the retry sends the same file
 
 ### Upload pool architecture
 
@@ -280,7 +280,7 @@ All upload logic is DRY across three entry points:
 Key design decisions:
 - **`isUploading`** (non-reactive) guards pool re-entry. Separate from `isAddingFiles` (reactive, UI display).
 - **Re-check loop**: after each batch completes, the pool re-scans for `toUpload` files. This lets retries queue into the existing pool without bypassing `MAX_CONCURRENT`.
-- **`cancelAllUploads`** calls `fetchUpload()` after a 200ms delay so the server has time to update metadata.
+- **`removeCancelledFiles`** deletes the cancelled files on the server, or the other visitors would see them as "Waiting for upload".
 
 ---
 
@@ -351,7 +351,7 @@ The `uploadFile()` function in `api.js` returns `{ promise, abort }`:
 Cancel buttons in `FileRow.vue` emit a `cancel` event for individual files.
 A "Cancel All" button in the pending files header aborts all in-progress uploads.
 
-> **Gotcha**: When a file upload is aborted via `xhr.abort()`, the server needs time to detect the broken connection and clean up the file status (`uploading` → `removed` → `deleted`). The `cancelFileUpload()` function waits 200ms before calling `fetchUpload()` to avoid showing stale `uploading` status in `activeFiles`.
+> **Gotcha**: When a file upload is aborted via `xhr.abort()`, the server needs time to detect the broken connection. The cancelled files are deleted explicitly before calling `fetchUpload()`, to avoid showing a stale `uploading` status in `activeFiles`.
 
 ---
 
@@ -454,7 +454,7 @@ The webapp loads instance-level settings from `/settings.json` at startup (JSONC
 
 **Footer priority**: `settings.footer` > `config.abuseContact` (`plikd.cfg`) > none. When only `AbuseContact` is set, the footer renders a default "For abuse contact &lt;mailto&gt;" template.
 
-**Streaming upload UX**: The download view shows a "Streaming Upload" info banner (`v-if="upload.stream"`) with an optional timeout notice derived from `config.streamTimeout` (seconds). Cancel for streaming uploads explicitly calls `apiRemoveFile()` after aborting the XHR, because the server goroutine stays blocked in `io.Copy` waiting for a downloader and won't clean up on its own. On any error (timeout, network drop), the server resets the file to `missing` so the existing Retry button works — the `uploadFileEntry` catch block calls `fetchUpload()` and removes non-retryable files from the pending list. The file-uploaded counter (`X/Y files uploaded`) is hidden for streaming uploads since files aren't truly "uploaded" in the traditional sense.
+**Streaming upload UX**: The download view shows a "Streaming Upload" info banner (`v-if="upload.stream"`) with an optional timeout notice derived from `config.streamTimeout` (seconds). Cancel for streaming uploads explicitly calls `apiRemoveFile()` after aborting the XHR, because the server goroutine stays blocked in `io.Copy` waiting for a downloader and won't clean up on its own. On any error (timeout, network drop), the server resets the file to `missing` so the existing Retry button works — the `uploadFileEntry` catch block calls `fetchUpload()` and removes the file from the pending list if the server has it. The file-uploaded counter (`X/Y files uploaded`) is hidden for streaming uploads since files aren't truly "uploaded" in the traditional sense.
 
 **White-label safety**: The JS defaults are all empty (name = `''`). Only the shipped `settings.json` provides `"Plik"`. If the file is missing or fails to load, no branding leaks.
 
@@ -1066,7 +1066,7 @@ import { renderMarkdown } from '../markdown.js'
 |----------|-------------|
 | `renderMarkdown(text)` | Parses Markdown via `marked`, sanitizes HTML via `DOMPurify` |
 
-Used by both `UploadView` (comment preview) and `DownloadView` (comment display) via `v-html`. DOMPurify prevents stored XSS from user-supplied Markdown comments that could contain malicious HTML/JS.
+Used by both `UploadView` (comment preview) and `DownloadView` (comment display) via `v-html`. DOMPurify prevents stored XSS from user-supplied Markdown comments that could contain malicious HTML/JS. Forms, pop-ups, styles, SVG and classes (except the ones of code blocks and diagrams) are removed too, so that a comment can't imitate a login form. Mermaid sanitizes its diagrams itself: they lose forms and pop-ups, but keep the SVG and styles that they need.
 
 > **Rule**: Never use `marked.parse()` directly with `v-html`. Always use `renderMarkdown()` which applies DOMPurify sanitization.
 
@@ -1083,10 +1083,11 @@ Provides streaming encryption/decryption using the `age-encryption` npm package:
 | `encryptFile(file, passphrase)` | Encrypts a `File` object → returns encrypted `File` |
 | `decryptStream(stream, passphrase)` | Decrypts a `ReadableStream` → returns `Blob` |
 | `generatePassphrase()` | Generates a 32-char cryptographically-secure passphrase |
+| `generatePassword()` | Generates the 20-char password of a protected upload |
 
 ### Upload Flow (E2EE)
 
-1. User toggles E2EE in `UploadSidebar` → passphrase auto-generated (or customized)
+1. User toggles E2EE in `UploadSidebar`, unless it is on by default or forced. `UploadView` generates the passphrase, and the user can change it
 2. **Validation**: Both `doUpload()` and `createEmptyUpload()` reject the upload with an error if E2EE is enabled but the passphrase is empty (prevents unencrypted files from being marked as encrypted). `UploadSidebar` also shows a red warning ring and "Passphrase cannot be empty" message on the input field.
 3. `params.e2ee = 'age'` sent to server → server stores the E2EE scheme on the upload model
 4. Passphrase passed via `setPendingFiles(id, files, passphrase)` to the pending store, also for an empty upload
@@ -1103,9 +1104,9 @@ Provides streaming encryption/decryption using the `age-encryption` npm package:
 
 ### Server Behavior for E2EE Uploads
 
-- **Browser redirect**: `GetFile` handler checks `common.IsPlikWebapp(req)` (via `X-ClientApp: web_client` header) — if the request is from the webapp and the upload has `E2EE != ""`, it redirects to the page of the upload (`/#/?id=<uploadId>`, or its short link) so the webapp handles passphrase input and decryption
+- **Browser redirect**: `GetFile` handler checks `common.IsBrowserNavigation(req)` (a GET that accepts XHTML) — if a browser opens the link and the upload has `E2EE != ""`, it redirects to the page of the upload (`/#/?id=<uploadId>`, or its short link) so the webapp handles passphrase input and decryption
 - **Content-Type**: E2EE uploads are always served as `application/octet-stream` — content-type detection on encrypted bytes is meaningless
-- **CLI downloads**: Non-webapp requests get raw encrypted bytes directly (for piping to `age --decrypt`)
+- **CLI downloads**: Non-browser requests get raw encrypted bytes directly (for piping to `age --decrypt`)
 
 ### DownloadSidebar (E2EE)
 

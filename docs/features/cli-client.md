@@ -121,6 +121,11 @@ Create an encrypted archive:
 plik -a -s mydirectory/
 ```
 
+Encrypt for a GitHub user (`--recipient`, like `--passphrase`, `--cipher` and `--secure-options`, turns on the encryption):
+```bash
+plik --recipient @bob document.pdf
+```
+
 Upload with expiration:
 ```bash
 plik --ttl 24h document.pdf
@@ -182,6 +187,8 @@ You can always authenticate later with `plik --login`.
 
 ::: tip Non-interactive mode
 Use `plik --yes` to auto-accept all confirmation prompts (first-run wizard, updates, HTTP key fetch warnings). This is useful for scripting and CI/CD pipelines.
+
+Piped data never answers a prompt: before the first `cat data.csv | plik`, run `plik` in a terminal to create `~/.plikrc`, or use `--server`.
 :::
 
 ### Manual token configuration
@@ -284,6 +291,7 @@ DefaultProfile = ""             # Default profile to use (can also be set via PL
 # Named profiles let you maintain different configurations
 # for multiple servers or use-cases. Use with: plik -P <name> file.txt
 # Profiles inherit all top-level settings and can override any field.
+# A profile with its own URL doesn't inherit AutoUpdate and Insecure.
 # If a profile sets URL, it *must* also set Token (use Token = "" for anonymous).
 #
 # [Profiles.local]
@@ -334,7 +342,7 @@ Profiles let you maintain configurations for multiple servers (or different defa
 
 ### Defining Profiles
 
-Add `[Profiles.<name>]` sections to your `.plikrc`. Each profile inherits all top-level settings and can override any field. If a profile sets `URL`, it *must* also set `Token` (use `Token = ""` for anonymous) to prevent credential leakage:
+Add `[Profiles.<name>]` sections to your `.plikrc`. Each profile inherits all top-level settings and can override any field. If a profile sets `URL`, it *must* also set `Token` (use `Token = ""` for anonymous) to prevent credential leakage. It doesn't inherit `AutoUpdate` and `Insecure` either, as they are meant for the top-level server: a profile for a server with a self-signed certificate needs its own `Insecure = true`.
 
 ```toml
 # ~/.plikrc — shared defaults
@@ -380,6 +388,7 @@ export PLIK_PROFILE=work
 plik file.txt     # uses "work" profile
 
 # CLI flags still override profile settings
+# --server also ignores the Token, AutoUpdate and Insecure settings
 plik -P work --server https://other.example.com file.txt
 
 # Login to a specific profile
@@ -449,6 +458,8 @@ Upload files to Plik directly from the Windows Explorer right-click menu. See th
 ## Bash Client (Lightweight Alternative)
 
 A minimal bash client (`plik.sh`) is available for environments where installing a Go binary is not practical. It requires only `bash`, `curl`, and optionally `openssl`.
+
+It reads only the top-level `URL`, `Token` and `Secure` settings of `~/.plikrc`, not the profiles. The `PLIK_URL` and `PLIK_TOKEN` environment variables take precedence. The token of `~/.plikrc` is only sent to the server of `~/.plikrc`.
 
 ```bash
 # From a running Plik server

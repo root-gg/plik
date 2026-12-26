@@ -115,7 +115,7 @@ func (b *Backend) ForEachUploadFiles(uploadID string, f func(file *common.File) 
 		}
 	}
 
-	return nil
+	return rows.Err()
 }
 
 // ForEachRemovedFile execute f for each file with the status "removed"
@@ -138,7 +138,7 @@ func (b *Backend) ForEachRemovedFile(f func(file *common.File) error) (err error
 		}
 	}
 
-	return nil
+	return rows.Err()
 }
 
 // ForEachFile execute f for every file in the database
@@ -163,5 +163,5 @@ func (b *Backend) ForEachFile(f func(file *common.File) error) (err error) {
 		}
 	}
 
-	return nil
+	return rows.Err()
 }

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -33,6 +34,7 @@ const githubMaxResponseSize = 1 << 20 // 1MB
 var githubHTTPClient = &http.Client{Timeout: githubHTTPTimeout}
 
 type githubUser struct {
+	ID        int64  `json:"id"`
 	Login     string `json:"login"`
 	Name      string `json:"name"`
 	Email     string `json:"email"`
@@ -313,10 +315,12 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 		return
 	}
 
+	providerUserID := strconv.FormatInt(ghUser.ID, 10)
 	if user == nil {
 		if ctx.IsWhitelisted() {
 			// Create new user
 			user = common.NewUser(common.ProviderGitHub, ghUser.Login)
+			user.ProviderUserID = providerUserID
 			user.Login = ghUser.Login
 			user.Name = ghUser.Name
 			user.Email = ghUser.Email
@@ -325,7 +329,7 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 			// Save user to metadata backend
 			err = ctx.GetMetadataBackend().CreateUser(user)
 			if err != nil {
-				ctx.InternalServerError("unable to create user : %s", err)
+				ctx.InternalServerError("unable to create user", err)
 				return
 			}
 		} else {
@@ -333,8 +337,17 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 			return
 		}
 	} else {
+		if !user.AcceptsProviderUserID(providerUserID) {
+			ctx.Forbidden("this GitHub username used to belong to someone else, please contact your administrator")
+			return
+		}
+
 		// Update existing user fields if changed
 		updated := false
+		if user.ProviderUserID != providerUserID {
+			user.ProviderUserID = providerUserID
+			updated = true
+		}
 		if ghUser.Name != "" && user.Name != ghUser.Name {
 			user.Name = ghUser.Name
 			updated = true
@@ -350,7 +363,7 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 		if updated {
 			err = ctx.GetMetadataBackend().UpdateUser(user)
 			if err != nil {
-				ctx.InternalServerError("unable to update user : %s", err)
+				ctx.InternalServerError("unable to update user", err)
 				return
 			}
 		}

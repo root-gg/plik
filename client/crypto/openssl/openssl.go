@@ -42,13 +42,6 @@ func (ob *Backend) Configure(arguments map[string]any) (err error) {
 	}
 	if arguments["--passphrase"] != nil && arguments["--passphrase"].(string) != "" {
 		ob.Config.Passphrase = arguments["--passphrase"].(string)
-		if ob.Config.Passphrase == "-" {
-			fmt.Fprintf(ob.Stderr, "Please enter a passphrase : ")
-			_, err = fmt.Scanln(&ob.Config.Passphrase)
-			if err != nil {
-				return err
-			}
-		}
 	} else {
 		ob.Config.Passphrase = common.GenerateRandomID(25)
 		fmt.Fprintln(ob.Stderr, "Passphrase : "+ob.Config.Passphrase)
@@ -112,7 +105,7 @@ func (ob *Backend) Encrypt(in io.Reader) (out io.Reader, err error) {
 
 // Comments implementation for OpenSSL Crypto Backend
 func (ob *Backend) Comments() string {
-	return fmt.Sprintf("openssl %s -d -pass pass:%s %s", ob.Config.Cipher, ob.Config.Passphrase, ob.Config.Options)
+	return fmt.Sprintf("openssl %s -d -pass %s %s", ob.Config.Cipher, common.ShellQuote("pass:"+ob.Config.Passphrase), ob.Config.Options)
 }
 
 // GetConfiguration implementation for OpenSSL Crypto Backend

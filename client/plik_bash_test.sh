@@ -118,6 +118,8 @@ TTL=0; setTtl "2h";   assert_eq "2h = 7200s"    "7200"   "$TTL"
 TTL=0; setTtl "7d";   assert_eq "7d = 604800s"  "604800" "$TTL"
 TTL=0; setTtl "3600"; assert_eq "3600 = 3600s"  "3600"   "$TTL"
 TTL=0; setTtl "1d";   assert_eq "1d = 86400s"   "86400"  "$TTL"
+TTL=0; setTtl "-1";   assert_eq "-1 = never"    "-1"     "$TTL"
+assert_eq "doesn't run a command" "Invalid TTL x[\$(echo 0; echo pwned >&2)]m" "$(setTtl 'x[$(echo 0; echo pwned >&2)]m' 2>&1)"
 
 # -- jsonValue --
 echo ""
@@ -144,6 +146,42 @@ assert_eq "extracts id from file" \
 assert_eq "extracts fileName" \
     "test.txt" \
     "$(echo "$FILE_JSON" | jsonValue fileName)"
+
+# -- quoting --
+echo ""
+echo "Quoting:"
+assert_eq "shellQuote survives a shell" "it's \$(id) \"x\"" "$(eval "echo $(shellQuote "it's \$(id) \"x\"")")"
+assert_eq "curlQuote escapes quotes and backslashes" '"a\"b\\c;d"' "$(curlQuote 'a"b\c;d')"
+
+# -- .plikrc --
+# A fake curl prints its arguments, to see which server gets which token
+echo ""
+echo ".plikrc:"
+RC_DIR=$(mktemp -d)
+printf '#!/bin/bash\necho "$@" >&2\n' > "$RC_DIR/curl"
+chmod +x "$RC_DIR/curl"
+cat > "$RC_DIR/plikrc" <<'EOF'
+# URL = "https://comment.example.com"
+# Token = "comment-token"
+url = "https://base.example.com"
+Token = "base-token"
+
+[Profiles.work]
+URL = "https://work.example.com"
+Token = "work-token"
+EOF
+function curlArgs() {
+    env -u PLIK_URL -u PLIK_TOKEN PATH="$RC_DIR:$PATH" PLIKRC="$RC_DIR/plikrc" "${@:2}" bash "$PLIK_SH" $1 "$PLIK_SH" 2>&1 | grep -o "X-PlikToken.*-token\|https://.*/upload" | xargs || true
+}
+assert_eq "sends the base token to the base server" "X-PlikToken: base-token https://base.example.com/upload" "$(curlArgs "")"
+assert_eq "-u doesn't send the token to another server" "https://other.example.com/upload" "$(curlArgs "-u https://other.example.com")"
+assert_contains "  and says it" "Warning: the token of" "$(PATH="$RC_DIR:$PATH" PLIKRC="$RC_DIR/plikrc" env -u PLIK_TOKEN bash "$PLIK_SH" -u https://other.example.com "$PLIK_SH" 2>&1)"
+assert_eq "-T is sent to another server" "X-PlikToken: my-token https://other.example.com/upload" "$(curlArgs "-u https://other.example.com -T my-token")"
+assert_eq "a file after -- is not an option" "X-PlikToken: base-token https://base.example.com/upload" "$(curlArgs "-- -u https://other.example.com")"
+assert_eq "PLIK_TOKEN takes precedence" "X-PlikToken: env-token https://base.example.com/upload" "$(curlArgs "" PLIK_TOKEN=env-token)"
+echo 'Token = "base-token"' > "$RC_DIR/plikrc"
+assert_eq "uses the default server without URL" "http://127.0.0.1:8080/upload" "$(PATH="$RC_DIR:$PATH" PLIKRC="$RC_DIR/plikrc" env -u PLIK_URL bash "$PLIK_SH" "$PLIK_SH" 2>&1 | grep -o "http://.*/upload")"
+rm -r "$RC_DIR"
 
 # -- help and version --
 echo ""
@@ -221,6 +259,34 @@ assert_contains "filename is quoted" "'file with spaces.txt'" "$SPACE_CMD"
 SPACE_DL_CMD=$(echo "$SPACE_CMD" | sed "s/ > .*$//")
 SPACE_DL=$(eval "$SPACE_DL_CMD" 2>/dev/null || echo "DOWNLOAD_FAILED")
 assert_eq "download with spaces works" "spaced content" "$SPACE_DL"
+
+# -- file names with shell commands --
+echo ""
+echo "File names with shell commands:"
+for NAME in '$(touch pwned).txt' '`touch pwned`.txt' "it's; touch pwned;'.txt" 'a"b.txt' 'R&D, <a>.txt' '-u'; do
+    for OPTS in "" "-p secret" "-a" "-a -p secret"; do
+        rm -rf "$TMPDIR/hostile" && mkdir -p "$TMPDIR/hostile/download"
+        echo "hostile content" > "$TMPDIR/hostile/$NAME"
+        HOSTILE_CMD=$(cd "$TMPDIR/hostile" && bash "$PLIK_SH" -u "$PLIK_URL" $OPTS -- "$NAME" 2>/dev/null | grep "^curl") || true
+        (cd "$TMPDIR/hostile/download" && eval "$HOSTILE_CMD" > /dev/null 2>&1) || true
+        assert_eq "$NAME ${OPTS:-without option}" "hostile content" "$(cat "$TMPDIR/hostile/download/"* 2>/dev/null)"
+        assert_eq "  no command was run" "" "$(find "$TMPDIR/hostile" -name pwned)"
+    done
+done
+
+# -- encryption from .plikrc --
+echo ""
+echo "Secure = true in .plikrc:"
+echo 'Secure = true # comment' > "$TMPDIR/plikrc"
+assert_contains "encrypts with a generated passphrase" "pass:[0-9a-f]\{32\}'" "$(PLIKRC="$TMPDIR/plikrc" bash "$PLIK_SH" -u "$PLIK_URL" "$TMPDIR/test.txt" 2>/dev/null)"
+
+# -- failed archive --
+echo ""
+echo "Failed archive:"
+set +e
+bash "$PLIK_SH" -u "$PLIK_URL" -a "$TMPDIR/does-not-exist" > /dev/null 2>&1
+assert_eq "exits with an error" "false" "$([ $? == 0 ] && echo true || echo false)"
+set -e
 
 # -- UTF-8 filename --
 echo ""

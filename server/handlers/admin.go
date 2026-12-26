@@ -30,7 +30,7 @@ func GetUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Request)
 	// Get users
 	users, cursor, err := ctx.GetMetadataBackend().GetUsers(provider, admin, false, pagingQuery)
 	if err != nil {
-		ctx.InternalServerError("unable to get users : %s", err)
+		ctx.InternalServerError("unable to get users", err)
 		return
 	}
 
@@ -40,7 +40,7 @@ func GetUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Request)
 	// concurrently. This is acceptable for an admin UI counter.
 	total, err := ctx.GetMetadataBackend().CountUsers(provider, admin)
 	if err != nil {
-		ctx.InternalServerError("unable to count users : %s", err)
+		ctx.InternalServerError("unable to count users", err)
 		return
 	}
 
@@ -83,7 +83,7 @@ func SearchUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 	users, err := ctx.GetMetadataBackend().SearchUsers(q, provider, admin, limit)
 	if err != nil {
-		ctx.InternalServerError("unable to search users : %s", err)
+		ctx.InternalServerError("unable to search users", err)
 		return
 	}
 
@@ -117,7 +117,7 @@ func GetServerStatistics(ctx *context.Context, resp http.ResponseWriter, req *ht
 	// Get server statistics
 	stats, err := ctx.GetMetadataBackend().GetServerStatistics()
 	if err != nil {
-		ctx.InternalServerError("unable to get server statistics : %s", err)
+		ctx.InternalServerError("unable to get server statistics", err)
 		return
 	}
 

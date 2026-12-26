@@ -167,8 +167,6 @@ func NewConfiguration() (config *Configuration) {
 	config.Stream = true
 	config.ProtectedByPassword = true
 
-	config.OvhAPIEndpoint = "https://eu.api.ovh.com/1.0"
-
 	config.OIDCProviderName = "OpenID"
 
 	config.EnableArchiveCompression = true
@@ -212,10 +210,24 @@ func LoadConfiguration(path string) (config *Configuration, err error) {
 // EnvironmentOverride override config from environment variables
 // Environment variables must match config params in screaming snake case ( DebugRequests -> PLIKD_DEBUG_REQUESTS )
 func (config *Configuration) EnvironmentOverride() (err error) {
+	known := map[string]bool{envPrefix + "CONFIG": true}
 	getEnvOverride := func(fieldName string) (string, bool) {
-		return os.LookupEnv(envPrefix + strcase.ToScreamingSnake(fieldName))
+		name := envPrefix + strcase.ToScreamingSnake(fieldName)
+		known[name] = true
+		return os.LookupEnv(name)
 	}
-	return utils.AssignStrings(config, getEnvOverride)
+	err = utils.AssignStrings(config, getEnvOverride)
+	if err != nil {
+		return err
+	}
+
+	for _, env := range os.Environ() {
+		name, _, _ := strings.Cut(env, "=")
+		if strings.HasPrefix(name, envPrefix) && !known[name] {
+			fmt.Fprintf(config.LogOutput, "[WARNING] Unknown environment variable %s is ignored\n", name)
+		}
+	}
+	return nil
 }
 
 // Initialize config internal parameters.
@@ -235,18 +247,27 @@ func (config *Configuration) Initialize() (err error) {
 	// UploadWhitelist is only parsed once at startup time
 	for _, cidr := range config.UploadWhitelist {
 		if !strings.Contains(cidr, "/") {
-			cidr += "/32"
+			if strings.Contains(cidr, ":") {
+				cidr += "/128"
+			} else {
+				cidr += "/32"
+			}
 		}
-		if _, cidr, err := net.ParseCIDR(cidr); err == nil {
-			config.uploadWhitelist = append(config.uploadWhitelist, cidr)
-		} else {
-			return fmt.Errorf("failed to parse upload whitelist : %s", cidr)
+		_, ipNet, err := net.ParseCIDR(cidr)
+		if err != nil {
+			return fmt.Errorf("failed to parse upload whitelist : %s", err)
 		}
+		config.uploadWhitelist = append(config.uploadWhitelist, ipNet)
 	}
 
 	err = config.initializeFeatureFlags()
 	if err != nil {
 		return err
+	}
+
+	// plikd.cfg sets it to ""
+	if config.OvhAPIEndpoint == "" {
+		config.OvhAPIEndpoint = "https://eu.api.ovh.com/1.0"
 	}
 
 	config.GoogleAuthentication = config.FeatureAuthentication != FeatureDisabled && config.GoogleAPIClientID != "" && config.GoogleAPISecret != ""

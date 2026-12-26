@@ -2,12 +2,17 @@ package main
 
 import (
 	"bytes"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/docopt/docopt-go"
+	"github.com/mitchellh/go-homedir"
 	"github.com/stretchr/testify/require"
 )
 
@@ -134,10 +139,11 @@ func TestUnmarshalArgs_Password_DefaultLogin(t *testing.T) {
 	require.Equal(t, "mysecret", config.Password)
 }
 
+// The answer must not be the first line of the piped data
 func TestUnmarshalArgs_Password_Prompt(t *testing.T) {
 	stdin, input, err := os.Pipe()
 	require.NoError(t, err)
-	_, err = input.WriteString("mysecret\n")
+	_, err = input.WriteString("my secret\n")
 	require.NoError(t, err)
 	defer func(old *os.File) { os.Stdin = old }(os.Stdin)
 	os.Stdin = stdin
@@ -145,11 +151,12 @@ func TestUnmarshalArgs_Password_Prompt(t *testing.T) {
 	config := NewUploadConfig()
 	opts := makeOpts()
 	opts["-p"] = true
+	require.ErrorContains(t, config.UnmarshalArgs(opts), "can't ask for a password without a terminal")
 
-	err = config.UnmarshalArgs(opts)
-	require.NoError(t, err)
+	opts["FILE"] = []string{"config_test.go"}
+	require.NoError(t, config.UnmarshalArgs(opts))
 	require.Equal(t, "plik", config.Login)
-	require.Equal(t, "mysecret", config.Password)
+	require.Equal(t, "my secret", config.Password)
 }
 
 func TestUnmarshalArgs_Password_ColonInPassword(t *testing.T) {
@@ -208,12 +215,29 @@ func TestUnmarshalArgs_JSON_ImpliesQuiet(t *testing.T) {
 
 func TestUnmarshalArgs_ServerOverride(t *testing.T) {
 	config := NewUploadConfig()
+	config.AutoUpdate = true
+	config.Insecure = true
 	opts := makeOpts()
 	opts["--server"] = "https://plik.example.com"
 
 	err := config.UnmarshalArgs(opts)
 	require.NoError(t, err)
 	require.Equal(t, "https://plik.example.com", config.URL)
+	require.False(t, config.AutoUpdate, "--server should not let that server replace the client")
+	require.False(t, config.Insecure, "--server should check the certificate of that server")
+}
+
+func TestUnmarshalArgs_Insecure(t *testing.T) {
+	config := NewUploadConfig()
+	config.AutoUpdate = true
+	opts := makeOpts()
+	opts["--server"] = "https://plik.example.com"
+	opts["--insecure"] = true
+
+	err := config.UnmarshalArgs(opts)
+	require.NoError(t, err)
+	require.True(t, config.Insecure)
+	require.False(t, config.AutoUpdate, "the update could come from anyone")
 }
 
 func TestUnmarshalArgs_ServerClearsToken(t *testing.T) {
@@ -244,13 +268,15 @@ func TestUnmarshalArgs_ServerWithToken(t *testing.T) {
 // --- Secure mode ---
 
 func TestUnmarshalArgs_SecureEnabled(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["-s"] = true
+	for option, value := range map[string]any{"-s": true, "--passphrase": "secret", "--recipient": "@bob", "--cipher": "aes-256-cbc", "--secure-options": "-pbkdf2"} {
+		config := NewUploadConfig()
+		opts := makeOpts()
+		opts[option] = value
 
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.True(t, config.Secure)
+		err := config.UnmarshalArgs(opts)
+		require.NoError(t, err)
+		require.True(t, config.Secure, option)
+	}
 }
 
 func TestUnmarshalArgs_SecureExplicitBackend(t *testing.T) {
@@ -715,6 +741,68 @@ URL = "http://beta.local"
 	require.Len(t, config.AvailableProfiles, 2)
 	require.Contains(t, config.AvailableProfiles, "alpha")
 	require.Contains(t, config.AvailableProfiles, "beta")
+}
+
+func TestLoadConfigFromFile_ProfileWithURL(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	err := os.WriteFile(path, []byte(`
+URL = "https://base.example.com"
+AutoUpdate = true
+Insecure = true
+
+[Profiles.zip]
+Archive = true
+
+[Profiles.other]
+URL = "https://other.example.com"
+Token = ""
+
+[Profiles.selfsigned]
+URL = "https://selfsigned.example.com"
+Token = ""
+Insecure = true
+`), 0600)
+	require.NoError(t, err)
+
+	for profile, expected := range map[string]struct{ autoUpdate, insecure bool }{
+		"zip":        {true, true},
+		"other":      {false, false},
+		"selfsigned": {false, true},
+	} {
+		config, err := LoadConfigFromFile(path, profile)
+		require.NoError(t, err)
+		require.Equal(t, expected.autoUpdate, config.AutoUpdate, "AutoUpdate of %s", profile)
+		require.Equal(t, expected.insecure, config.Insecure, "Insecure of %s", profile)
+	}
+}
+
+func TestLoadConfigFromFile_ProfileLowercase(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	err := os.WriteFile(path, []byte(`
+url = "https://base.example.com"
+token = "base-token"
+oneshot = true
+
+[profiles.other]
+url = "https://other.example.com"
+token = "other-token"
+secure = true
+oneshot = false
+
+[Profiles.notoken]
+url = "https://other.example.com"
+`), 0600)
+	require.NoError(t, err)
+
+	config, err := LoadConfigFromFile(path, "other")
+	require.NoError(t, err)
+	require.Equal(t, "https://other.example.com", config.URL)
+	require.Equal(t, "other-token", config.Token)
+	require.True(t, config.Secure)
+	require.False(t, config.OneShot)
+
+	_, err = LoadConfigFromFile(path, "notoken")
+	require.ErrorContains(t, err, "defines URL but not Token")
 }
 
 func TestLoadConfigFromFile_ProfileBooleanOverride(t *testing.T) {
@@ -1564,6 +1652,17 @@ func TestSaveToken_LowercaseToken(t *testing.T) {
 	}
 }
 
+func TestSaveToken_LowercaseProfile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".plikrc")
+	require.NoError(t, os.WriteFile(path, []byte("[profiles.work]\ntoken = \"old\"\n"), 0600))
+
+	require.NoError(t, saveToken(&CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}}, "new"))
+
+	content, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, "[profiles.work]\nToken = \"new\"\n", string(content))
+}
+
 func TestDefaultProfile_ResolutionPrecedence(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
@@ -1737,4 +1836,69 @@ Token = ""
 	_, err = LoadConfigFromFile(path, "us,east")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "not found")
+}
+
+// firstRun loads the config without any .plikrc, input answers the questions
+func firstRun(t *testing.T, opts docopt.Opts, input string) (*CliConfig, error) {
+	homedir.DisableCache = true
+	defer func() { homedir.DisableCache = false }()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PLIKRC", "")
+
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+	defer func(stdin *os.File) { os.Stdin = stdin }(os.Stdin)
+	os.Stdin = r
+
+	_, err = w.WriteString(input)
+	require.NoError(t, err)
+	require.NoError(t, w.Close())
+	return LoadConfig(opts)
+}
+
+// The answers must not be the first lines of the piped data
+func TestLoadConfig_FirstRunPipedData(t *testing.T) {
+	_, err := firstRun(t, makeOpts(), "alice\nbob\n")
+	require.ErrorContains(t, err, "no ~/.plikrc yet")
+}
+
+// The first run must check the certificate of the server, unless --insecure is set
+func TestLoadConfig_FirstRunCertificate(t *testing.T) {
+	server := httptest.NewTLSServer(http.NotFoundHandler())
+	defer server.Close()
+	server.Config.ErrorLog = log.New(io.Discard, "", 0)
+
+	input := server.URL + "\nn\n" // Server URL, then no auto update
+	opts := makeOpts()
+	opts["FILE"] = []string{"config_test.go"}
+	_, err := firstRun(t, opts, input)
+	require.ErrorContains(t, err, "failed to verify certificate")
+	require.ErrorContains(t, err, "Use --insecure if you trust this server anyway")
+
+	opts["--insecure"] = true
+	config, err := firstRun(t, opts, input)
+	require.NoError(t, err)
+	require.Equal(t, server.URL, config.URL)
+}
+
+func TestLoadConfig_FirstRunLogin(t *testing.T) {
+	responses := map[string]string{
+		"/config":        `{"feature_authentication":"forced"}`,
+		"/auth/cli/init": `{"code":"code","secret":"secret","expiresIn":60}`,
+		"/auth/cli/poll": `{"status":"approved","token":"plik_token"}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, responses[r.URL.Path])
+	}))
+	defer server.Close()
+	t.Setenv("PATH", "") // Don't open a browser
+
+	opts := makeOpts()
+	opts["FILE"] = []string{"config_test.go"}
+	_, err := firstRun(t, opts, server.URL+"\ny\nn\n") // Server URL, login, no auto update
+	require.NoError(t, err)
+
+	config, err := LoadConfigFromFile(filepath.Join(os.Getenv("HOME"), ".plikrc"), "")
+	require.NoError(t, err)
+	require.Equal(t, "plik_token", config.Token, "the token isn't in the new .plikrc")
 }

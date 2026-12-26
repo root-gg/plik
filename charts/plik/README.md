@@ -154,7 +154,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.OIDCProviderURL | string | `""` | OpenID Connect provider discovery URL |
 | plikd.OIDCRequireVerifiedEmail | bool | `false` | Require verified email from OIDC provider |
 | plikd.OIDCValidDomains | list | `[]` | Allowed OIDC email domains (empty = allow all) |
-| plikd.OvhApiEndpoint | string | `""` | OVH API endpoint (e.g. `ovh-eu`, `ovh-ca`) |
+| plikd.OvhApiEndpoint | string | `""` | OVH API endpoint (default: `https://eu.api.ovh.com/1.0`) |
 | plikd.Path | string | `""` | URL path prefix (e.g. `/plik`) |
 | plikd.PlikDomain | string | `""` | Public webapp URL for OAuth redirects, CORS, and download domain redirects (e.g., `https://plik.example.com`) |
 | plikd.SessionTimeout | string | `"365d"` | User session timeout (e.g. `365d`, `24h`) |
@@ -163,7 +163,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.SslCert | string | `"plik.crt"` | Path to TLS certificate |
 | plikd.SslEnabled | bool | `false` | Enable HTTPS |
 | plikd.SslKey | string | `"plik.key"` | Path to TLS private key |
-| plikd.TlsVersion | string | `"tlsv10"` | Minimum TLS version (`tlsv10`, `tlsv11`, `tlsv12`, `tlsv13`) |
+| plikd.StreamTimeoutStr | string | `"5m"` | Max wait for a streaming download to start (`0` = no timeout) |
+| plikd.TlsVersion | string | `"tlsv12"` | Minimum TLS version (`tlsv10`, `tlsv11`, `tlsv12`, `tlsv13`) |
 | plikd.UploadWhitelist | list | `[]` | IP whitelist for uploads (empty = allow all) |
 | plikd.WebappDirectory | string | `"../webapp/dist"` | Path to the webapp distribution directory |
 | podAnnotations | object | `{}` | Additional pod annotations |
@@ -175,7 +176,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | secrets.existingSecret | string | `""` | Use an existing Kubernetes Secret instead of creating one. The Secret must contain the relevant env var keys. |
 | secrets.githubApiSecret | string | `""` | GitHub OAuth app client secret (injected as `PLIKD_GIT_HUB_API_SECRET`) |
 | secrets.googleApiSecret | string | `""` | Google OAuth2 client secret (injected as `PLIKD_GOOGLE_API_SECRET`) |
-| secrets.metadataBackend | object | `{}` | Sensitive metadata backend config (e.g. database password). Injected as `PLIKD_METADATA_BACKEND_CONFIG` JSON. |
+| secrets.metadataBackend | object | `{}` | Sensitive metadata backend config (merged with `plikd.MetadataBackendConfig` at runtime). Injected as `PLIKD_METADATA_BACKEND_CONFIG` JSON. |
 | secrets.oidcClientSecret | string | `""` | OIDC client secret (injected as `PLIKD_OIDC_CLIENT_SECRET`) |
 | secrets.ovhApiKey | string | `""` | OVH API key (injected as `PLIKD_OVH_API_KEY`) |
 | secrets.ovhApiSecret | string | `""` | OVH API secret (injected as `PLIKD_OVH_API_SECRET`) |

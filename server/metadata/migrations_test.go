@@ -54,6 +54,7 @@ func generateTestData(t *testing.T, b *Backend) {
 	user.Login = "user@root.gg"
 	user.Email = "user@root.gg"
 	user.Name = "Plik User"
+	user.ProviderUserID = "104729104729104729104"
 	err = b.CreateUser(user)
 	require.NoError(t, err, "unable to create admin user")
 

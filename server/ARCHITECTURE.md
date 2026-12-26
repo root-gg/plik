@@ -36,7 +36,7 @@ The server binary `plikd` uses [cobra](https://github.com/spf13/cobra) for CLI m
 | `import.go` | `plikd import [input-file]` | Import metadata from gob + Snappy binary |
 | `export.go` | `plikd export [output-file]` | Export metadata to gob + Snappy binary |
 
-Config loading order: `--config` flag → `PLIKD_CONFIG` env → `./plikd.cfg` → `/etc/plikd.cfg`.
+Config loading order: `--config` flag → `PLIKD_CONFIG` env → `./plikd.cfg` → `/etc/plikd.cfg` → `/etc/plik/plikd.cfg` (Debian package).
 
 ---
 
@@ -55,7 +55,7 @@ Core types used throughout the server:
 | `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(upload, file)` — centralise all download link construction. |
 | `feature_flags.go` | Feature flag types: `disabled`/`enabled`/`default`/`forced` |
 | `settings.go` | `Setting` struct — server-level key/value (e.g., auth signing key) |
-| `authentication.go` | `SessionAuthenticator` — signs and checks the JWT cookies: user session, and unlock cookie of a password-protected upload |
+| `authentication.go` | `SessionAuthenticator` — signs and checks the JWT cookies: user session (ends when the password or the account changes), and unlock cookie of a password-protected upload |
 | `paging.go` | `PagingQuery` — pagination parameters |
 | `stats.go` | `ServerStats` — current upload/file/user counts. `DailyStats` — files uploaded, data uploaded and downloads of one day (`daily_stats` table, one row per UTC day with some activity) |
 | `metrics.go` | `PlikMetrics` — Prometheus metric registry |
@@ -225,11 +225,11 @@ Each handler file contains one or more `http.Handler` functions.
 | `create_upload.go` | `CreateUpload` | Create upload with options, validate config/quotas |
 | `add_file.go` | `AddFile` | Upload file to existing upload (multipart). Without a file ID, sends the file declared under this name when the upload was created, or adds a new one (`Context.CreateFile` refuses a name already used). Detects content type via [`gabriel-vasile/mimetype`](https://github.com/gabriel-vasile/mimetype) magic-number sniffing (200+ formats). E2EE uploads, and all of them with `FeatureE2EE = "forced"`, only accept files that start with the age header. Those are saved as `application/octet-stream`. On stream upload error, resets file to `missing` (retryable); on regular upload error, purges partial data and marks the file `deleted`. |
 | `get_upload.go` | `GetUpload` | Return upload metadata |
-| `get_file.go` | `GetFile` | Download file, handle OneShot, extend TTL, support HTTP range requests (via `http.ServeContent` for non-stream/non-oneshot). E2EE uploads: redirects webapp to download page, forces `application/octet-stream` |
-| `get_archive.go` | `GetArchive` | Download all files as zip. Compression method controlled by `EnableArchiveCompression` (default: `zip.Deflate`). Disable to prevent CPU exhaustion DoS on public instances. |
+| `get_file.go` | `GetFile` | Download file, handle OneShot, extend TTL, support HTTP range requests (via `http.ServeContent` for non-stream/non-oneshot). A download that fails halfway cuts the connection (`http.ErrAbortHandler`), so that the client doesn't take the file for a complete one. E2EE uploads: redirects webapp to download page, forces `application/octet-stream` |
+| `get_archive.go` | `GetArchive` | Download all files as zip. Compression method controlled by `EnableArchiveCompression` (default: `zip.Deflate`). Disable to prevent CPU exhaustion DoS on public instances. Cuts the connection on error, like `GetFile`. |
 | `remove_file.go` | `RemoveFile` | Mark file as removed. Also mapped to `DELETE /stream/...` to allow cancelling a blocked stream upload (closes the in-memory pipe). |
 | `remove_upload.go` | `RemoveUpload` | Soft-delete upload |
-| `misc.go` | `GetConfiguration`, `GetVersion`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings), `countDownload()` (decides what counts as a download) and `addDailyStats()` |
+| `misc.go` | `GetConfiguration`, `GetVersion`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings), `getUploadBackend()` (stream or data backend of an upload), `countDownload()` (decides what counts as a download) and `addDailyStats()` |
 | `local.go` | `LocalLogin`, `Logout` | Local auth |
 | `google.go` | `GoogleLogin`, `GoogleCallback` | Google OAuth with PKCE S256 (RFC 7636) |
 | `ovh.go` | `OvhLogin`, `OvhCallback` | OVH OAuth |

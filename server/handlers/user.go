@@ -58,7 +58,7 @@ func CreateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 
 	err = ctx.GetMetadataBackend().CreateUser(user)
 	if err != nil {
-		ctx.InternalServerError("unable to save user : %s", err)
+		ctx.InternalServerError("unable to save user", err)
 		return
 	}
 
@@ -132,8 +132,19 @@ func UpdateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 
 	err = ctx.GetMetadataBackend().UpdateUser(user)
 	if err != nil {
-		ctx.InternalServerError("unable to save user : %s", err)
+		ctx.InternalServerError("unable to save user", err)
 		return
+	}
+
+	// Changing the password ends all the sessions of the user, open a new one for the current browser
+	if userParams.Password != "" && ctx.GetOriginalUser().ID == user.ID {
+		sessionCookie, xsrfCookie, err := ctx.GetAuthenticator().GenAuthCookies(user)
+		if err != nil {
+			ctx.InternalServerError("unable to generate session cookies", err)
+			return
+		}
+		http.SetCookie(resp, sessionCookie)
+		http.SetCookie(resp, xsrfCookie)
 	}
 
 	common.WriteJSONResponse(resp, user)

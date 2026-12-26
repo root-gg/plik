@@ -79,42 +79,55 @@ func TestCLI_OpenSSL_CustomPassphrase(t *testing.T) {
 	require.Equal(t, testContent, string(decrypted))
 }
 
-func TestCLI_OpenSSL_PromptedPassphrase(t *testing.T) {
-	requireBinary(t, "openssl")
+func TestCLI_PromptedPassphrase(t *testing.T) {
+	decryptByMethod := map[string]func(t *testing.T, encrypted []byte, passphrase string) []byte{
+		"age":     agePassphraseDecrypt,
+		"openssl": opensslDecrypt,
+	}
+	for method, decrypt := range decryptByMethod {
+		t.Run(method, func(t *testing.T) {
+			if method == "openssl" {
+				requireBinary(t, "openssl")
+			}
 
-	dir := t.TempDir()
-	createTestFile(t, dir, "FILE1", testContent)
+			dir := t.TempDir()
+			createTestFile(t, dir, "FILE1", testContent)
 
-	// Simulate prompted passphrase by piping "foobar" to stdin
-	// --passphrase - reads from stdin
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
+			// Type "foobar"
+			r, w, err := os.Pipe()
+			require.NoError(t, err)
+			oldStdin := os.Stdin
+			os.Stdin = r
+			t.Cleanup(func() { os.Stdin = oldStdin })
+			_, err = w.Write([]byte("foobar\n"))
+			require.NoError(t, err)
+			require.NoError(t, w.Close())
 
-	oldStdin := os.Stdin
-	os.Stdin = r
-	t.Cleanup(func() { os.Stdin = oldStdin })
+			config := newTestConfig()
+			config.Quiet = false
 
-	go func() {
-		w.Write([]byte("foobar\n"))
-		w.Close()
-	}()
+			result := runCLI(t, config, map[string]any{
+				"FILE":         []string{dir + "/FILE1"},
+				"--secure":     method,
+				"--passphrase": "-",
+			})
+			encrypted := downloadFileBytes(t, extractFileURLFromOutput(t, result.Stdout))
+			require.Equal(t, testContent, string(decrypt(t, encrypted, "foobar")))
+		})
+	}
+}
 
+// Stdin is the content to upload, its first line must not become the passphrase
+func TestCLI_PromptedPassphraseStdin(t *testing.T) {
 	config := newTestConfig()
-	config.Quiet = false
+	config.DisableStdin = false
 
-	result := runCLI(t, config, map[string]any{
-		"FILE":         []string{dir + "/FILE1"},
-		"--secure":     "openssl",
+	_, err := runCLIExpectError(t, config, map[string]any{
+		"FILE":         []string{},
+		"-s":           true,
 		"--passphrase": "-",
 	})
-
-	// Should prompt for passphrase on stderr
-	require.Contains(t, result.Stderr, "Please enter a passphrase",
-		"stderr should contain stdin passphrase prompt")
-
-	// Download command should contain the entered passphrase
-	require.Contains(t, result.Stdout, "pass:foobar",
-		"download command should contain the prompted passphrase")
+	require.ErrorContains(t, err, "can't ask for a passphrase without a terminal")
 }
 
 func TestCLI_OpenSSL_CustomCipher(t *testing.T) {

@@ -368,6 +368,28 @@ func TestGetArchiveDataBackendError(t *testing.T) {
 	context.TestInternalServerError(t, rr, "unable to get file from data backend : data backend error")
 }
 
+func TestGetArchiveCut(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	ctx.SetDataBackend(&cutBackend{data_test.NewBackend()})
+
+	upload := &common.Upload{}
+	file := upload.NewFile()
+	file.Name = "file"
+	file.Status = common.FileUploaded
+	createTestUpload(t, ctx, upload)
+
+	err := createTestFile(ctx, file, bytes.NewBufferString("data"))
+	require.NoError(t, err, "unable to create test file")
+
+	req, err := http.NewRequest("GET", "/archive/"+upload.ID+"/archive.zip", nil)
+	require.NoError(t, err, "unable to create new request")
+	req = mux.SetURLVars(req, map[string]string{"filename": "archive.zip"})
+
+	require.PanicsWithValue(t, http.ErrAbortHandler, func() {
+		GetArchive(ctx, ctx.NewRecorder(req), req)
+	}, "the connection must be cut")
+}
+
 func TestGetArchiveMetadataBackendError(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

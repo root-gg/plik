@@ -40,6 +40,24 @@ OneShot = true
 	require.Equal(t, true, meta["oneShot"], "profile-set OneShot should be reflected in upload metadata")
 }
 
+// The web page would ask for a passphrase that doesn't exist
+func TestCLI_Profile_Recipient(t *testing.T) {
+	dir := t.TempDir()
+	createTestFile(t, dir, "FILE1", testContent)
+
+	config := newTestConfig()
+	config.Secure = true
+	config.SecureMethod = "age"
+	config.SecureOptions = map[string]any{"Recipient": "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"}
+
+	result := runCLI(t, config, map[string]any{
+		"FILE": []string{dir + "/FILE1"},
+	})
+
+	meta := getUploadMetadata(t, result.Stdout)
+	require.Nil(t, meta["e2ee"], "a file encrypted for a recipient has no passphrase")
+}
+
 // TestCLI_Profile_Upload_InheritsBase verifies that profile inheritance works
 // through the full upload path. A profile that only overrides URL should
 // inherit TTL from the base config.

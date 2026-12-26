@@ -28,6 +28,11 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 		return
 	}
 
+	// Nobody to answer, and the answer would be the first line of the piped data
+	if !updateFlag && !cli.Config.Yes && !stdinIsTerminal() {
+		return
+	}
+
 	// Get client MD5SUM
 	path, err := osext.Executable()
 	if err != nil {
