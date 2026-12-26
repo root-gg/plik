@@ -39,8 +39,7 @@ export async function checkSession() {
 }
 
 /**
- * Log in with local credentials.
- * @returns {boolean} true if login succeeded
+ * Log in with local credentials, throws the error of the server if it fails.
  */
 export async function login(loginName, password) {
     auth.loading = true
@@ -51,10 +50,6 @@ export async function login(loginName, password) {
         auth.originalUser = auth.user
         syncThemeFromUser(auth.user)
         syncLanguageFromUser(auth.user)
-        return true
-    } catch {
-        auth.user = null
-        return false
     } finally {
         auth.loading = false
     }

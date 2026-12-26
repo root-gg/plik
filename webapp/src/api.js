@@ -19,6 +19,16 @@ function getXsrfToken() {
     return match ? match[1] : ''
 }
 
+// Message of an error answer. The server never answers in HTML: such a page comes from a proxy, e.g. a 502 of nginx
+function errorMessage(text, contentType, fallback) {
+    if (contentType?.includes('text/html')) return fallback
+    try {
+        return JSON.parse(text).message || fallback
+    } catch {
+        return text || fallback // Plain text
+    }
+}
+
 async function apiCall(url, method = 'GET', data = null, headers = {}) {
     const opts = {
         method,
@@ -54,18 +64,8 @@ async function apiCall(url, method = 'GET', data = null, headers = {}) {
     }
 
     if (!resp.ok) {
-        let message = t('api.unknownError')
-        try {
-            const text = await resp.text()
-            try {
-                const body = JSON.parse(text)
-                message = body.message || body || message
-            } catch {
-                message = text || message
-            }
-        } catch {
-            // Body unreadable, use default message
-        }
+        const text = await resp.text().catch(() => '')
+        const message = errorMessage(text, resp.headers.get('Content-Type'), t('api.unknownError'))
         throw { status: resp.status, message, passwordRequired: resp.headers.get('X-Plik-Password') === 'required' }
     }
 
@@ -313,14 +313,7 @@ export function uploadFile(upload, fileEntry, onProgress, onStart) {
                     resolve(null)
                 }
             } else {
-                let message = t('api.uploadFailed', { status: xhr.status })
-                try {
-                    const body = JSON.parse(xhr.responseText)
-                    message = body.message || message
-                } catch {
-                    // Server returns plain text errors (not JSON)
-                    if (xhr.responseText) message = xhr.responseText
-                }
+                const message = errorMessage(xhr.responseText, xhr.getResponseHeader('Content-Type'), t('api.uploadFailed', { status: xhr.status }))
                 reject({ status: xhr.status, message })
             }
         })
@@ -391,7 +384,7 @@ export async function fetchFile(upload, url) {
     const resp = await fetch(url, { headers })
     if (!resp.ok) {
         const text = await resp.text().catch(() => '')
-        throw new Error(text || `Failed to load file (HTTP ${resp.status})`)
+        throw new Error(errorMessage(text, resp.headers.get('Content-Type'), `Failed to load file (HTTP ${resp.status})`))
     }
     return resp
 }

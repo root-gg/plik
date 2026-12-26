@@ -117,22 +117,25 @@ async function viewFile(file) {
   }
 
   viewingLoading.value = true
+  let content = ''
+  let loadError = null
   try {
     const resp = await fetchFile(upload.value, getPreviewURL(upload.value, file))
     // Decode using the charset from the Content-Type header (e.g. "text/plain; charset=utf-16be").
     // resp.text() always assumes UTF-8, which garbles non-UTF-8 files.
     const encoding = charsetFromContentType(resp.headers.get('Content-Type'))
-    const buf = await resp.arrayBuffer()
-    const text = new TextDecoder(encoding).decode(buf)
-    viewingContent.value = text
+    content = new TextDecoder(encoding).decode(await resp.arrayBuffer())
   } catch (err) {
-    viewingError.value = err.message || $t('downloadView.failedToLoadUpload')
-  } finally {
-    viewingLoading.value = false
-    nextTick(() => {
-      document.getElementById('file-viewer-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    })
+    loadError = err.message || $t('downloadView.failedToLoadUpload')
   }
+  if (viewingFile.value?.id !== file.id) return // Another file was opened in the meantime
+
+  viewingContent.value = content
+  viewingError.value = loadError
+  viewingLoading.value = false
+  nextTick(() => {
+    document.getElementById('file-viewer-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  })
 }
 
 function closeViewer() {
