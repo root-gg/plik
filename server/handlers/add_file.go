@@ -13,7 +13,6 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
-	"github.com/root-gg/plik/server/data"
 )
 
 type preprocessOutputReturn struct {
@@ -164,12 +163,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	file.Size = 0
 
 	// Save file in the data backend
-	var backend data.Backend
-	if upload.Stream {
-		backend = ctx.GetStreamBackend()
-	} else {
-		backend = ctx.GetDataBackend()
-	}
+	backend := getUploadBackend(ctx, upload)
 
 	cleanup := func() {
 		err := purge(ctx, file)
@@ -179,8 +173,17 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	}
 
 	err = backend.AddFile(file, preprocessReader)
-	if err != nil {
-		ctx.InternalServerError("unable to save file", err)
+	_ = preprocessReader.Close() // Ends the preprocessor if the data backend failed first
+
+	// Get preprocessor goroutine output
+	preprocessOutput := <-preprocessOutputCh
+
+	if err != nil || preprocessOutput.err != nil {
+		if preprocessOutput.err == nil || preprocessOutput.err == io.ErrClosedPipe {
+			ctx.InternalServerError("unable to save file", err)
+		} else {
+			handleHTTPError(ctx, preprocessOutput.err)
+		}
 		if upload.Stream {
 			// Stream uploads store nothing on disk — skip purge and reset to
 			// FileMissing so the frontend can retry with the same file ID.
@@ -191,16 +194,6 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		} else {
 			cleanup()
 		}
-		return
-	}
-
-	// Get preprocessor goroutine output
-	preprocessOutput := <-preprocessOutputCh
-	if preprocessOutput.err != nil {
-		// TODO : file status is left to common.FileUploading we should set it to some common.FileUploadError
-		// TODO : or we can set it back to common.FileMissing if we are sure data backends will handle that
-		handleHTTPError(ctx, preprocessOutput.err)
-		cleanup()
 		return
 	}
 
@@ -221,7 +214,11 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	err = ctx.GetMetadataBackend().UpdateFile(file, common.FileUploading)
 	if err != nil {
 		ctx.InternalServerError("unable to update file metadata", err)
-		cleanup()
+		// If the file was removed during the upload, nothing else would delete what has just been saved
+		err = backend.RemoveFile(file)
+		if err != nil {
+			log.Warningf("unable to delete file %s from upload %s : %s", file.ID, file.UploadID, err)
+		}
 		return
 	}
 
@@ -251,8 +248,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 // - Guess content type
 // - Compute/Limit upload size
 // - Compute md5sum
-func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter io.WriteCloser, outputCh chan preprocessOutputReturn) {
-	log := ctx.GetLogger()
+func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter *io.PipeWriter, outputCh chan preprocessOutputReturn) {
 	maxFileSize := ctx.GetMaxFileSize()
 
 	var err error
@@ -305,13 +301,8 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter io.Writ
 		}
 
 		// Forward data to the data backend
-		bytesWritten, err := preprocessWriter.Write(buf[:bytesRead])
+		_, err = preprocessWriter.Write(buf[:bytesRead])
 		if err != nil {
-			err = fmt.Errorf("%s", err.Error())
-			break
-		}
-		if bytesWritten != bytesRead {
-			err = fmt.Errorf("invalid number of bytes written. Expected %d but got %d", bytesRead, bytesWritten)
 			break
 		}
 	}
@@ -321,10 +312,8 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter io.Writ
 		mimeType, isText = common.DetectMIME(nil)
 	}
 
-	errClose := preprocessWriter.Close()
-	if errClose != nil {
-		log.Warningf("unable to close preprocessWriter : %s", errClose)
-	}
+	// The data backend must not take a file cut by an error for a complete one
+	_ = preprocessWriter.CloseWithError(err)
 
 	if err != nil {
 		outputCh <- preprocessOutputReturn{err: err}
@@ -332,6 +321,4 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter io.Writ
 		md5sum = fmt.Sprintf("%x", md5Hash.Sum(nil))
 		outputCh <- preprocessOutputReturn{size: totalBytes, md5sum: md5sum, mimeType: mimeType, isText: isText}
 	}
-
-	close(outputCh)
 }

@@ -104,6 +104,77 @@ func TestGetOneShotFile(t *testing.T) {
 	require.Equal(t, int64(1), f.Downloads, "invalid file downloads")
 }
 
+func TestGetOneShotFileDataBackendError(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	backend := ctx.GetDataBackend().(*data_test.Backend)
+
+	upload := &common.Upload{OneShot: true}
+	file := upload.NewFile()
+	file.Name = "file"
+	file.Status = common.FileUploaded
+	createTestUpload(t, ctx, upload)
+
+	err := createTestFile(ctx, file, bytes.NewBufferString("data"))
+	require.NoError(t, err, "unable to create test file")
+
+	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, nil)
+	require.NoError(t, err, "unable to create new request")
+
+	backend.SetError(errors.New("data backend error"))
+	rr := ctx.NewRecorder(req)
+	GetFile(ctx, rr, req)
+	context.TestInternalServerError(t, rr, "unable to get file from data backend : data backend error")
+
+	// The file has not been sent : it can still be downloaded
+	backend.SetError(nil)
+	rr = ctx.NewRecorder(req)
+	GetFile(ctx, rr, req)
+	context.TestOK(t, rr)
+	require.Equal(t, "data", rr.Body.String(), "invalid file content")
+}
+
+// cutBackend is a data backend that fails in the middle of a file
+type cutBackend struct {
+	*data_test.Backend
+}
+
+type cutReader struct {
+	io.ReadSeekCloser
+	reader io.Reader
+}
+
+func (r *cutReader) Read(p []byte) (int, error) {
+	return r.reader.Read(p)
+}
+
+func (b *cutBackend) GetFile(file *common.File) (io.ReadSeekCloser, error) {
+	reader, err := b.Backend.GetFile(file)
+	return &cutReader{reader, io.MultiReader(io.LimitReader(reader, 2), common.NewErrorReaderString("cut"))}, err
+}
+
+func TestGetFileCut(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	backend := &cutBackend{data_test.NewBackend()}
+	ctx.SetDataBackend(backend)
+
+	upload := &common.Upload{OneShot: true}
+	file := upload.NewFile()
+	file.Name = "file"
+	file.Status = common.FileUploaded
+	createTestUpload(t, ctx, upload)
+
+	err := createTestFile(ctx, file, bytes.NewBufferString("data"))
+	require.NoError(t, err, "unable to create test file")
+
+	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, nil)
+	require.NoError(t, err, "unable to create new request")
+
+	require.PanicsWithValue(t, http.ErrAbortHandler, func() {
+		GetFile(ctx, ctx.NewRecorder(req), req)
+	}, "the connection must be cut")
+	require.Empty(t, backend.GetFiles(), "a one-shot file must be removed even if its download is cut")
+}
+
 func TestGetStreamingFile(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	backend := data_test.NewBackend()

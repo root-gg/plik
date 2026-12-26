@@ -298,8 +298,9 @@ function downloadTarget() {
 }
 
 async function fetchUpload() {
-  loading.value = true
+  loading.value = !upload.value // A refresh keeps the page
   error.value = null
+  uploadError.value = null
   try {
     const found = await getUnlockedUpload()
     // An <img> or a download link can't send the upload token, but the browser adds the cookie
@@ -314,9 +315,11 @@ async function fetchUpload() {
       location.assign(target)
     }
   } catch (err) {
-    error.value = err.status
+    const message = err.status
       ? `${err.message} (HTTP ${err.status})`
       : (err.message || $t('downloadView.failedToLoadUpload'))
+    if (upload.value) uploadError.value = message
+    else error.value = message
   } finally {
     loading.value = false
   }
@@ -333,8 +336,7 @@ async function deleteUpload() {
         // Redirect to home page
         router.push({ path: '/' })
       } catch (err) {
-        error.value = err.message || $t('downloadView.failedToDeleteUpload')
-        confirmDialog.value = null
+        uploadError.value = err.message || $t('downloadView.failedToDeleteUpload')
       } finally {
         confirmDialog.value = null
       }
@@ -359,8 +361,7 @@ async function deleteFile(file) {
         }
         await fetchUpload()
       } catch (err) {
-        error.value = err.message || $t('downloadView.failedToDeleteFile')
-        confirmDialog.value = null
+        uploadError.value = err.message || $t('downloadView.failedToDeleteFile')
       } finally {
         confirmDialog.value = null
       }
@@ -416,19 +417,20 @@ async function cancelFileUpload(file) {
     isAddingFiles.value = false
   }
 
-  // For streaming uploads the server goroutine stays blocked waiting for a
-  // downloader even after the XHR is aborted. Explicitly delete the file so
-  // it transitions to 'removed'/'deleted' and disappears from the file list.
-  if (upload.value.stream && file.id) {
-    try {
-      await apiRemoveFile(
-        { id: upload.value.id, stream: true, uploadToken: uploadToken.value },
-        file,
-      )
-    } catch (err) { console.warn('Failed to remove streaming file:', err) }
-  }
-
+  await removeCancelledFiles([file])
   await fetchUpload()
+}
+
+// The server still waits for the files declared when the upload was created
+async function removeCancelledFiles(files) {
+  await Promise.allSettled(
+    files
+      .filter(f => f.id)
+      .map(f => apiRemoveFile(
+        { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
+        f,
+      ))
+  )
 }
 
 async function cancelAllUploads() {
@@ -442,18 +444,7 @@ async function cancelAllUploads() {
   pendingFiles.value = []
   isAddingFiles.value = false
 
-  // For streaming uploads, explicitly remove cancelled files from the server
-  if (upload.value.stream) {
-    await Promise.allSettled(
-      filesToClean
-        .filter(f => f.id)
-        .map(f => apiRemoveFile(
-          { id: upload.value.id, stream: true, uploadToken: uploadToken.value },
-          f,
-        ))
-    )
-  }
-
+  await removeCancelledFiles(filesToClean)
   await fetchUpload()
 }
 
@@ -487,7 +478,7 @@ async function uploadFileEntry(fileEntry) {
       { id: upload.value.id, stream: isStream, uploadToken: uploadToken.value },
       { id: fileEntry.id, fileName: fileEntry.fileName, file },
       (progress) => { fileEntry.progress = progress },
-      isStream ? () => setServerFileStatus(fileEntry.id, 'uploading') : undefined,
+      () => setServerFileStatus(fileEntry.id, 'uploading'),
     )
 
     fileEntry.abort = abort
@@ -501,20 +492,17 @@ async function uploadFileEntry(fileEntry) {
     // Remove from pending panel immediately
     pendingFiles.value = pendingFiles.value.filter(f => f.reference !== fileEntry.reference)
   } catch (err) {
-    if (!err.cancelled) {
-      fileEntry.status = 'error'
-      fileEntry.error = err.message || $t('api.uploadFailed', { status: '' })
-    }
-    // Refresh server state so we know which files are still retryable
+    if (err.cancelled) return // The cancel refreshes the upload
+    fileEntry.status = 'error'
+    fileEntry.error = err.message || $t('api.uploadFailed', { status: '' })
+
     await fetchUpload()
-    // Remove pending files whose server status is no longer retryable
-    // (e.g. cancelled by someone else, already downloaded, etc.)
-    pendingFiles.value = pendingFiles.value.filter(f => {
-      if (f.status !== 'error' || !f.id) return true
-      const serverFile = upload.value?.files?.find(sf => sf.id === f.id)
-      // Keep if server says missing (retryable) or file not found (keep error visible)
-      return !serverFile || serverFile.status === 'missing'
-    })
+    const serverFile = upload.value?.files?.find(f => f.id === fileEntry.id)
+    if (serverFile?.status === 'uploaded') {
+      removePendingFile(fileEntry) // Only the answer of the server was lost
+    } else if (!isStream && ['removed', 'deleted'].includes(serverFile?.status)) {
+      fileEntry.id = null // The server dropped the file : retry adds it again
+    }
   }
 }
 
@@ -530,7 +518,7 @@ function checkUploadModeExit() {
 // --- Upload pool ---
 
 async function uploadPendingFiles() {
-  if (!pendingFiles.value.length || isUploading) return
+  if (!upload.value || !pendingFiles.value.length || isUploading) return
   if (isE2EE.value && !e2eePassphrase.value) {
     openPassphraseModal()
     return
@@ -778,11 +766,11 @@ watch(activeFiles, (files) => {
         </div>
 
         <!-- Error -->
-        <ErrorState v-else-if="error" :message="error" @retry="fetchUpload" />
+        <ErrorState v-else-if="error" :message="error" @retry="fetchUpload().then(uploadPendingFiles)" />
 
         <!-- Upload Content -->
         <template v-else-if="upload">
-          <!-- Inline Error Banner (for errors during file upload) -->
+          <!-- Errors that keep the page: failed refresh, upload, delete... -->
           <ErrorBanner v-if="uploadError" :message="uploadError" @dismiss="uploadError = null" />
           <!-- Comment -->
           <div v-if="upload.comments" class="glass-card p-4 animate-fade-in">

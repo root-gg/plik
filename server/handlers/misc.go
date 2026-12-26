@@ -14,6 +14,7 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
+	"github.com/root-gg/plik/server/data"
 	"github.com/root-gg/plik/server/metadata"
 )
 
@@ -137,6 +138,14 @@ func setCORSHeaders(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 	if origin := ctx.GetConfig().GetCORSOrigin(); origin != "" && req.Header.Get("Origin") != "" {
 		resp.Header().Set("Access-Control-Allow-Origin", origin)
 	}
+}
+
+// getUploadBackend return the backend that holds the files of the upload : stream or data
+func getUploadBackend(ctx *context.Context, upload *common.Upload) data.Backend {
+	if upload.Stream {
+		return ctx.GetStreamBackend()
+	}
+	return ctx.GetDataBackend()
 }
 
 func handleHTTPError(ctx *context.Context, err error) {
