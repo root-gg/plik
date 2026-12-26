@@ -2,6 +2,19 @@ apiVersion: v1
 entries:
   plik:
   - apiVersion: v2
+    appVersion: 1.5.1
+    created: "2026-12-26T13:15:19.057008783Z"
+    description: A Helm chart for Plik, a scalable & friendly temporary file upload
+      system.
+    digest: b05a37ab1c34c3e68eed9b0c9f0f7bb9d8950dfd37a97af67d15e25c6cd68876
+    maintainers:
+    - name: root-gg
+    name: plik
+    type: application
+    urls:
+    - https://github.com/root-gg/plik/releases/download/1.5.1/plik-helm-1.5.1.tgz
+    version: 1.5.1
+  - apiVersion: v2
     appVersion: 1.5.0
     created: "2026-12-24T15:12:30.179528615Z"
     description: A Helm chart for Plik, a scalable & friendly temporary file upload
@@ -92,4 +105,4 @@ entries:
     urls:
     - https://github.com/root-gg/plik/releases/download/1.4.0/plik-helm-1.4.0.tgz
     version: 1.4.0
-generated: "2026-12-24T15:12:30.178227855Z"
+generated: "2026-12-26T13:15:19.056135771Z"
