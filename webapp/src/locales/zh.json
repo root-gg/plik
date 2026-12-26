@@ -54,8 +54,7 @@
         "admin": "管理",
         "login": "登录",
         "impersonating": "正在模拟身份",
-        "stopImpersonating": "停止模拟身份",
-        "loginFailed": "登录失败"
+        "stopImpersonating": "停止模拟身份"
     },
     "uploadSidebar": {
         "uploadSettings": "上传设置",

@@ -186,7 +186,7 @@ Requires admin session cookie.
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/user` | Create user |
+| `POST` | `/user` | Create user (`409` if the login already exists) |
 | `GET` | `/user/{userID}` | Get user info |
 | `POST` | `/user/{userID}` | Update user |
 | `DELETE` | `/user/{userID}` | Delete user |

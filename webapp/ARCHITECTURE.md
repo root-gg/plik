@@ -95,6 +95,8 @@ The router's `beforeEach` guard enforces authentication in three layers (checked
 
 CLI auth approval (`to.name === 'cli-auth'`) always requires authentication regardless of auth mode.
 
+When the session could not be checked (`auth.error`), the guard lets every route through: `App.vue` shows the error instead of the page.
+
 > **Gotcha**: In `main.js`, `app.use(router)` is called inside the `Promise.all([loadConfig(), loadSettings()]).then(checkSession).then(...)` callback, NOT before it. This is critical because the router's navigation guards rely on `config.feature_authentication` being loaded, and the UI needs settings (name, background, custom CSS/JS) resolved before rendering. Installing the router before these load would cause the forced-auth guard to see default values and the UI to flash with empty branding.
 
 **Redirect preservation**: When the guard redirects to login, it saves the intended destination to `sessionStorage` (`plik-auth-redirect` key) instead of a URL query parameter. This is necessary because OAuth flows do a full-page round-trip through an external provider (Google, GitHub, OIDC, OVH), and the server callback redirects back to `/#/login` — any hash-fragment query params would be lost during this round-trip. Using sessionStorage solves this uniformly for all auth methods (local login and OAuth).
@@ -582,7 +584,7 @@ App.vue
 
 ### Auth State (`authStore.js`)
 
-Reactive singleton holding `auth.user` (set on login, cleared on logout). Checked by `main.js` on app load via `GET /me`, unless authentication is disabled. The header shows user/admin links when `auth.user` is set.
+Reactive singleton holding `auth.user` (set on login, cleared on logout). Checked by `main.js` on app load via `GET /me`, unless authentication is disabled. When this check fails (e.g. the database is down), `auth.error` is set and `App.vue` shows the error instead of the page: the user may still be logged in. The header shows user/admin links when `auth.user` is set.
 
 ### LoginView (`/#/login`)
 

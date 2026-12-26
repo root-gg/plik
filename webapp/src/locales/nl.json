@@ -54,8 +54,7 @@
         "admin": "Admin",
         "login": "Inloggen",
         "impersonating": "Nadoen als",
-        "stopImpersonating": "Stop nadoen",
-        "loginFailed": "Inloggen mislukt"
+        "stopImpersonating": "Stop nadoen"
     },
     "uploadSidebar": {
         "uploadSettings": "Upload-instellingen",

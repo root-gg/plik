@@ -163,7 +163,7 @@ export function clampQuota(val) {
 
 /**
  * Filter raw text input for quota fields.
- * Allows digits, an optional leading '-', and an optional '.' when allowDecimal is true.
+ * Allows digits, an optional leading '-', and an optional '.' when allowDecimal is true (5,5 is read as 5.5).
  * Returns the sanitized string (caller converts to Number on blur via clampQuota).
  */
 export function filterQuotaInput(raw, allowDecimal = false) {
@@ -173,9 +173,9 @@ export function filterQuotaInput(raw, allowDecimal = false) {
         const ch = raw[i]
         if (ch === '-' && i === 0 && out === '') {
             out += ch
-        } else if (ch === '.' && allowDecimal && !hasDot) {
+        } else if ((ch === '.' || ch === ',') && allowDecimal && !hasDot) {
             hasDot = true
-            out += ch
+            out += '.'
         } else if (ch >= '0' && ch <= '9') {
             out += ch
         }

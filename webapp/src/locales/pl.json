@@ -54,8 +54,7 @@
         "admin": "Admin",
         "login": "Zaloguj",
         "impersonating": "Podszywanie",
-        "stopImpersonating": "Zakończ podszywanie",
-        "loginFailed": "Logowanie nie powiodło się"
+        "stopImpersonating": "Zakończ podszywanie"
     },
     "uploadSidebar": {
         "uploadSettings": "Ustawienia wysyłki",

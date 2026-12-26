@@ -54,8 +54,7 @@
         "admin": "Admin",
         "login": "Accedi",
         "impersonating": "Impersonando",
-        "stopImpersonating": "Termina impersonamento",
-        "loginFailed": "Accesso non riuscito"
+        "stopImpersonating": "Termina impersonamento"
     },
     "uploadSidebar": {
         "uploadSettings": "Impostazioni caricamento",

@@ -49,6 +49,19 @@ test.describe('Error display components', () => {
         await expect(page.getByRole('link', { name: 'kept.txt' })).toBeVisible()
     })
 
+    test('a failed session check shows the error instead of the login page', async ({ authenticatedPage: page }) => {
+        await page.route('**/me', (route) => route.fulfill({ status: 500, body: 'unable to get user from session' }))
+        await page.goto('/#/home/uploads')
+        await page.reload()
+
+        await expect(page.locator('main .glass-card.border-danger-500\\/50')).toContainText('unable to get user from session')
+        await expect(page).toHaveURL(/#\/home\/uploads$/)
+
+        await page.unroute('**/me')
+        await page.getByRole('button', { name: 'Try again' }).click()
+        await expect(page.getByRole('button', { name: 'Tokens', exact: true })).toBeVisible()
+    })
+
     test.describe('Home view — ErrorBanner', () => {
         test('shows error banner when API fails', async ({ authenticatedPage: page }) => {
             // Intercept the uploads API to return 500

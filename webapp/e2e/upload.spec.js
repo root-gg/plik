@@ -183,8 +183,7 @@ test.describe('Upload flow', () => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')
 
-        // Filename with #, parentheses, and spaces — previously caused 404
-        const fileName = '#test (special-chars).txt'
+        const fileName = '#test (special "chars").txt'
         const input = page.locator('input[type="file"]')
         await input.setInputFiles({
             name: fileName,
@@ -198,8 +197,8 @@ test.describe('Upload flow', () => {
         await page.waitForURL(/[?&]id=/, { timeout: 10_000 })
         await page.waitForLoadState('networkidle')
 
-        // Verify the file appears on the download page with the original name
-        await expect(page.getByText(fileName).first()).toBeVisible()
+        // The uploaded file has a link with its original name
+        await expect(page.getByRole('link', { name: fileName })).toBeVisible()
     })
 
     test('user-edited filename is preserved despite auto-detection', async ({ page }) => {

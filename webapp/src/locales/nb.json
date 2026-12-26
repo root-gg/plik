@@ -54,8 +54,7 @@
         "admin": "Administrator",
         "login": "Logg inn",
         "impersonating": "Utgir seg for",
-        "stopImpersonating": "Slutt å utgi seg for",
-        "loginFailed": "Innlogging mislyktes"
+        "stopImpersonating": "Slutt å utgi seg for"
     },
     "uploadSidebar": {
         "uploadSettings": "Opplastingsinnstillinger",

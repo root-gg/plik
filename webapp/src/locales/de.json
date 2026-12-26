@@ -54,8 +54,7 @@
         "admin": "Admin",
         "login": "Anmelden",
         "impersonating": "Identitätswechsel",
-        "stopImpersonating": "Identitätswechsel beenden",
-        "loginFailed": "Anmeldung fehlgeschlagen"
+        "stopImpersonating": "Identitätswechsel beenden"
     },
     "uploadSidebar": {
         "uploadSettings": "Upload-Einstellungen",

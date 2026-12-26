@@ -461,15 +461,16 @@ func TestAddFileWithFilenameTooLong(t *testing.T) {
 	context.TestBadRequest(t, rr, "is too long")
 }
 
-func TestAddFileWithInvalidFileName(t *testing.T) {
+// Browsers send a"b.txt as a%22b.txt in the form
+func TestAddFileWithQuoteInName(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
 	upload := &common.Upload{IsAdmin: true}
 	file := upload.NewFile()
-	file.Name = "file name"
+	file.Name = `a"b.txt`
 	createTestUpload(t, ctx, upload)
 
-	reader, contentType, err := getMultipartFormData("blah", bytes.NewBuffer([]byte(content)))
+	reader, contentType, err := getMultipartFormData("a%22b.txt", bytes.NewBuffer([]byte(content)))
 	require.NoError(t, err, "unable get multipart form data")
 
 	req := getUploadRequest(t, upload, file, reader, contentType)
@@ -477,7 +478,7 @@ func TestAddFileWithInvalidFileName(t *testing.T) {
 	rr := ctx.NewRecorder(req)
 	AddFile(ctx, rr, req)
 
-	context.TestBadRequest(t, rr, "invalid file name")
+	context.TestOK(t, rr)
 }
 
 func TestAddFileWithEmptyName(t *testing.T) {

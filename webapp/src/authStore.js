@@ -6,12 +6,11 @@ import { reactive } from 'vue'
 import { login as apiLogin, logout as apiLogout, getUser, setImpersonateUser } from './api.js'
 import { isFeatureEnabled } from './config.js'
 import { syncThemeFromUser, syncLanguageFromUser } from './settings.js'
-import i18n from './i18n.js'
 
 export const auth = reactive({
     user: null,       // { id, provider, login, admin, ... } or null
     loading: false,
-    error: null,
+    error: null,      // why the session could not be checked, the user may be logged in
     impersonatedUser: null, // user object being impersonated (admin only)
     originalUser: null,     // the real admin user (preserved during impersonation)
 })
@@ -32,8 +31,8 @@ export async function checkSession() {
         syncThemeFromUser(auth.user)
         syncLanguageFromUser(auth.user)
     } catch (err) {
-        // 401 = not logged in, that's fine
-        auth.user = null
+        // 401 = not logged in, 403 = the session has expired
+        if (err.status !== 401 && err.status !== 403) auth.error = err.message
     } finally {
         auth.loading = false
     }
@@ -45,7 +44,6 @@ export async function checkSession() {
  */
 export async function login(loginName, password) {
     auth.loading = true
-    auth.error = null
     try {
         await apiLogin(loginName, password)
         // Now fetch user info (the session cookie was just set)
@@ -54,8 +52,7 @@ export async function login(loginName, password) {
         syncThemeFromUser(auth.user)
         syncLanguageFromUser(auth.user)
         return true
-    } catch (err) {
-        auth.error = err.message || i18n.global.t('header.loginFailed')
+    } catch {
         auth.user = null
         return false
     } finally {
@@ -75,7 +72,6 @@ export async function logout() {
     clearImpersonate()
     auth.user = null
     auth.originalUser = null
-    auth.error = null
 }
 
 /**

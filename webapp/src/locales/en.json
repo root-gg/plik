@@ -54,8 +54,7 @@
         "admin": "Admin",
         "login": "Login",
         "impersonating": "Impersonating",
-        "stopImpersonating": "Stop Impersonating",
-        "loginFailed": "Login failed"
+        "stopImpersonating": "Stop Impersonating"
     },
     "uploadSidebar": {
         "uploadSettings": "Upload Settings",
