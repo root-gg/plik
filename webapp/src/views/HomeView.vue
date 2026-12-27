@@ -297,7 +297,7 @@ async function handleDeleteAccount() {
         action: async () => {
             try {
                 await deleteAccount()
-                auth.user = null
+                await logout()
                 router.push('/')
             } catch (err) {
                 error.value = $t('homeView.failedToDeleteAccount')

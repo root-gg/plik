@@ -414,5 +414,11 @@ test.describe('Delete account', () => {
         await page.goto('/#/home')
         await page.waitForLoadState('networkidle')
         await expect(page.getByText('Sign in to your account')).toBeVisible({ timeout: 5_000 })
+
+        // Another user can log in
+        await page.getByPlaceholder('Enter your login').fill(ADMIN_LOGIN)
+        await page.getByPlaceholder('Enter your password').fill(ADMIN_PASSWORD)
+        await page.getByRole('button', { name: /Sign in/i }).click()
+        await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
     })
 })
