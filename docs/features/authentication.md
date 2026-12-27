@@ -78,6 +78,8 @@ OvhApiSecret = "your-app-secret"
 OvhApiEndpoint = "https://eu.api.ovh.com/1.0"  # Optional, defaults to EU
 ```
 
+Users should only authorize an OVH login that they started themselves: the person who started it gets logged in to Plik as them.
+
 ## OpenID Connect (OIDC)
 
 Works with any OIDC provider (Keycloak, Authentik, Dex, Kanidm, etc.).
@@ -135,6 +137,8 @@ plik --login
 ```
 
 This opens your browser, lets you approve the login, and automatically saves the token to `~/.plikrc`. See the [CLI client documentation](/features/cli-client#cli-authentication) for details.
+
+Only approve a login that you started yourself: the person who started it gets a token for your account.
 
 ### Manual token
 
