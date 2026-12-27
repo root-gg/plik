@@ -23,6 +23,37 @@ type CLIAuthSession struct {
 	ExpiresAt time.Time `json:"-" gorm:"index"`
 }
 
+// CLIAuthInitRequest is the request body for the CLI auth init endpoint.
+type CLIAuthInitRequest struct {
+	Hostname string `json:"hostname"`
+}
+
+// CLIAuthInitResponse is the response body for the CLI auth init endpoint.
+type CLIAuthInitResponse struct {
+	Code      string `json:"code"`
+	Secret    string `json:"secret"`
+	VerifyURL string `json:"verifyURL"`
+	ExpiresIn int    `json:"expiresIn"`
+}
+
+// CLIAuthApproveRequest is the request body for the CLI auth approve endpoint.
+type CLIAuthApproveRequest struct {
+	Code    string `json:"code"`
+	Comment string `json:"comment"`
+}
+
+// CLIAuthPollRequest is the request body for the CLI auth poll endpoint.
+type CLIAuthPollRequest struct {
+	Code   string `json:"code"`
+	Secret string `json:"secret"`
+}
+
+// CLIAuthPollResponse is the response body for the CLI auth poll endpoint.
+type CLIAuthPollResponse struct {
+	Status string `json:"status"`
+	Token  string `json:"token,omitempty"`
+}
+
 // NewCLIAuthSession creates a new CLIAuthSession with a random code and secret
 func NewCLIAuthSession() *CLIAuthSession {
 	return &CLIAuthSession{

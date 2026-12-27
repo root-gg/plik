@@ -11,37 +11,6 @@ import (
 	"github.com/root-gg/plik/server/context"
 )
 
-// CLIAuthInitRequest is the request body for the CLI auth init endpoint.
-type CLIAuthInitRequest struct {
-	Hostname string `json:"hostname"`
-}
-
-// CLIAuthInitResponse is the response body for the CLI auth init endpoint.
-type CLIAuthInitResponse struct {
-	Code      string `json:"code"`
-	Secret    string `json:"secret"`
-	VerifyURL string `json:"verifyURL"`
-	ExpiresIn int    `json:"expiresIn"`
-}
-
-// CLIAuthApproveRequest is the request body for the CLI auth approve endpoint.
-type CLIAuthApproveRequest struct {
-	Code    string `json:"code"`
-	Comment string `json:"comment"`
-}
-
-// CLIAuthPollRequest is the request body for the CLI auth poll endpoint.
-type CLIAuthPollRequest struct {
-	Code   string `json:"code"`
-	Secret string `json:"secret"`
-}
-
-// CLIAuthPollResponse is the response body for the CLI auth poll endpoint.
-type CLIAuthPollResponse struct {
-	Status string `json:"status"`
-	Token  string `json:"token,omitempty"`
-}
-
 // CLIAuthInit initiates a new CLI device authorization session.
 // The CLI calls this to get a code and verification URL to display to the user.
 func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
@@ -65,7 +34,7 @@ func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	var params CLIAuthInitRequest
+	var params common.CLIAuthInitRequest
 	if len(body) > 0 {
 		if err := json.Unmarshal(body, &params); err != nil {
 			ctx.BadRequest(fmt.Sprintf("unable to deserialize request body : %s", err))
@@ -89,7 +58,7 @@ func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		verifyURL += "&hostname=" + url.QueryEscape(params.Hostname)
 	}
 
-	result := CLIAuthInitResponse{
+	result := common.CLIAuthInitResponse{
 		Code:      session.Code,
 		Secret:    session.Secret,
 		VerifyURL: verifyURL,
@@ -136,7 +105,7 @@ func CLIAuthApprove(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 		return
 	}
 
-	var params CLIAuthApproveRequest
+	var params common.CLIAuthApproveRequest
 	if err := json.Unmarshal(body, &params); err != nil {
 		ctx.BadRequest(fmt.Sprintf("unable to deserialize request body : %s", err))
 		return
@@ -217,7 +186,7 @@ func CLIAuthPoll(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	var params CLIAuthPollRequest
+	var params common.CLIAuthPollRequest
 	if err := json.Unmarshal(body, &params); err != nil {
 		ctx.BadRequest(fmt.Sprintf("unable to deserialize request body : %s", err))
 		return
@@ -264,7 +233,7 @@ func CLIAuthPoll(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 	}
 
 	// Session is approved — return token and delete session (one-time consumption)
-	result := CLIAuthPollResponse{
+	result := common.CLIAuthPollResponse{
 		Status: "approved",
 		Token:  session.Token,
 	}

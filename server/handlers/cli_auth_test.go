@@ -30,7 +30,7 @@ func TestCLIAuthInit_ApiTokensDisabled(t *testing.T) {
 	config.FeatureApiTokens = common.FeatureDisabled
 	ctx := newTestingContext(config)
 
-	reqBody, err := json.Marshal(CLIAuthInitRequest{Hostname: "test-host"})
+	reqBody, err := json.Marshal(common.CLIAuthInitRequest{Hostname: "test-host"})
 	require.NoError(t, err)
 
 	req, err := http.NewRequest("POST", "/auth/cli/init", bytes.NewBuffer(reqBody))
@@ -55,7 +55,7 @@ func TestCLIAuthApprove_ApiTokensDisabled(t *testing.T) {
 	err = ctx.GetMetadataBackend().CreateCLIAuthSession(session)
 	require.NoError(t, err)
 
-	reqBody, err := json.Marshal(CLIAuthApproveRequest{Code: session.Code})
+	reqBody, err := json.Marshal(common.CLIAuthApproveRequest{Code: session.Code})
 	require.NoError(t, err)
 
 	req, err := http.NewRequest("POST", "/auth/cli/approve", bytes.NewBuffer(reqBody))
@@ -73,7 +73,7 @@ func TestCLIAuthPoll_WrongSecret(t *testing.T) {
 	err := ctx.GetMetadataBackend().CreateCLIAuthSession(session)
 	require.NoError(t, err)
 
-	reqBody, err := json.Marshal(CLIAuthPollRequest{Code: session.Code, Secret: "wrong-secret"})
+	reqBody, err := json.Marshal(common.CLIAuthPollRequest{Code: session.Code, Secret: "wrong-secret"})
 	require.NoError(t, err)
 
 	req, err := http.NewRequest("POST", "/auth/cli/poll", bytes.NewBuffer(reqBody))
@@ -98,7 +98,7 @@ func TestCLIAuthApprove(t *testing.T) {
 	err = ctx.GetMetadataBackend().CreateCLIAuthSession(session)
 	require.NoError(t, err)
 
-	reqBody, err := json.Marshal(CLIAuthApproveRequest{Code: session.Code})
+	reqBody, err := json.Marshal(common.CLIAuthApproveRequest{Code: session.Code})
 	require.NoError(t, err)
 
 	req, err := http.NewRequest("POST", "/auth/cli/approve", bytes.NewBuffer(reqBody))
@@ -130,7 +130,7 @@ func TestCLIAuthApprove_Unauthenticated(t *testing.T) {
 	err := ctx.GetMetadataBackend().CreateCLIAuthSession(session)
 	require.NoError(t, err)
 
-	reqBody, err := json.Marshal(CLIAuthApproveRequest{Code: session.Code})
+	reqBody, err := json.Marshal(common.CLIAuthApproveRequest{Code: session.Code})
 	require.NoError(t, err)
 
 	req, err := http.NewRequest("POST", "/auth/cli/approve", bytes.NewBuffer(reqBody))
@@ -149,7 +149,7 @@ func TestCLIAuthApprove_InvalidCode(t *testing.T) {
 	require.NoError(t, err)
 	ctx.SetUser(user)
 
-	reqBody, err := json.Marshal(CLIAuthApproveRequest{Code: "XXXX-YYYY"})
+	reqBody, err := json.Marshal(common.CLIAuthApproveRequest{Code: "XXXX-YYYY"})
 	require.NoError(t, err)
 
 	req, err := http.NewRequest("POST", "/auth/cli/approve", bytes.NewBuffer(reqBody))
@@ -173,14 +173,14 @@ func TestCLIAuthApprove_AlreadyApproved(t *testing.T) {
 	require.NoError(t, err)
 
 	// First approve
-	body1, _ := json.Marshal(CLIAuthApproveRequest{Code: session.Code})
+	body1, _ := json.Marshal(common.CLIAuthApproveRequest{Code: session.Code})
 	req1, _ := http.NewRequest("POST", "/auth/cli/approve", bytes.NewBuffer(body1))
 	rr1 := ctx.NewRecorder(req1)
 	CLIAuthApprove(ctx, rr1, req1)
 	context.TestOK(t, rr1)
 
 	// Second approve
-	body2, _ := json.Marshal(CLIAuthApproveRequest{Code: session.Code})
+	body2, _ := json.Marshal(common.CLIAuthApproveRequest{Code: session.Code})
 	req2, _ := http.NewRequest("POST", "/auth/cli/approve", bytes.NewBuffer(body2))
 	rr2 := ctx.NewRecorder(req2)
 	CLIAuthApprove(ctx, rr2, req2)
@@ -190,7 +190,7 @@ func TestCLIAuthApprove_AlreadyApproved(t *testing.T) {
 func TestCLIAuthPoll_MissingCode(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
-	reqBody, _ := json.Marshal(CLIAuthPollRequest{Secret: "some-secret"})
+	reqBody, _ := json.Marshal(common.CLIAuthPollRequest{Secret: "some-secret"})
 	req, _ := http.NewRequest("POST", "/auth/cli/poll", bytes.NewBuffer(reqBody))
 
 	rr := ctx.NewRecorder(req)
@@ -201,7 +201,7 @@ func TestCLIAuthPoll_MissingCode(t *testing.T) {
 func TestCLIAuthPoll_MissingSecret(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
-	reqBody, _ := json.Marshal(CLIAuthPollRequest{Code: "ABCD-EFGH"})
+	reqBody, _ := json.Marshal(common.CLIAuthPollRequest{Code: "ABCD-EFGH"})
 	req, _ := http.NewRequest("POST", "/auth/cli/poll", bytes.NewBuffer(reqBody))
 
 	rr := ctx.NewRecorder(req)

@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
-	"github.com/root-gg/plik/server/handlers"
 )
 
 // loginAndGetXSRF logs in with local credentials and returns the browser client
@@ -57,13 +56,13 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	require.NoError(t, err, "unable to create user")
 
 	// Step 1: CLI initiates auth session
-	initBody, _ := json.Marshal(handlers.CLIAuthInitRequest{Hostname: "test-host"})
+	initBody, _ := json.Marshal(common.CLIAuthInitRequest{Hostname: "test-host"})
 	initResp, err := http.Post(baseURL+"/auth/cli/init", "application/json", bytes.NewBuffer(initBody))
 	require.NoError(t, err, "cli init request failed")
 	defer initResp.Body.Close()
 	require.Equal(t, http.StatusOK, initResp.StatusCode)
 
-	var initResult handlers.CLIAuthInitResponse
+	var initResult common.CLIAuthInitResponse
 	err = json.NewDecoder(initResp.Body).Decode(&initResult)
 	require.NoError(t, err)
 	require.NotEmpty(t, initResult.Code, "missing code")
@@ -74,13 +73,13 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	require.Equal(t, 300, initResult.ExpiresIn)
 
 	// Step 2: CLI polls — should be pending
-	pollBody, _ := json.Marshal(handlers.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
+	pollBody, _ := json.Marshal(common.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
 	pollResp, err := http.Post(baseURL+"/auth/cli/poll", "application/json", bytes.NewBuffer(pollBody))
 	require.NoError(t, err, "cli poll request failed")
 	defer pollResp.Body.Close()
 	require.Equal(t, http.StatusOK, pollResp.StatusCode)
 
-	var pollResult handlers.CLIAuthPollResponse
+	var pollResult common.CLIAuthPollResponse
 	err = json.NewDecoder(pollResp.Body).Decode(&pollResult)
 	require.NoError(t, err)
 	require.Equal(t, "pending", pollResult.Status)
@@ -89,7 +88,7 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	// Step 3: User logs in via browser and approves
 	browserClient, xsrfToken := loginAndGetXSRF(t, baseURL, "cliuser", "clipassword")
 
-	approveBody, _ := json.Marshal(handlers.CLIAuthApproveRequest{Code: initResult.Code, Comment: "my-workstation"})
+	approveBody, _ := json.Marshal(common.CLIAuthApproveRequest{Code: initResult.Code, Comment: "my-workstation"})
 	approveReq, err := http.NewRequest("POST", baseURL+"/auth/cli/approve", bytes.NewBuffer(approveBody))
 	require.NoError(t, err)
 	approveReq.Header.Set("Content-Type", "application/json")
@@ -100,13 +99,13 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	require.Equal(t, http.StatusOK, approveResp.StatusCode)
 
 	// Step 4: CLI polls — should now be approved with token
-	pollBody2, _ := json.Marshal(handlers.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
+	pollBody2, _ := json.Marshal(common.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
 	pollResp2, err := http.Post(baseURL+"/auth/cli/poll", "application/json", bytes.NewBuffer(pollBody2))
 	require.NoError(t, err, "cli poll request failed")
 	defer pollResp2.Body.Close()
 	require.Equal(t, http.StatusOK, pollResp2.StatusCode)
 
-	var pollResult2 handlers.CLIAuthPollResponse
+	var pollResult2 common.CLIAuthPollResponse
 	err = json.NewDecoder(pollResp2.Body).Decode(&pollResult2)
 	require.NoError(t, err)
 	require.Equal(t, "approved", pollResult2.Status)
@@ -120,7 +119,7 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	require.Equal(t, user.ID, token.UserID)
 
 	// Step 6: Session should be consumed (one-time use)
-	pollBody3, _ := json.Marshal(handlers.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
+	pollBody3, _ := json.Marshal(common.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
 	pollResp3, err := http.Post(baseURL+"/auth/cli/poll", "application/json", bytes.NewBuffer(pollBody3))
 	require.NoError(t, err, "cli poll request failed")
 	defer pollResp3.Body.Close()

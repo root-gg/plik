@@ -51,7 +51,7 @@ Core types used throughout the server:
 | `link_preview_bot.go` | `IsLinkPreviewBot()` — detects messaging apps link preview bots from their User-Agent |
 | `user.go` | `User` struct + provider constants (`local`/`google`/`ovh`/`oidc`/`github`), includes `Theme` field for webapp theme preference |
 | `token.go` | `Token` struct — prefixed opaque tokens (`plik_` + Base62 random + CRC32 checksum). Backward-compatible with legacy UUIDv4 tokens. |
-| `cli_auth_session.go` | `CLIAuthSession` struct — ephemeral device auth sessions for CLI login |
+| `cli_auth_session.go` | `CLIAuthSession` struct — ephemeral device auth sessions for CLI login, and the messages of `/auth/cli/*` (e.g. `CLIAuthInitRequest`), shared with the client |
 | `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(upload, file)` — centralise all download link construction. |
 | `feature_flags.go` | Feature flag types: `disabled`/`enabled`/`default`/`forced` |
 | `settings.go` | `Setting` struct — server-level key/value (e.g., auth signing key) |
