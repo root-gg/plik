@@ -318,7 +318,6 @@
         "authorizedDescription": "CLI クライアントの認証が完了しました。このページを閉じてターミナルに戻ってください。",
         "returnToPlik": "Plik に戻る",
         "authorizationFailed": "許可に失敗しました",
-        "failedToApprove": "CLI ログインの許可に失敗しました",
         "tryAgain": "再試行",
         "defaultComment": "CLI クライアントから作成"
     },

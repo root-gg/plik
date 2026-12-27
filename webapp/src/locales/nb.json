@@ -318,7 +318,6 @@
         "authorizedDescription": "CLI-klienten din er autentisert. Du kan lukke denne siden og gå tilbake til terminalen.",
         "returnToPlik": "Gå tilbake til Plik",
         "authorizationFailed": "Autorisering mislyktes",
-        "failedToApprove": "Kunne ikke godkjenne CLI-innlogging",
         "tryAgain": "Prøv igjen",
         "defaultComment": "Opprettet fra CLI-klient"
     },

@@ -318,7 +318,6 @@
         "authorizedDescription": "Twój klient CLI został uwierzytelniony. Możesz zamknąć tę stronę i wrócić do terminala.",
         "returnToPlik": "Powrót do Plik",
         "authorizationFailed": "Autoryzacja nie powiodła się",
-        "failedToApprove": "Nie udało się zatwierdzić logowania CLI",
         "tryAgain": "Spróbuj ponownie",
         "defaultComment": "Logowanie CLI"
     },

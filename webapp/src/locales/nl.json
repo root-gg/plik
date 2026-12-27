@@ -318,7 +318,6 @@
         "authorizedDescription": "Uw CLI-client is geauthenticeerd. U kunt deze pagina sluiten en terugkeren naar uw terminal.",
         "returnToPlik": "Terug naar Plik",
         "authorizationFailed": "Autorisatie mislukt",
-        "failedToApprove": "Kon CLI-login niet goedkeuren",
         "tryAgain": "Opnieuw proberen",
         "defaultComment": "CLI-login"
     },

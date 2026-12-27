@@ -318,7 +318,6 @@
         "authorizedDescription": "Ihr CLI-Client wurde authentifiziert. Sie können diese Seite schließen und zum Terminal zurückkehren.",
         "returnToPlik": "Zurück zu Plik",
         "authorizationFailed": "Autorisierung fehlgeschlagen",
-        "failedToApprove": "CLI-Anmeldung konnte nicht genehmigt werden",
         "tryAgain": "Erneut versuchen",
         "defaultComment": "CLI-Anmeldung"
     },

@@ -318,7 +318,6 @@
         "authorizedDescription": "আপনার CLI ক্লায়েন্টের পরিচয় যাচাই হয়েছে। এই পাতা বন্ধ করে টার্মিনালে ফিরে যেতে পারেন।",
         "returnToPlik": "Plik-এ ফিরে যান",
         "authorizationFailed": "অনুমতি দেওয়া যায়নি",
-        "failedToApprove": "CLI লগইন অনুমোদন করা যায়নি",
         "tryAgain": "আবার চেষ্টা করুন",
         "defaultComment": "CLI ক্লায়েন্ট থেকে তৈরি"
     },

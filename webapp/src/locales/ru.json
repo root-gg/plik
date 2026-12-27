@@ -318,7 +318,6 @@
         "authorizedDescription": "CLI-клиент успешно авторизован. Вы можете закрыть эту страницу и вернуться к терминалу.",
         "returnToPlik": "Вернуться к Plik",
         "authorizationFailed": "Ошибка авторизации",
-        "failedToApprove": "Не удалось авторизовать CLI",
         "tryAgain": "Попробовать снова",
         "defaultComment": "Вход CLI"
     },

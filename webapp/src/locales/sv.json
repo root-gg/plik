@@ -318,7 +318,6 @@
         "authorizedDescription": "Din CLI-klient har autentiserats. Du kan stänga den här sidan och gå tillbaka till terminalen.",
         "returnToPlik": "Tillbaka till Plik",
         "authorizationFailed": "Auktorisering misslyckades",
-        "failedToApprove": "Kunde inte godkänna CLI-inloggning",
         "tryAgain": "Försök igen",
         "defaultComment": "Skapad från CLI-klient"
     },

@@ -318,7 +318,6 @@
         "authorizedDescription": "Il tuo client CLI è stato autenticato. Puoi chiudere questa pagina e tornare al terminale.",
         "returnToPlik": "Torna a Plik",
         "authorizationFailed": "Autorizzazione fallita",
-        "failedToApprove": "Impossibile approvare l'accesso CLI",
         "tryAgain": "Riprova",
         "defaultComment": "Accesso CLI"
     },

@@ -318,7 +318,6 @@
         "authorizedDescription": "您的 CLI 客户端已完成认证。您可以关闭此页面并返回终端。",
         "returnToPlik": "返回 Plik",
         "authorizationFailed": "授权失败",
-        "failedToApprove": "CLI 登录授权失败",
         "tryAgain": "重试",
         "defaultComment": "CLI 登录"
     },

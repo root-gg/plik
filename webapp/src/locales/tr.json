@@ -318,7 +318,6 @@
         "authorizedDescription": "CLI istemcinizin kimliği doğrulandı. Bu sayfayı kapatıp terminalinize dönebilirsiniz.",
         "returnToPlik": "Plik'e dön",
         "authorizationFailed": "Yetkilendirme başarısız",
-        "failedToApprove": "CLI girişi onaylanamadı",
         "tryAgain": "Tekrar dene",
         "defaultComment": "CLI istemcisinden oluşturuldu"
     },

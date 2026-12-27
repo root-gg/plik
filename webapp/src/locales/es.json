@@ -318,7 +318,6 @@
         "authorizedDescription": "Su cliente CLI ha sido autenticado. Puede cerrar esta página y volver a su terminal.",
         "returnToPlik": "Volver a Plik",
         "authorizationFailed": "Autorización fallida",
-        "failedToApprove": "No se pudo aprobar el inicio de sesión CLI",
         "tryAgain": "Intentar de nuevo",
         "defaultComment": "Inicio de sesión CLI"
     },

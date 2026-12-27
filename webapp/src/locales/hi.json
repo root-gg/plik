@@ -318,7 +318,6 @@
         "authorizedDescription": "आपका CLI क्लाइंट प्रमाणित हो गया है। आप इस पृष्ठ को बंद करके अपने टर्मिनल पर लौट सकते हैं।",
         "returnToPlik": "Plik पर लौटें",
         "authorizationFailed": "अधिकरण विफल",
-        "failedToApprove": "CLI लॉगिन स्वीकृत करने में विफल",
         "tryAgain": "पुनः प्रयास करें",
         "defaultComment": "CLI क्लाइंट से बनाया गया"
     },
