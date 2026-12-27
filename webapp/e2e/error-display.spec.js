@@ -62,6 +62,19 @@ test.describe('Error display components', () => {
         await expect(page.getByRole('button', { name: 'Tokens', exact: true })).toBeVisible()
     })
 
+    test('the page does not open without the settings of the server', async ({ authenticatedPage: page }) => {
+        await page.route('**/config', (route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<html></html>' }))
+        await page.goto('/#/home/uploads')
+        await page.reload()
+
+        await expect(page.locator('main .glass-card.border-danger-500\\/50')).toContainText('Unknown error')
+        await expect(page).toHaveURL(/#\/home\/uploads$/)
+
+        await page.unroute('**/config')
+        await page.getByRole('button', { name: 'Try again' }).click()
+        await expect(page.getByRole('button', { name: 'Tokens', exact: true })).toBeVisible()
+    })
+
     test('the HTML page of a proxy is not shown as an error', async ({ page }) => {
         await page.route('**/upload/someuploadid', (route) => route.fulfill({
             status: 502, contentType: 'text/html', body: '<html><head><title>502 Bad Gateway</title></head></html>',

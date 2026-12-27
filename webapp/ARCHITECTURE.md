@@ -95,7 +95,7 @@ The router's `beforeEach` guard enforces authentication in three layers (checked
 
 CLI auth approval (`to.name === 'cli-auth'`) always requires authentication regardless of auth mode.
 
-When the session could not be checked (`auth.error`), the guard lets every route through: `App.vue` shows the error instead of the page.
+When the server configuration could not be loaded (`config.error`) or the session could not be checked (`auth.error`), the guard lets every route through: `App.vue` shows the error instead of the page.
 
 > **Gotcha**: In `main.js`, `app.use(router)` is called inside the `Promise.all([loadConfig(), loadSettings()]).then(checkSession).then(...)` callback, NOT before it. This is critical because the router's navigation guards rely on `config.feature_authentication` being loaded, and the UI needs settings (name, background, custom CSS/JS) resolved before rendering. Installing the router before these load would cause the forced-auth guard to see default values and the UI to flash with empty branding.
 
