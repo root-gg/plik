@@ -117,7 +117,7 @@ Implements a device authorization flow for CLI authentication:
 3. Polls POST `/auth/cli/poll` with code + secret every 2s
 4. On approval, returns the token. `--login` saves it to `~/.plikrc` via surgical text patching (`patchToken`) that preserves user comments and profile ordering. The first-run setup writes it with the rest of the new file
 
-`saveToken()` performs an in-place edit of the raw config file bytes — it finds the correct `Token = "..."` line (top-level or inside `[Profiles.<name>]`) and replaces only its value. If no Token line exists, one is inserted after the URL line (if present), otherwise right after the section header. This avoids the full-file rewrite that `writeConfig()` would produce.
+`patchToken()` edits the raw config file bytes — it finds the correct `Token = "..."` line (top-level or inside `[Profiles.<name>]`) and replaces only its value. If no Token line exists, one is inserted after the URL line (if present), otherwise right after the section header. This avoids the full-file rewrite that `writeConfig()` would produce.
 
 **`--update-plikrc`** is the intentional counterpart: it calls `loadPlikrc()` → `saveConfig()` to rewrite the entire file in canonical format, preserving all values and profile definitions but replacing custom comments with standard inline comments. A `[y/N]` confirmation prompt is shown unless `--yes` is set.
 
