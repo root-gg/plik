@@ -3,7 +3,6 @@ package common
 import (
 	"regexp"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -58,12 +57,4 @@ func TestGenerateSecret(t *testing.T) {
 	matched, err := regexp.MatchString(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`, secret)
 	require.NoError(t, err)
 	require.True(t, matched, "secret is not a valid UUID: %s", secret)
-}
-
-func TestCLIAuthSession_IsExpired(t *testing.T) {
-	session := NewCLIAuthSession()
-	require.False(t, session.IsExpired(), "new session should not be expired")
-
-	session.ExpiresAt = time.Now().Add(-1 * time.Second)
-	require.True(t, session.IsExpired(), "session with past expiry should be expired")
 }

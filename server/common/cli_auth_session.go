@@ -65,11 +65,6 @@ func NewCLIAuthSession() *CLIAuthSession {
 	}
 }
 
-// IsExpired returns true if the session has passed its TTL
-func (s *CLIAuthSession) IsExpired() bool {
-	return time.Now().After(s.ExpiresAt)
-}
-
 // generateCode creates a human-readable 8-character code in the format XXXX-XXXX
 func generateCode() string {
 	const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // No 0/O/1/I to avoid confusion

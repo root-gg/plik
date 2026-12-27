@@ -65,14 +65,8 @@ func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		ExpiresIn: 300,
 	}
 
-	respBytes, err := json.Marshal(result)
-	if err != nil {
-		ctx.InternalServerError("unable to serialize response", err)
-		return
-	}
-
 	resp.Header().Set("Content-Type", "application/json")
-	_, _ = resp.Write(respBytes)
+	common.WriteJSONResponse(resp, result)
 }
 
 // CLIAuthApprove is called by the browser (authenticated user) to approve a CLI login session.
@@ -125,13 +119,6 @@ func CLIAuthApprove(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 
 	if session == nil {
 		ctx.NotFound("CLI auth session not found or expired")
-		return
-	}
-
-	if session.IsExpired() {
-		// Clean up expired session
-		_ = ctx.GetMetadataBackend().DeleteCLIAuthSession(session.Code)
-		ctx.NotFound("CLI auth session has expired")
 		return
 	}
 
@@ -220,12 +207,6 @@ func CLIAuthPoll(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	if session.IsExpired() {
-		_ = ctx.GetMetadataBackend().DeleteCLIAuthSession(session.Code)
-		ctx.NotFound("CLI auth session has expired")
-		return
-	}
-
 	if session.Status == "pending" {
 		resp.Header().Set("Content-Type", "application/json")
 		_, _ = resp.Write([]byte(`{"status":"pending"}`))
@@ -241,12 +222,6 @@ func CLIAuthPoll(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 	// Delete the session after consumption
 	_ = ctx.GetMetadataBackend().DeleteCLIAuthSession(session.Code)
 
-	respBytes, err := json.Marshal(result)
-	if err != nil {
-		ctx.InternalServerError("unable to serialize response", err)
-		return
-	}
-
 	resp.Header().Set("Content-Type", "application/json")
-	_, _ = resp.Write(respBytes)
+	common.WriteJSONResponse(resp, result)
 }
