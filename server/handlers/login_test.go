@@ -307,9 +307,10 @@ func TestLoginStartedInAnotherBrowser(t *testing.T) {
 }
 
 func TestLoginCanceledByTheUser(t *testing.T) {
-	ctx, _ := newLoginContext(t)
-	callback := httptest.NewRequest("GET", "/auth/google/callback?error=access_denied&state=state", nil)
-	context.TestBadRequest(t, googleMethod.finish(ctx, callback), "missing oauth2 authorization code")
+	ctx, provider := newLoginContext(t)
+	callback := googleMethod.start(t, ctx, provider)
+	callback.URL.RawQuery = "error=access_denied&state=" + callback.URL.Query().Get("state")
+	context.TestForbidden(t, googleMethod.finish(ctx, callback), "login canceled or refused by the provider : access_denied")
 }
 
 // The cookie has to come back with the callback, with and without HTTPS

@@ -171,7 +171,9 @@ plik --login
 This starts a device authorization flow:
 1. The CLI displays a **verification code** and opens a URL in your browser
 2. In the browser, log in (if needed) and **approve** the CLI login by confirming the code
-3. The CLI automatically receives a token and saves it to `~/.plikrc`
+3. The CLI automatically receives a token and saves it to `~/.plikrc`, or to the file of the `PLIKRC` environment variable
+
+If your settings come from `/etc/plik/plikrc`, they are copied to `~/.plikrc` with the token. Later changes in `/etc/plik/plikrc` no longer apply to you.
 
 ::: tip
 The token created via `--login` is identical to tokens created in the web UI. It appears in your token list and can be revoked from the web UI at any time.

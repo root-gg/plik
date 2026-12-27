@@ -51,16 +51,21 @@ test.describe('Authentication', () => {
 
         // Click the "Sign out" button in the sidebar
         await page.getByRole('button', { name: 'Sign out', exact: true }).click()
-        await page.waitForLoadState('networkidle')
+        await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()
 
-        // After logout, navigate to /home via a fresh full page load
-        await page.goto('/#/clients')
-        await page.waitForLoadState('networkidle')
+        // The reload reads the session again
         await page.goto('/#/home')
-        await page.waitForLoadState('networkidle')
-
-        // Should be redirected to login page (requiresAuth guard)
+        await page.reload()
         await expect(page.getByText('Sign in to your account')).toBeVisible({ timeout: 5_000 })
+    })
+
+    test('a failed logout shows the error, the user is still logged in', async ({ authenticatedPage: page }) => {
+        await page.route('**/auth/logout', (route) => route.abort())
+        await page.goto('/#/home')
+        await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+
+        await expect(page.locator('main .glass-card.border-danger-500\\/50')).toContainText('Network error')
+        await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
     })
 })
 

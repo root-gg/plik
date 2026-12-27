@@ -78,7 +78,7 @@ const router = createRouter({
 // The intended destination is saved in sessionStorage so it survives OAuth round-trips.
 router.beforeEach((to) => {
     // App.vue shows the error instead of the page
-    if (auth.error) return true
+    if (config.error || auth.error) return true
 
     // If already authenticated and visiting login, redirect to the intended destination
     if (to.name === 'login' && auth.user) {

@@ -54,8 +54,8 @@ const footerHTML = computed(() => {
 
     <!-- Main Content Area -->
     <div class="flex-1 flex relative z-10">
-      <main v-if="auth.error" class="flex-1 p-4">
-        <ErrorState :message="auth.error" @retry="reload" />
+      <main v-if="config.error || auth.error" class="flex-1 p-4">
+        <ErrorState :message="config.error || auth.error" @retry="reload" />
       </main>
       <router-view v-else v-slot="{ Component }">
         <transition name="fade" mode="out-in">

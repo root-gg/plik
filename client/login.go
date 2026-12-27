@@ -39,6 +39,9 @@ type cliAuthPollResponse struct {
 	Token  string `json:"token,omitempty"`
 }
 
+// webURLRe matches the address of a web page. Opening anything else could run a program, e.g. C:\evil.exe
+var webURLRe = regexp.MustCompile(`^https?://`)
+
 // login performs the device authorization flow.
 // It initiates a session on the server, displays a URL for the user to
 // authenticate in their browser, polls for approval, and returns the token.
@@ -53,6 +56,7 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 		return "", fmt.Errorf("unable to serialize init request: %s", err)
 	}
 
+	start := time.Now()
 	resp, err := client.HTTPClient.Post(serverURL+"/auth/cli/init", "application/json", bytes.NewBuffer(initBody))
 	if err != nil {
 		return "", fmt.Errorf("unable to contact server: %s", err)
@@ -74,11 +78,12 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 		return "", fmt.Errorf("unable to parse response: %s", err)
 	}
 
-	// Step 2: Build verify URL from client config (not server response)
-	// The server's VerifyURL may use its internal address (e.g. 127.0.0.1:8080)
-	verifyURL := fmt.Sprintf("%s/#/cli-auth?code=%s", serverURL, initResp.Code)
-	if hostname != "" {
-		verifyURL += "&hostname=" + url.QueryEscape(hostname)
+	// Step 2: Show the page to approve the login.
+	// Without PlikDomain, the link of the server has its internal address (e.g. 127.0.0.1:8080)
+	verifyURL := fmt.Sprintf("%s/#/cli-auth?code=%s&hostname=%s", serverURL, initResp.Code, url.QueryEscape(hostname))
+	config, err := client.GetServerConfig()
+	if err == nil && config.PlikDomain != "" && webURLRe.MatchString(initResp.VerifyURL) {
+		verifyURL = initResp.VerifyURL
 	}
 
 	fmt.Printf("\n  Open this URL in your browser to authenticate:\n\n")
@@ -91,12 +96,10 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 
 	// Step 3: Poll for approval
 	timeout := time.Duration(initResp.ExpiresIn) * time.Second
-	deadline := time.Now().Add(timeout)
+	deadline := start.Add(timeout)
 	pollInterval := 2 * time.Second
 
 	for time.Now().Before(deadline) {
-		time.Sleep(pollInterval)
-
 		token, err = pollForToken(client, serverURL, initResp.Code, initResp.Secret)
 		if err != nil {
 			return "", err
@@ -106,6 +109,8 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 			fmt.Printf("\n\n  ✓ Authenticated!\n")
 			return token, nil
 		}
+
+		time.Sleep(pollInterval)
 	}
 
 	fmt.Printf("\n\n")
@@ -126,6 +131,10 @@ func pollForToken(client *plik.Client, serverURL, code, secret string) (string, 
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode >= http.StatusInternalServerError {
+		// The server may be restarting, e.g. a 502 from its proxy — keep polling
+		return "", nil
+	}
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
 		return "", fmt.Errorf("poll error (%d): %s", resp.StatusCode, string(body))
@@ -148,9 +157,11 @@ func pollForToken(client *plik.Client, serverURL, code, secret string) (string, 
 	return "", nil
 }
 
-// saveToken performs a surgical edit of ~/.plikrc, updating only the Token
-// value in the correct section (top-level or a named profile). All other
-// content — comments, whitespace, profile ordering — is preserved verbatim.
+// saveToken saves the token in the .plikrc of the user, in the active profile if there is one.
+// The rest of the file is kept as is.
+//
+// If the settings come from /etc/plik/plikrc, they are copied to ~/.plikrc with the token:
+// the first file is shared by the users of the computer.
 func saveToken(cfg *CliConfig, token string) error {
 	path := cfg.ConfigPath
 	if path == "" {
@@ -172,7 +183,7 @@ func saveToken(cfg *CliConfig, token string) error {
 		return err
 	}
 
-	return os.WriteFile(path, patched, 0600)
+	return os.WriteFile(configFilePath(), patched, 0600)
 }
 
 // tokenLineRe matches a TOML Token assignment, whatever its case:  token = 'value'  # optional comment

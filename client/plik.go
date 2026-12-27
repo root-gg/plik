@@ -171,7 +171,7 @@ Examples:
 			fmt.Printf("  Warning: unable to save token to config: %s\n", err)
 			fmt.Printf("  Add it to your .plikrc manually.\n")
 		} else {
-			fmt.Printf("  Token saved to ~/.plikrc\n")
+			fmt.Printf("  Token saved to %s\n", configFilePath())
 		}
 		fmt.Printf("  Token: %s\n\n", token)
 		os.Exit(0)

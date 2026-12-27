@@ -120,7 +120,7 @@ func configLine(w io.Writer, kv, comment string) {
 
 // writeConfig writes a PlikrcFile as human-readable, commented TOML.
 // This produces the same format as the .plikrc template, with logical grouping
-// and inline comments. Used by both the first-run wizard and saveToken.
+// and inline comments. Used by the first-run wizard and --update-plikrc.
 //
 // TOML requires all bare key-value pairs (scalars) before any [Table] sections.
 // Once a [Table] header appears, all subsequent bare keys belong to that table
@@ -333,8 +333,7 @@ func writeProfileSection(w io.Writer, profile *CliConfig, profileName string, md
 		isDefined := hasMetadata && isDefinedInProfile(md, profileName, field.Name)
 
 		// Write field if it was explicitly defined in TOML (preserves intentional
-		// zero values like `false`) OR if it has a non-zero value (catches
-		// programmatic additions like Token set by saveToken).
+		// zero values like `false`) OR if it has a non-zero value.
 		if !isDefined && isZero {
 			continue
 		}

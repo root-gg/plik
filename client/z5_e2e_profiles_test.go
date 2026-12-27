@@ -3,7 +3,6 @@ package main
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -216,79 +215,6 @@ Token = ""
 
 	meta := getUploadMetadata(t, result.Stdout)
 	require.Equal(t, false, meta["oneShot"], "explicit -P should override DefaultProfile")
-}
-
-// TestCLI_Profile_SaveToken_RoundTrip writes a sparse config with 3 profiles,
-// calls saveToken on one, then re-reads and verifies:
-// - token landed in the correct profile
-// - other profiles are untouched
-// - the file stays sparse (no zero-value bloat)
-func TestCLI_Profile_SaveToken_RoundTrip(t *testing.T) {
-	dir := t.TempDir()
-	plikrc := filepath.Join(dir, ".plikrc")
-
-	original := `URL = "https://plik.example.com"
-Token = "base-token"
-DefaultProfile = "local"
-
-[Profiles.local]
-URL = "http://127.0.0.1:8080"
-AutoUpdate = false
-
-[Profiles.work]
-URL = "https://plik.work.corp"
-Token = "work-token"
-
-[Profiles.zip]
-Archive = true
-ArchiveMethod = "zip"
-`
-	err := os.WriteFile(plikrc, []byte(original), 0600)
-	require.NoError(t, err)
-
-	// Simulate plik -P local --login completing auth
-	cfg := &CliConfig{
-		ConfigPath:     plikrc,
-		ActiveProfiles: []string{"local"},
-	}
-	err = saveToken(cfg, "new-local-token")
-	require.NoError(t, err)
-
-	// Re-read and verify
-	config, err := LoadConfigFromFile(plikrc, "local")
-	require.NoError(t, err)
-	require.Equal(t, "new-local-token", config.Token, "token should be saved to local profile")
-
-	// Other profiles untouched
-	config2, err := LoadConfigFromFile(plikrc, "work")
-	require.NoError(t, err)
-	require.Equal(t, "work-token", config2.Token, "work profile token should be untouched")
-
-	config3, err := LoadConfigFromFile(plikrc, "zip")
-	require.NoError(t, err)
-	require.True(t, config3.Archive, "zip profile archive setting should be untouched")
-
-	// Base token untouched
-	configBase, err := LoadConfigFromFile(plikrc, "")
-	require.NoError(t, err)
-	require.Equal(t, "new-local-token", configBase.Token, "DefaultProfile local token should show when loaded via default")
-
-	// File is still sparse — zip profile should not have URL/Token/etc.
-	content, err := os.ReadFile(plikrc)
-	require.NoError(t, err)
-	output := string(content)
-
-	zipStart := findProfileSection(output, "zip")
-	require.NotEqual(t, -1, zipStart)
-	zipSection := output[zipStart:]
-	require.NotContains(t, zipSection, "URL =", "zip profile should not have URL field")
-	require.NotContains(t, zipSection, "Token =", "zip profile should not have Token field")
-	require.Contains(t, zipSection, "Archive = true")
-}
-
-// findProfileSection returns the byte offset of [Profiles.<name>] in output, or -1.
-func findProfileSection(output, name string) int {
-	return strings.Index(output, "[Profiles."+name+"]")
 }
 
 // TestCLI_Profile_Composition_Upload verifies that composing two profiles
