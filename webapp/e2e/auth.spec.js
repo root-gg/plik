@@ -159,45 +159,25 @@ test.describe('OAuth provider buttons', () => {
         await expect(page.getByText('or continue with')).not.toBeVisible()
     })
 
-    test('Google button shows when enabled', async ({ page, withConfig }) => {
-        await withConfig({ googleAuthentication: true })
-        await page.goto('/#/login')
-        await page.waitForLoadState('networkidle')
+    for (const [provider, name] of [['google', 'Google'], ['github', 'GitHub'], ['ovh', 'OVH'], ['oidc', 'Keycloak']]) {
+        test(`${name} button opens the login page of the provider`, async ({ page, withConfig }) => {
+            await withConfig({ [`${provider}Authentication`]: true, oidcProviderName: 'Keycloak' })
+            await page.route(`**/auth/${provider}/login`, (route) => route.fulfill({ body: 'https://provider.example.com/' }))
+            await page.route('https://provider.example.com/', (route) => route.fulfill({ body: 'Login page of the provider' }))
+            await page.goto('/#/login')
 
-        await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
-        await expect(page.getByText('or continue with')).toBeVisible()
-    })
-
-    test('OVH button shows when enabled', async ({ page, withConfig }) => {
-        await withConfig({ ovhAuthentication: true })
-        await page.goto('/#/login')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.getByRole('button', { name: 'Sign in with OVH' })).toBeVisible()
-        await expect(page.getByText('or continue with')).toBeVisible()
-    })
-
-    test('OIDC button shows with provider name when enabled', async ({ page, withConfig }) => {
-        await withConfig({ oidcAuthentication: true, oidcProviderName: 'Keycloak' })
-        await page.goto('/#/login')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.getByRole('button', { name: 'Sign in with Keycloak' })).toBeVisible()
-        await expect(page.getByText('or continue with')).toBeVisible()
-    })
-
-    test('all OAuth buttons show when all providers enabled', async ({ page, withConfig }) => {
-        await withConfig({
-            googleAuthentication: true,
-            ovhAuthentication: true,
-            oidcAuthentication: true,
-            oidcProviderName: 'Okta',
+            await expect(page.getByText('or continue with')).toBeVisible()
+            await page.getByRole('button', { name: `Sign in with ${name}` }).click()
+            await expect(page.getByText('Login page of the provider')).toBeVisible()
         })
-        await page.goto('/#/login')
-        await page.waitForLoadState('networkidle')
+    }
 
-        await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
-        await expect(page.getByRole('button', { name: 'Sign in with OVH' })).toBeVisible()
-        await expect(page.getByRole('button', { name: 'Sign in with Okta' })).toBeVisible()
+    test('a provider button shows the error of the server', async ({ page, withConfig }) => {
+        await withConfig({ githubAuthentication: true })
+        await page.route('**/auth/github/login', (route) => route.fulfill({ status: 400, body: 'GitHub authentication is disabled' }))
+        await page.goto('/#/login')
+
+        await page.getByRole('button', { name: 'Sign in with GitHub' }).click()
+        await expect(page.getByText('GitHub authentication is disabled')).toBeVisible()
     })
 })

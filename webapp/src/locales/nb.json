@@ -292,18 +292,10 @@
         "signingIn": "Logger inn...",
         "signIn": "Logg inn",
         "orContinueWith": "eller fortsett med",
-        "signInWithGoogle": "Logg inn med Google",
-        "signInWithOvh": "Logg inn med OVH",
         "signInWithProvider": "Logg inn med {provider}",
         "backToUpload": "← Tilbake til opplasting",
         "pleaseEnterCredentials": "Skriv inn brukernavn og passord",
-        "invalidCredentials": "Ugyldig legitimasjon",
-        "loginFailed": "Innlogging mislyktes",
-        "googleLoginFailed": "Google-innlogging mislyktes",
-        "ovhLoginFailed": "OVH-innlogging mislyktes",
-        "oidcLoginFailed": "OIDC-innlogging mislyktes",
-        "signInWithGithub": "Logg inn med GitHub",
-        "githubLoginFailed": "GitHub-innlogging mislyktes"
+        "invalidCredentials": "Ugyldig legitimasjon"
     },
     "clientsView": {
         "title": "CLI-klienter",

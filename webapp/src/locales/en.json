@@ -292,18 +292,10 @@
         "signingIn": "Signing in...",
         "signIn": "Sign in",
         "orContinueWith": "or continue with",
-        "signInWithGoogle": "Sign in with Google",
-        "signInWithOvh": "Sign in with OVH",
         "signInWithProvider": "Sign in with {provider}",
         "backToUpload": "← Back to upload",
         "pleaseEnterCredentials": "Please enter login and password",
-        "invalidCredentials": "Invalid credentials",
-        "loginFailed": "Login failed",
-        "googleLoginFailed": "Google login failed",
-        "ovhLoginFailed": "OVH login failed",
-        "oidcLoginFailed": "OIDC login failed",
-        "signInWithGithub": "Sign in with GitHub",
-        "githubLoginFailed": "GitHub login failed"
+        "invalidCredentials": "Invalid credentials"
     },
     "clientsView": {
         "title": "CLI Clients",

@@ -292,18 +292,10 @@
         "signingIn": "Connexion en cours...",
         "signIn": "Se connecter",
         "orContinueWith": "ou continuer avec",
-        "signInWithGoogle": "Se connecter avec Google",
-        "signInWithOvh": "Se connecter avec OVH",
         "signInWithProvider": "Se connecter avec {provider}",
         "backToUpload": "← Retour à l'envoi",
         "pleaseEnterCredentials": "Veuillez entrer identifiant et mot de passe",
-        "invalidCredentials": "Identifiants invalides",
-        "loginFailed": "Échec de la connexion",
-        "googleLoginFailed": "Échec de la connexion Google",
-        "ovhLoginFailed": "Échec de la connexion OVH",
-        "oidcLoginFailed": "Échec de la connexion OIDC",
-        "signInWithGithub": "Se connecter avec GitHub",
-        "githubLoginFailed": "Échec de la connexion GitHub"
+        "invalidCredentials": "Identifiants invalides"
     },
     "clientsView": {
         "title": "Clients CLI",

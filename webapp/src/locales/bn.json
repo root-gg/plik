@@ -292,18 +292,10 @@
         "signingIn": "সাইন ইন হচ্ছে...",
         "signIn": "সাইন ইন",
         "orContinueWith": "অথবা এগুলো দিয়ে এগোন",
-        "signInWithGoogle": "Google দিয়ে সাইন ইন করুন",
-        "signInWithOvh": "OVH দিয়ে সাইন ইন করুন",
         "signInWithProvider": "{provider} দিয়ে সাইন ইন করুন",
         "backToUpload": "← আপলোডে ফিরে যান",
         "pleaseEnterCredentials": "লগইন ও পাসওয়ার্ড দিন",
-        "invalidCredentials": "লগইন বা পাসওয়ার্ড ভুল",
-        "loginFailed": "লগইন হয়নি",
-        "googleLoginFailed": "Google দিয়ে লগইন হয়নি",
-        "ovhLoginFailed": "OVH দিয়ে লগইন হয়নি",
-        "oidcLoginFailed": "OIDC দিয়ে লগইন হয়নি",
-        "signInWithGithub": "GitHub দিয়ে সাইন ইন করুন",
-        "githubLoginFailed": "GitHub দিয়ে লগইন হয়নি"
+        "invalidCredentials": "লগইন বা পাসওয়ার্ড ভুল"
     },
     "clientsView": {
         "title": "CLI ক্লায়েন্ট",

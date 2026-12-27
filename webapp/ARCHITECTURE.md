@@ -580,8 +580,7 @@ Reactive singleton holding `auth.user` (set on login, cleared on logout). Checke
 ### LoginView (`/#/login`)
 
 - Local login form (username + password → `POST /auth/local/login`) — **hidden** when `isFeatureEnabled('local_login')` returns `false` (i.e. `FeatureLocalLogin = "disabled"` on the server)
-- Conditional OAuth buttons (Google, GitHub, OVH) based on `config.googleAuthentication` / `config.githubAuthentication` / `config.ovhAuthentication`
-- OIDC button (label from `config.oidcProviderName`) → calls `GET /auth/oidc/login` to get the authorization URL, then `window.location.href` redirects to the OIDC provider
+- One button for each provider (Google, OVH, OIDC, GitHub) enabled in the configuration, e.g. `config.googleAuthentication`. `providerLogin(provider)` gets the login page of the provider with `GET /auth/{provider}/login` and opens it. The name of the OIDC one is `config.oidcProviderName`
 - "or continue with" divider only shown when both local login and at least one OAuth/OIDC provider are enabled
 - Redirects to the stored `sessionStorage` destination on success via `consumeRedirect()`, or `/` if none
 

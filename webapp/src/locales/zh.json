@@ -292,18 +292,10 @@
         "signingIn": "正在登录...",
         "signIn": "登录",
         "orContinueWith": "或使用以下方式登录",
-        "signInWithGoogle": "使用 Google 登录",
-        "signInWithOvh": "使用 OVH 登录",
         "signInWithProvider": "使用 {provider} 登录",
         "backToUpload": "← 返回上传",
         "pleaseEnterCredentials": "请输入用户名和密码",
-        "invalidCredentials": "凭据无效",
-        "loginFailed": "登录失败",
-        "googleLoginFailed": "Google 登录失败",
-        "ovhLoginFailed": "OVH 登录失败",
-        "oidcLoginFailed": "OIDC 登录失败",
-        "signInWithGithub": "使用 GitHub 登录",
-        "githubLoginFailed": "GitHub 登录失败"
+        "invalidCredentials": "凭据无效"
     },
     "clientsView": {
         "title": "CLI 客户端",

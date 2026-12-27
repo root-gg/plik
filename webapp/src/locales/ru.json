@@ -292,18 +292,10 @@
         "signingIn": "Вход...",
         "signIn": "Войти",
         "orContinueWith": "или войдите через",
-        "signInWithGoogle": "Войти через Google",
-        "signInWithOvh": "Войти через OVH",
         "signInWithProvider": "Войти через {provider}",
         "backToUpload": "← Назад к загрузке",
         "pleaseEnterCredentials": "Пожалуйста, введите логин и пароль",
-        "invalidCredentials": "Неверные учётные данные",
-        "loginFailed": "Ошибка входа",
-        "googleLoginFailed": "Ошибка входа через Google",
-        "ovhLoginFailed": "Ошибка входа через OVH",
-        "oidcLoginFailed": "Ошибка входа через OIDC",
-        "signInWithGithub": "Войти через GitHub",
-        "githubLoginFailed": "Ошибка входа через GitHub"
+        "invalidCredentials": "Неверные учётные данные"
     },
     "clientsView": {
         "title": "CLI-клиенты",

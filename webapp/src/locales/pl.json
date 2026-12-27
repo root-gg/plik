@@ -292,18 +292,10 @@
         "signingIn": "Logowanie...",
         "signIn": "Zaloguj",
         "orContinueWith": "lub kontynuuj z",
-        "signInWithGoogle": "Zaloguj przez Google",
-        "signInWithOvh": "Zaloguj przez OVH",
         "signInWithProvider": "Zaloguj przez {provider}",
         "backToUpload": "← Powrót do wysyłki",
         "pleaseEnterCredentials": "Wprowadź login i hasło",
-        "invalidCredentials": "Nieprawidłowe dane logowania",
-        "loginFailed": "Logowanie nie powiodło się",
-        "googleLoginFailed": "Logowanie przez Google nie powiodło się",
-        "ovhLoginFailed": "Logowanie przez OVH nie powiodło się",
-        "oidcLoginFailed": "Logowanie OIDC nie powiodło się",
-        "signInWithGithub": "Zaloguj przez GitHub",
-        "githubLoginFailed": "Logowanie przez GitHub nie powiodło się"
+        "invalidCredentials": "Nieprawidłowe dane logowania"
     },
     "clientsView": {
         "title": "Klienty CLI",

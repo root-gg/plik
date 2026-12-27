@@ -292,18 +292,10 @@
         "signingIn": "Inloggen...",
         "signIn": "Inloggen",
         "orContinueWith": "of ga verder met",
-        "signInWithGoogle": "Inloggen met Google",
-        "signInWithOvh": "Inloggen met OVH",
         "signInWithProvider": "Inloggen met {provider}",
         "backToUpload": "← Terug naar upload",
         "pleaseEnterCredentials": "Voer gebruikersnaam en wachtwoord in",
-        "invalidCredentials": "Ongeldige gegevens",
-        "loginFailed": "Inloggen mislukt",
-        "googleLoginFailed": "Inloggen met Google mislukt",
-        "ovhLoginFailed": "Inloggen met OVH mislukt",
-        "oidcLoginFailed": "OIDC-inloggen mislukt",
-        "signInWithGithub": "Inloggen met GitHub",
-        "githubLoginFailed": "GitHub-inloggen mislukt"
+        "invalidCredentials": "Ongeldige gegevens"
     },
     "clientsView": {
         "title": "CLI-clients",

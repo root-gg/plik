@@ -292,18 +292,10 @@
         "signingIn": "साइन इन हो रहा है…",
         "signIn": "साइन इन",
         "orContinueWith": "या इनसे जारी रखें",
-        "signInWithGoogle": "Google से साइन इन करें",
-        "signInWithOvh": "OVH से साइन इन करें",
         "signInWithProvider": "{provider} से साइन इन करें",
         "backToUpload": "← अपलोड पर वापस",
         "pleaseEnterCredentials": "कृपया लॉगिन और पासवर्ड दर्ज करें",
-        "invalidCredentials": "अमान्य क्रेडेंशियल्स",
-        "loginFailed": "लॉगिन विफल",
-        "googleLoginFailed": "Google लॉगिन विफल",
-        "ovhLoginFailed": "OVH लॉगिन विफल",
-        "oidcLoginFailed": "OIDC लॉगिन विफल",
-        "signInWithGithub": "GitHub से साइन इन करें",
-        "githubLoginFailed": "GitHub लॉगिन विफल"
+        "invalidCredentials": "अमान्य क्रेडेंशियल्स"
     },
     "clientsView": {
         "title": "CLI क्लाइंट",
