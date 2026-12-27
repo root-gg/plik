@@ -283,8 +283,12 @@ async function handleRevokeToken(token) {
 
 // ── Account ──
 async function handleLogout() {
-    await logout()
-    router.push('/')
+    try {
+        await logout()
+        router.push('/')
+    } catch (err) {
+        error.value = err.message
+    }
 }
 
 async function handleDeleteAccount() {

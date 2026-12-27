@@ -56,14 +56,10 @@ export async function login(loginName, password) {
 }
 
 /**
- * Log out (clears server session + cookies).
+ * Log out, throws an error if the server can't be reached: the session cookie is still there.
  */
 export async function logout() {
-    try {
-        await apiLogout()
-    } catch {
-        // Ignore errors on logout
-    }
+    await apiLogout()
     clearImpersonate()
     auth.user = null
     auth.originalUser = null
