@@ -114,7 +114,7 @@ Existing flat configs (no `[Profiles]` sections) are 100% backward compatible.
 Implements a device authorization flow for CLI authentication:
 1. POST `/auth/cli/init` with hostname → receives a code, secret, and verification URL
 2. Opens the verification URL in the user's browser (best-effort): the one of the server when it has a `PlikDomain`, otherwise one with the address of `.plikrc`. Only `http(s)` links of the server are used, anything else could run a program
-3. Polls POST `/auth/cli/poll` with code + secret every 2s
+3. Polls POST `/auth/cli/poll` with code + secret every 2s, until the login is approved or expires. A network error or a 5xx doesn't stop it
 4. On approval, returns the token. `--login` saves it to the file of the user (`$PLIKRC` or `~/.plikrc`, never `/etc/plik/plikrc` which is shared) via surgical text patching (`patchToken`) that preserves user comments and profile ordering. The first-run setup writes it with the rest of the new file
 
 `patchToken()` edits the raw config file bytes — it finds the correct `Token = "..."` line (top-level or inside `[Profiles.<name>]`) and replaces only its value. If no Token line exists, one is inserted after the URL line (if present), otherwise right after the section header. This avoids the full-file rewrite that `writeConfig()` would produce.

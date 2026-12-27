@@ -56,6 +56,7 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 		return "", fmt.Errorf("unable to serialize init request: %s", err)
 	}
 
+	start := time.Now()
 	resp, err := client.HTTPClient.Post(serverURL+"/auth/cli/init", "application/json", bytes.NewBuffer(initBody))
 	if err != nil {
 		return "", fmt.Errorf("unable to contact server: %s", err)
@@ -95,12 +96,10 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 
 	// Step 3: Poll for approval
 	timeout := time.Duration(initResp.ExpiresIn) * time.Second
-	deadline := time.Now().Add(timeout)
+	deadline := start.Add(timeout)
 	pollInterval := 2 * time.Second
 
 	for time.Now().Before(deadline) {
-		time.Sleep(pollInterval)
-
 		token, err = pollForToken(client, serverURL, initResp.Code, initResp.Secret)
 		if err != nil {
 			return "", err
@@ -110,6 +109,8 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 			fmt.Printf("\n\n  ✓ Authenticated!\n")
 			return token, nil
 		}
+
+		time.Sleep(pollInterval)
 	}
 
 	fmt.Printf("\n\n")
@@ -130,6 +131,10 @@ func pollForToken(client *plik.Client, serverURL, code, secret string) (string, 
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode >= http.StatusInternalServerError {
+		// The server may be restarting, e.g. a 502 from its proxy — keep polling
+		return "", nil
+	}
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
 		return "", fmt.Errorf("poll error (%d): %s", resp.StatusCode, string(body))

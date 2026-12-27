@@ -56,6 +56,17 @@ func loginWithFakeServer(t *testing.T, plikDomain string, verifyURL string, expi
 	return token, string(printed), err
 }
 
+func TestLoginWhileTheServerRestarts(t *testing.T) {
+	token, _, err := loginWithFakeServer(t, "", "", 300, "502", "approved")
+	require.NoError(t, err)
+	require.Equal(t, "secret", token)
+}
+
+func TestLoginTimeout(t *testing.T) {
+	_, _, err := loginWithFakeServer(t, "", "", 1)
+	require.ErrorContains(t, err, "timed out")
+}
+
 func TestLoginPage(t *testing.T) {
 	_, output, err := loginWithFakeServer(t, "https://plik.example.com", "https://plik.example.com/#/cli-auth?code=ABCD", 300, "approved")
 	require.NoError(t, err)
