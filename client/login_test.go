@@ -1,13 +1,78 @@
 package main
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/BurntSushi/toml"
 	"github.com/stretchr/testify/require"
+
+	"github.com/root-gg/plik/plik"
 )
+
+// loginWithFakeServer runs the login of the client, and returns its token and what it prints.
+// The server gives the answers to the polls one by one, e.g. "502", then the login is pending until it expires.
+func loginWithFakeServer(t *testing.T, plikDomain string, verifyURL string, expiresIn int, polls ...string) (token string, output string, err error) {
+	t.Setenv("PATH", "") // Don't open a browser
+	start := time.Now()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/config", func(resp http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprintf(resp, `{"plikDomain": %q}`, plikDomain)
+	})
+	mux.HandleFunc("/auth/cli/init", func(resp http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprintf(resp, `{"code": "ABCD", "verifyURL": %q, "expiresIn": %d}`, verifyURL, expiresIn)
+	})
+	mux.HandleFunc("/auth/cli/poll", func(resp http.ResponseWriter, _ *http.Request) {
+		poll := "pending"
+		if len(polls) > 0 {
+			poll, polls = polls[0], polls[1:]
+		}
+		switch {
+		case poll == "502":
+			http.Error(resp, "Bad Gateway", http.StatusBadGateway)
+		case time.Since(start) > time.Duration(expiresIn)*time.Second:
+			http.Error(resp, "CLI auth session has expired", http.StatusNotFound)
+		default:
+			_, _ = fmt.Fprintf(resp, `{"status": %q, "token": "secret"}`, poll)
+		}
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	stdout, err := os.Create(filepath.Join(t.TempDir(), "stdout"))
+	require.NoError(t, err)
+	defer func(old *os.File) { os.Stdout = old }(os.Stdout)
+	os.Stdout = stdout
+
+	token, err = login(server.URL, plik.NewClient(server.URL))
+	printed, readErr := os.ReadFile(stdout.Name())
+	require.NoError(t, readErr)
+	return token, string(printed), err
+}
+
+func TestLoginPage(t *testing.T) {
+	_, output, err := loginWithFakeServer(t, "https://plik.example.com", "https://plik.example.com/#/cli-auth?code=ABCD", 300, "approved")
+	require.NoError(t, err)
+	require.Contains(t, output, "https://plik.example.com/#/cli-auth?code=ABCD")
+
+	// The client keeps the address it knows
+	for _, test := range []struct{ name, plikDomain, verifyURL string }{
+		{"no PlikDomain", "", "http://192.0.2.1:8080/#/cli-auth?code=ABCD"},
+		{"PlikDomain without https://", "plik.example.com", "/#/cli-auth?code=ABCD"},
+		{"malicious server", "https://plik.example.com", `C:\evil.exe`},
+	} {
+		_, output, err = loginWithFakeServer(t, test.plikDomain, test.verifyURL, 300, "approved")
+		require.NoError(t, err, test.name)
+		require.Contains(t, output, "http://127.0.0.1:", test.name)
+		require.NotContains(t, output, test.verifyURL+"\n", test.name)
+	}
+}
 
 // /etc/plik/plikrc is shared by the users of the computer
 func TestSaveTokenInTheFileOfTheUser(t *testing.T) {

@@ -39,6 +39,9 @@ type cliAuthPollResponse struct {
 	Token  string `json:"token,omitempty"`
 }
 
+// webURLRe matches the address of a web page. Opening anything else could run a program, e.g. C:\evil.exe
+var webURLRe = regexp.MustCompile(`^https?://`)
+
 // login performs the device authorization flow.
 // It initiates a session on the server, displays a URL for the user to
 // authenticate in their browser, polls for approval, and returns the token.
@@ -74,11 +77,12 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 		return "", fmt.Errorf("unable to parse response: %s", err)
 	}
 
-	// Step 2: Build verify URL from client config (not server response)
-	// The server's VerifyURL may use its internal address (e.g. 127.0.0.1:8080)
-	verifyURL := fmt.Sprintf("%s/#/cli-auth?code=%s", serverURL, initResp.Code)
-	if hostname != "" {
-		verifyURL += "&hostname=" + url.QueryEscape(hostname)
+	// Step 2: Show the page to approve the login.
+	// Without PlikDomain, the link of the server has its internal address (e.g. 127.0.0.1:8080)
+	verifyURL := fmt.Sprintf("%s/#/cli-auth?code=%s&hostname=%s", serverURL, initResp.Code, url.QueryEscape(hostname))
+	config, err := client.GetServerConfig()
+	if err == nil && config.PlikDomain != "" && webURLRe.MatchString(initResp.VerifyURL) {
+		verifyURL = initResp.VerifyURL
 	}
 
 	fmt.Printf("\n  Open this URL in your browser to authenticate:\n\n")
