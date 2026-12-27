@@ -87,16 +87,17 @@ func startOAuthLogin(ctx *context.Context, resp http.ResponseWriter, conf *oauth
 
 // finishOAuthLogin returns the access token of a user who comes back from the provider, nil if the login is refused
 func finishOAuthLogin(ctx *context.Context, req *http.Request, conf *oauth2.Config) *oauth2.Token {
-	code := req.URL.Query().Get("code")
-	if code == "" {
-		ctx.MissingParameter("oauth2 authorization code")
-		return nil
-	}
-
 	login := getLoginCookie(req)
 	state := req.URL.Query().Get("state")
 	if state == "" || state != login.Get("state") {
 		ctx.Forbidden(loginCookieError)
+		return nil
+	}
+
+	code := req.URL.Query().Get("code")
+	if code == "" {
+		// The reason is for example access_denied, when the user cancels
+		ctx.Forbidden("login canceled or refused by the provider : %s", req.URL.Query().Get("error"))
 		return nil
 	}
 
