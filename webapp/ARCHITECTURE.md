@@ -84,22 +84,21 @@ Filter/sort state is appended as query parameters (e.g. `/#/admin/users?provider
 
 ### Auth Navigation Guard
 
-The router's `beforeEach` guard enforces authentication in three layers (checked in order):
+The router's `beforeEach` guard sends the users who must log in to `/#/login`, then to the page they wanted. `requiresLogin(to)` in `router.js` is the only place with this rule:
 
-1. **`requiresAuth` routes** (`/#/home`, `/#/admin`): Unauthenticated users are redirected to `/#/login` with the intended destination saved in `sessionStorage` (survives OAuth round-trips).
-2. **`requiresAdmin` routes** (`/#/admin`): Authenticated non-admin users are redirected to `/`.
-3. **Forced authentication** (`config.feature_authentication === "forced"`): All other routes redirect unauthenticated users to `/#/login`, except:
+1. **`requiresAuth` routes** (`/#/home`, `/#/admin`, `/#/cli-auth`): always.
+2. **Forced authentication** (`config.feature_authentication === "forced"`): all the other routes, except:
    - The login page itself (`to.name === 'login'`)
    - CLI client downloads (`to.name === 'clients'`) — so users can get the CLI without logging in
    - Download pages (`to.name === 'root' && to.query.id`) — so shared links still work
 
-CLI auth approval (`to.name === 'cli-auth'`) always requires authentication regardless of auth mode.
+**`requiresAdmin` routes** (`/#/admin`) redirect the other users to `/`.
 
 When the server configuration could not be loaded (`config.error`) or the session could not be checked (`auth.error`), the guard lets every route through: `App.vue` shows the error instead of the page.
 
 > **Gotcha**: In `main.js`, `app.use(router)` is called inside the `Promise.all([loadConfig(), loadSettings()]).then(checkSession).then(...)` callback, NOT before it. This is critical because the router's navigation guards rely on `config.feature_authentication` being loaded, and the UI needs settings (name, background, custom CSS/JS) resolved before rendering. Installing the router before these load would cause the forced-auth guard to see default values and the UI to flash with empty branding.
 
-**Redirect preservation**: When the guard redirects to login, it saves the intended destination to `sessionStorage` (`plik-auth-redirect` key) instead of a URL query parameter. This is necessary because OAuth flows do a full-page round-trip through an external provider (Google, GitHub, OIDC, OVH), and the server callback redirects back to `/#/login` — any hash-fragment query params would be lost during this round-trip. Using sessionStorage solves this uniformly for all auth methods (local login and OAuth).
+**Coming back to the wanted page**: the guard saves it in `sessionStorage` (`plik-auth-redirect` key), because a login with a provider (Google, GitHub, OIDC, OVH) leaves the webapp. Every login ends on `/#/login`: the provider logins are sent there by the server, `LoginView` goes there after a local login. The guard then sends the user to the saved page, or to `/`.
 
 ---
 
@@ -582,8 +581,7 @@ Reactive singleton holding `auth.user` (set on login, cleared on logout). Checke
 - Local login form (username + password → `POST /auth/local/login`) — **hidden** when `isFeatureEnabled('local_login')` returns `false` (i.e. `FeatureLocalLogin = "disabled"` on the server)
 - One button for each provider (Google, OVH, OIDC, GitHub) enabled in the configuration, e.g. `config.googleAuthentication`. `providerLogin(provider)` gets the login page of the provider with `GET /auth/{provider}/login` and opens it. The name of the OIDC one is `config.oidcProviderName`
 - "or continue with" divider only shown when both local login and at least one OAuth/OIDC provider are enabled
-- Redirects to the stored `sessionStorage` destination on success via `consumeRedirect()`, or `/` if none
-
+- After a login, the navigation guard sends the user to the page they wanted
 
 ### HomeView (`/#/home`)
 

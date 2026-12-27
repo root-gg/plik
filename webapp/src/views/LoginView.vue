@@ -1,27 +1,13 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { config, isFeatureEnabled } from '../config.js'
-import { auth, login } from '../authStore.js'
+import { ref, computed } from 'vue'
+import { config, isFeatureEnabled, isFeatureForced } from '../config.js'
+import { login } from '../authStore.js'
 import { getProviderLoginURL } from '../api.js'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 const router = useRouter()
 const { t: $t } = useI18n()
-
-// Redirect authenticated users to their intended destination.
-// This handles OAuth callbacks (server redirects to /#/login after success)
-// and direct navigation to /#/login while already logged in.
-// The redirect destination is stored in sessionStorage by the router guard.
-function consumeRedirect() {
-  const redirect = sessionStorage.getItem('plik-auth-redirect') || '/'
-  sessionStorage.removeItem('plik-auth-redirect')
-  return redirect
-}
-
-onMounted(() => {
-  if (auth.user) router.replace(consumeRedirect())
-})
 
 const loginName = ref('')
 const password = ref('')
@@ -45,7 +31,7 @@ async function handleSubmit() {
   loading.value = true
   try {
     await login(loginName.value, password.value)
-    router.push(consumeRedirect())
+    router.replace({ name: 'login', force: true }) // The router sends the user to the page they wanted
   } catch (err) {
     error.value = err.status === 403 ? $t('loginView.invalidCredentials') : err.message
   } finally {
@@ -149,7 +135,7 @@ async function providerLogin(provider) {
       </div>
 
       <!-- Back link (hidden when auth is forced — there's nowhere to go) -->
-      <div v-if="config.feature_authentication !== 'forced'" class="text-center mt-6">
+      <div v-if="!isFeatureForced('authentication')" class="text-center mt-6">
         <router-link to="/" class="text-sm text-surface-400 hover:text-accent-400 transition-colors">
           {{ $t('loginView.backToUpload') }}
         </router-link>

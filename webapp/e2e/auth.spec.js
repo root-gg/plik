@@ -87,13 +87,45 @@ test.describe('Auth redirects', () => {
     })
 
     test('authenticated non-admin is redirected from /admin to main page', async ({ authenticatedPage: page }) => {
-        // The seeded admin user IS an admin, so this test verifies the route works for admins.
-        // To truly test non-admin redirect we'd need a non-admin user.
-        // For now, just verify the admin CAN access the admin page.
+        await page.route('**/me', async (route) => {
+            const user = await (await route.fetch()).json()
+            await route.fulfill({ json: { ...user, admin: false } })
+        })
         await page.goto('/#/admin')
-        await page.waitForLoadState('networkidle')
+        await page.reload()
 
-        await expect(page.getByText('Server Configuration')).toBeVisible({ timeout: 5_000 })
+        await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()
+    })
+
+    test('a login with a provider comes back to the wanted page', async ({ page }) => {
+        await page.goto('/#/home/tokens')
+        await expect(page.getByText('Sign in to your account')).toBeVisible()
+
+        // The provider sends the user back to the server, which opens the session and the login page
+        await page.request.post('/auth/local/login', { data: { login: ADMIN_LOGIN, password: ADMIN_PASSWORD } })
+        await page.goto('/#/login')
+        await page.reload()
+        await expect(page).toHaveURL(/#\/home\/tokens$/)
+
+        // Only once
+        await page.goto('/#/login')
+        await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()
+    })
+
+    test('plik --login: the user logs in, approves, and the command line gets a token', async ({ page, request }) => {
+        const { code, secret } = await (await request.post('/auth/cli/init', { data: {} })).json()
+        const poll = async () => (await request.post('/auth/cli/poll', { data: { code, secret } })).json()
+
+        await page.goto(`/#/cli-auth?code=${code}&hostname=my-pc`)
+        await page.getByPlaceholder('Enter your login').fill(ADMIN_LOGIN)
+        await page.getByPlaceholder('Enter your password').fill(ADMIN_PASSWORD)
+        await page.getByRole('button', { name: /Sign in/i }).click()
+
+        await expect(page.getByPlaceholder('XXXX-XXXX')).toHaveValue(code)
+        expect(await poll()).toEqual({ status: 'pending' })
+        await page.getByRole('button', { name: 'Authorize CLI' }).click()
+        await expect(page.getByText('CLI Authorized!')).toBeVisible()
+        expect((await poll()).token).toMatch(/^plik_/)
     })
 })
 
@@ -101,22 +133,6 @@ test.describe('Forced authentication mode', () => {
     test('main page redirects to login when not authenticated', async ({ page, withConfig }) => {
         await withConfig({ feature_authentication: 'forced' })
         await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.getByText('Sign in to your account')).toBeVisible({ timeout: 5_000 })
-    })
-
-    test('/home redirects to login when not authenticated', async ({ page, withConfig }) => {
-        await withConfig({ feature_authentication: 'forced' })
-        await page.goto('/#/home')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.getByText('Sign in to your account')).toBeVisible({ timeout: 5_000 })
-    })
-
-    test('/admin redirects to login when not authenticated', async ({ page, withConfig }) => {
-        await withConfig({ feature_authentication: 'forced' })
-        await page.goto('/#/admin')
         await page.waitForLoadState('networkidle')
 
         await expect(page.getByText('Sign in to your account')).toBeVisible({ timeout: 5_000 })
