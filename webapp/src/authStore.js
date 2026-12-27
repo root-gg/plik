@@ -9,7 +9,6 @@ import { syncThemeFromUser, syncLanguageFromUser } from './settings.js'
 
 export const auth = reactive({
     user: null,       // { id, provider, login, admin, ... } or null
-    loading: false,
     error: null,      // why the session could not be checked, the user may be logged in
     impersonatedUser: null, // user object being impersonated (admin only)
     originalUser: null,     // the real admin user (preserved during impersonation)
@@ -23,36 +22,27 @@ export const auth = reactive({
 export async function checkSession() {
     if (!isFeatureEnabled('authentication')) return
 
-    auth.loading = true
-    auth.error = null
     try {
-        auth.user = await getUser()
-        auth.originalUser = auth.user
-        syncThemeFromUser(auth.user)
-        syncLanguageFromUser(auth.user)
+        await loadUser()
     } catch (err) {
         // 401 = not logged in, 403 = the session has expired
         if (err.status !== 401 && err.status !== 403) auth.error = err.message
-    } finally {
-        auth.loading = false
     }
+}
+
+async function loadUser() {
+    auth.user = await getUser()
+    auth.originalUser = auth.user
+    syncThemeFromUser(auth.user)
+    syncLanguageFromUser(auth.user)
 }
 
 /**
  * Log in with local credentials, throws the error of the server if it fails.
  */
 export async function login(loginName, password) {
-    auth.loading = true
-    try {
-        await apiLogin(loginName, password)
-        // Now fetch user info (the session cookie was just set)
-        auth.user = await getUser()
-        auth.originalUser = auth.user
-        syncThemeFromUser(auth.user)
-        syncLanguageFromUser(auth.user)
-    } finally {
-        auth.loading = false
-    }
+    await apiLogin(loginName, password)
+    await loadUser()
 }
 
 /**
