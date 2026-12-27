@@ -115,7 +115,7 @@ Implements a device authorization flow for CLI authentication:
 1. POST `/auth/cli/init` with hostname → receives a code, secret, and verification URL
 2. Opens verification URL in user's browser (best-effort)
 3. Polls POST `/auth/cli/poll` with code + secret every 2s
-4. On approval, returns the token. `--login` saves it to `~/.plikrc` via surgical text patching (`patchToken`) that preserves user comments and profile ordering. The first-run setup writes it with the rest of the new file
+4. On approval, returns the token. `--login` saves it to the file of the user (`$PLIKRC` or `~/.plikrc`, never `/etc/plik/plikrc` which is shared) via surgical text patching (`patchToken`) that preserves user comments and profile ordering. The first-run setup writes it with the rest of the new file
 
 `patchToken()` edits the raw config file bytes — it finds the correct `Token = "..."` line (top-level or inside `[Profiles.<name>]`) and replaces only its value. If no Token line exists, one is inserted after the URL line (if present), otherwise right after the section header. This avoids the full-file rewrite that `writeConfig()` would produce.
 

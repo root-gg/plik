@@ -1,11 +1,30 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/BurntSushi/toml"
 	"github.com/stretchr/testify/require"
 )
+
+// /etc/plik/plikrc is shared by the users of the computer
+func TestSaveTokenInTheFileOfTheUser(t *testing.T) {
+	shared, own := filepath.Join(t.TempDir(), "plikrc"), filepath.Join(t.TempDir(), ".plikrc")
+	settings := "URL = \"u\"\n[Profiles.work]\nArchive = true\n"
+	require.NoError(t, os.WriteFile(shared, []byte(settings), 0644))
+	t.Setenv("PLIKRC", own)
+
+	require.NoError(t, saveToken(&CliConfig{ConfigPath: shared, ActiveProfiles: []string{"work"}}, "new"))
+
+	content, err := os.ReadFile(shared)
+	require.NoError(t, err)
+	require.Equal(t, settings, string(content))
+	content, err = os.ReadFile(own)
+	require.NoError(t, err)
+	require.Equal(t, "URL = \"u\"\n[Profiles.work]\nToken = \"new\"\nArchive = true\n", string(content))
+}
 
 func TestPatchToken(t *testing.T) {
 	tests := []struct{ name, profile, before, after string }{

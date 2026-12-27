@@ -148,9 +148,11 @@ func pollForToken(client *plik.Client, serverURL, code, secret string) (string, 
 	return "", nil
 }
 
-// saveToken performs a surgical edit of ~/.plikrc, updating only the Token
-// value in the correct section (top-level or a named profile). All other
-// content — comments, whitespace, profile ordering — is preserved verbatim.
+// saveToken saves the token in the .plikrc of the user, in the active profile if there is one.
+// The rest of the file is kept as is.
+//
+// If the settings come from /etc/plik/plikrc, they are copied to ~/.plikrc with the token:
+// the first file is shared by the users of the computer.
 func saveToken(cfg *CliConfig, token string) error {
 	path := cfg.ConfigPath
 	if path == "" {
@@ -172,7 +174,7 @@ func saveToken(cfg *CliConfig, token string) error {
 		return err
 	}
 
-	return os.WriteFile(path, patched, 0600)
+	return os.WriteFile(configFilePath(), patched, 0600)
 }
 
 // tokenLineRe matches a TOML Token assignment, whatever its case:  token = 'value'  # optional comment
