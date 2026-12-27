@@ -17,15 +17,14 @@ type LoginParams struct {
 
 // LocalLogin handler to authenticate local users
 func LocalLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	config := ctx.GetConfig()
-
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		ctx.BadRequest("authentication is disabled")
+	if !ctx.GetConfig().LocalAuthentication {
+		ctx.BadRequest("local authentication is disabled")
 		return
 	}
 
-	if !config.LocalAuthentication {
-		ctx.BadRequest("local authentication is disabled")
+	// The page of an attacker could log its visitors in to the account of the attacker
+	if req.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		ctx.Forbidden("login refused, it comes from another site")
 		return
 	}
 
@@ -71,14 +70,9 @@ func LocalLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		return
 	}
 
-	// Set Plik session cookie and xsrf cookie
-	sessionCookie, xsrfCookie, err := ctx.GetAuthenticator().GenAuthCookies(user)
-	if err != nil {
-		ctx.InternalServerError("unable to generate session cookies", err)
+	if !setSessionCookies(ctx, resp, user) {
 		return
 	}
-	http.SetCookie(resp, sessionCookie)
-	http.SetCookie(resp, xsrfCookie)
 
 	_, _ = resp.Write([]byte("ok"))
 }

@@ -230,12 +230,13 @@ Each handler file contains one or more `http.Handler` functions.
 | `get_archive.go` | `GetArchive` | Download all files as zip. Compression method controlled by `EnableArchiveCompression` (default: `zip.Deflate`). Disable to prevent CPU exhaustion DoS on public instances. Cuts the connection on error, like `GetFile`. |
 | `remove_file.go` | `RemoveFile` | Mark file as removed. Also mapped to `DELETE /stream/...` to allow cancelling a blocked stream upload (closes the in-memory pipe). |
 | `remove_upload.go` | `RemoveUpload` | Soft-delete upload |
-| `misc.go` | `GetConfiguration`, `GetVersion`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings), `getUploadBackend()` (stream or data backend of an upload), `countDownload()` (decides what counts as a download) and `addDailyStats()` |
-| `local.go` | `LocalLogin`, `Logout` | Local auth |
-| `google.go` | `GoogleLogin`, `GoogleCallback` | Google OAuth with PKCE S256 (RFC 7636) |
-| `ovh.go` | `OvhLogin`, `OvhCallback` | OVH OAuth |
-| `oidc.go` | `OIDCLogin`, `OIDCCallback` | OpenID Connect with PKCE S256 (RFC 7636) |
-| `github.go` | `GitHubLogin`, `GitHubCallback` | GitHub OAuth with PKCE S256 (RFC 7636); optional org restriction |
+| `misc.go` | `GetConfiguration`, `GetVersion`, `Logout`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings), `getUploadBackend()` (stream or data backend of an upload), `countDownload()` (decides what counts as a download) and `addDailyStats()` |
+| `local.go` | `LocalLogin` | Local auth |
+| `login.go` | — | Steps shared by all the logins: login cookie, OAuth2 with PKCE S256 (RFC 7636), email domains, account creation and update, session |
+| `google.go` | `GoogleLogin`, `GoogleCallback` | Google settings and profile |
+| `github.go` | `GitHubLogin`, `GitHubCallback` | GitHub settings and profile; optional org restriction |
+| `oidc.go` | `OIDCLogin`, `OIDCCallback` | OpenID Connect settings and claims. The discovery document is read once, when Plik starts |
+| `ovh.go` | `OvhLogin`, `OvhCallback` | OVH API, not OAuth2 |
 | `cli_auth.go` | `CLIAuthInit`, `CLIAuthApprove`, `CLIAuthPoll` | CLI device auth flow |
 | `me.go` | `UserInfo`, `PatchMe`, `DeleteAccount`, `GetUserStatistics`, `GetUserUploads`, `RemoveUserUploads` | Current user; token filter param accepts both prefixed and legacy UUID formats (no DB lookup, works for revoked tokens) |
 | `token.go` | `GetUserTokens`, `CreateToken`, `RevokeToken` | Token management |

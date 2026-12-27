@@ -177,6 +177,11 @@ func (ps *PlikServer) start() (err error) {
 		log.Warning("DownloadDomain is set without PlikDomain: download domain UI/API restriction is disabled (no domain to redirect to). Set PlikDomain to enable full domain separation.")
 	}
 
+	if ps.config.PlikDomain == "" &&
+		(ps.config.GoogleAuthentication || ps.config.GitHubAuthentication || ps.config.OvhAuthentication || ps.config.OIDCAuthentication) {
+		log.Warning("PlikDomain is not set: set it to the address of Plik, for example https://plik.example.com, to use Google, GitHub, OVH or OIDC logins")
+	}
+
 	// Initialize backends
 	err = ps.initializeMetadataBackend()
 	if err != nil {
@@ -204,7 +209,7 @@ func (ps *PlikServer) start() (err error) {
 	}
 
 	if ps.config.OIDCAuthentication {
-		err = handlers.InitOIDCDiscovery(ps.config.OIDCProviderURL, log)
+		err = handlers.InitOIDCDiscovery(ps.config.OIDCProviderURL)
 		if err != nil {
 			return fmt.Errorf("unable to initialize OIDC provider : %s", err)
 		}

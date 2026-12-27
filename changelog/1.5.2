@@ -1,0 +1,36 @@
+Plik 1.5.2
+
+Hi, today we're releasing Plik 1.5.2, with a security fix in the logins and a few other fixes !
+
+Before upgrading:
+ - The database doesn't change: you can go back to 1.5.1 at any time.
+ - Set PlikDomain, for example to https://plik.example.com, if users log in with Google, GitHub, OVH
+   or OIDC. Plik now warns at startup when it's missing.
+ - Users must open Plik at the PlikDomain address to log in with these providers. Logins from another
+   address are now refused.
+ - OIDC login: restart Plik if the provider changes its endpoints. They are only read at startup.
+
+Here is the changelog:
+
+Security, server:
+ - A link or a web page could log users in to the account of an attacker, who then got their uploads
+   (Google since 1.2, local logins since 1.3, OIDC since 1.4, GitHub since 1.4.2, GHSA-c4jm-5q59-fmvx).
+   Local logins are only protected over HTTPS
+
+Fix, server:
+ - OVH: the login works without HTTPS
+ - A login is refused when the provider doesn't say who the user is
+ - Creating a user whose login already exists says so, instead of an error 500
+ - A file with a quote in its name, like a"b.txt, can be uploaded from the web page
+
+Fix, webapp:
+ - A quota like 5,5 is read as 5.5, it became 55
+ - When the server can't check the session, the page shows the error instead of the login page
+ - When a login fails because of the server, the page shows the error instead of "Invalid credentials"
+ - The file viewer could show the content of the previous file when going quickly from one file to the next
+ - The HTML error page of a proxy, like a 502 of nginx, is no longer shown as raw HTML
+
+Binaries will be built with Go 1.27.5
+
+Faithfully,
+The Plik team

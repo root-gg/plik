@@ -50,17 +50,19 @@ func TestLocalLogin(t *testing.T) {
 	require.NotEqual(t, "", xsrfCookie, "missing plik xsrf cookie")
 }
 
-func TestLocalLoginAuthDisabled(t *testing.T) {
+func TestLocalLoginFromAnotherSite(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureDisabled
+	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
+	ctx.GetConfig().LocalAuthentication = true
 
-	req, err := http.NewRequest("GET", "/auth/local/login", bytes.NewBuffer([]byte{}))
+	req, err := http.NewRequest("POST", "/auth/local/login", bytes.NewBufferString(`{"login":"user","password":"password"}`))
 	require.NoError(t, err, "unable to create new request")
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
 
 	rr := ctx.NewRecorder(req)
 	LocalLogin(ctx, rr, req)
 
-	context.TestBadRequest(t, rr, "authentication is disabled")
+	context.TestForbidden(t, rr, "login refused, it comes from another site")
 }
 
 func TestLocalLoginLocalAuthDisabled(t *testing.T) {

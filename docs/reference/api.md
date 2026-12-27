@@ -155,7 +155,7 @@ For the web app only: API clients should keep sending HTTP Basic credentials.
 | `GET` | `/auth/github/login` | Get GitHub consent URL |
 | `GET` | `/auth/github/callback` | GitHub OAuth callback |
 | `GET` | `/auth/ovh/login` | Get OVH consent URL |
-| `GET` | `/auth/ovh/callback` | OVH OAuth callback |
+| `GET` | `/auth/ovh/callback` | OVH callback |
 | `GET` | `/auth/oidc/login` | Get OIDC consent URL |
 | `GET` | `/auth/oidc/callback` | OIDC callback |
 | `POST` | `/auth/local/login` | Login `{ "login": "...", "password": "..." }` |

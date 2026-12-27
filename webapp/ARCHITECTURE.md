@@ -414,7 +414,7 @@ The `GET /config` response also includes:
 | `maxTTL` | Max TTL in seconds |
 | `googleAuthentication` | `true` if Google OAuth is configured → shows Google login button |
 | `githubAuthentication` | `true` if GitHub OAuth is configured → shows GitHub login button |
-| `ovhAuthentication` | `true` if OVH OAuth is configured → shows OVH login button |
+| `ovhAuthentication` | `true` if OVH login is configured → shows OVH login button |
 | `feature_local_login` | `"enabled"` or `"disabled"` — controls local login form visibility (replaces old `localAuthentication` boolean) |
 | `oidcAuthentication` | `true` if OIDC is configured → shows OIDC login button |
 | `oidcProviderName` | Display name for OIDC button (e.g. `"Keycloak"`, defaults to `"OpenID"`) |

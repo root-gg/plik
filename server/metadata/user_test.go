@@ -71,6 +71,34 @@ func TestBackend_UpdateUser_NotFound(t *testing.T) {
 	require.Equal(t, user.Name, result.Name, "invalid user name")
 }
 
+func TestBackend_UpdateUserFromProvider(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	user := &common.User{ID: "github:foo", Provider: "github", Login: "foo", Name: "Foo", Email: "foo@example.com"}
+	createUser(t, b, user)
+
+	// The limits set by an administrator during the login are kept
+	limited := *user
+	limited.MaxTTL = 42
+	require.NoError(t, b.UpdateUser(&limited))
+
+	// MySQL finds the user in upper or lower case, the ID must not change
+	profile := &common.User{ID: "github:Foo", Provider: "github", Login: "Foo", Name: "Bar", ProviderUserID: "1234"}
+	require.NoError(t, b.UpdateUserFromProvider(user, profile))
+	require.Equal(t, "1234", user.ProviderUserID, "the user in memory is not updated")
+
+	result, err := b.GetUser("github:foo")
+	require.NoError(t, err)
+	require.Equal(t, "Bar", result.Name)
+	require.Equal(t, "1234", result.ProviderUserID)
+	require.Equal(t, "foo@example.com", result.Email, "an empty field erased the previous value")
+	require.Equal(t, 42, result.MaxTTL)
+
+	// MySQL reports 0 row when nothing changes
+	require.NoError(t, b.UpdateUserFromProvider(user, profile))
+}
+
 func TestBackend_GetUser(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)

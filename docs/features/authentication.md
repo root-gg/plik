@@ -8,6 +8,8 @@ FeatureAuthentication = "enabled"   # Opt-in
 FeatureAuthentication = "forced"    # All uploads require auth
 ```
 
+Also set `PlikDomain` to the address where users open Plik, for example `https://plik.example.com`. **Always set it for Google, GitHub, OVH and OIDC logins**: the provider sends users back to this address. With an `https://` address, users can only log in over HTTPS.
+
 ## Local Accounts
 
 Create users via the server CLI:
@@ -76,6 +78,8 @@ OvhApiSecret = "your-app-secret"
 OvhApiEndpoint = "https://eu.api.ovh.com/1.0"  # Optional, defaults to EU
 ```
 
+Users should only authorize an OVH login that they started themselves: the person who started it gets logged in to Plik as them.
+
 ## OpenID Connect (OIDC)
 
 Works with any OIDC provider (Keycloak, Authentik, Dex, Kanidm, etc.).
@@ -93,6 +97,8 @@ OIDCProviderName = "Keycloak"           # Optional: login button label
 OIDCValidDomains = ["company.com"]      # Optional: restrict by email domain
 OIDCRequireVerifiedEmail = true         # Optional: reject unverified emails (default: false)
 ```
+
+Plik reads the endpoints of the provider when it starts. It doesn't start if it can't reach the provider, and must be restarted if they change.
 
 ## Reused Names
 
@@ -131,6 +137,8 @@ plik --login
 ```
 
 This opens your browser, lets you approve the login, and automatically saves the token to `~/.plikrc`. See the [CLI client documentation](/features/cli-client#cli-authentication) for details.
+
+Only approve a login that you started yourself: the person who started it gets a token for your account.
 
 ### Manual token
 
