@@ -467,6 +467,9 @@ function openQrFile(file) {
   showQr.value = true
 }
 
+// The server sends a one-shot or a streamed file only once: after a wrong passphrase, keep it here to try another one
+const singleUseFiles = {}
+
 // E2EE decrypt-and-download handler
 async function decryptAndDownload(file) {
   if (!e2eePassphrase.value) {
@@ -476,9 +479,16 @@ async function decryptAndDownload(file) {
 
   isDecrypting.value = true
   uploadError.value = null
+  let copy
   try {
-    const resp = await fetchFile(upload.value, getFileURL(upload.value, file))
-    const blob = await decryptStream(resp.body, e2eePassphrase.value)
+    let encrypted = (await singleUseFiles[file.id])?.stream()
+    if (!encrypted) {
+      encrypted = (await fetchFile(upload.value, getFileURL(upload.value, file))).body
+      if (upload.value.oneShot || upload.value.stream) [encrypted, copy] = encrypted.tee()
+    }
+    const decrypted = await decryptStream(encrypted, e2eePassphrase.value)
+    copy?.cancel() // Right passphrase
+    const blob = await new Response(decrypted).blob()
     // Trigger browser download
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -487,6 +497,7 @@ async function decryptAndDownload(file) {
     URL.revokeObjectURL(a.href)
   } catch (err) {
     const wrongPassphrase = err.message.startsWith('no identity matched') // thrown by age-encryption
+    if (wrongPassphrase && copy) singleUseFiles[file.id] = new Response(copy).blob().catch(() => null)
     uploadError.value = $t('downloadView.decryptionFailed', { error: wrongPassphrase ? $t('downloadView.wrongPassphrase') : err.message })
   } finally {
     isDecrypting.value = false
