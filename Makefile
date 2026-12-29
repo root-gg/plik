@@ -272,7 +272,6 @@ clean:
 	@rm -rf server/plikd
 	@rm -rf client/plik
 	@rm -rf clients
-	@rm -rf servers
 	@rm -rf release
 	@rm -rf releases
 

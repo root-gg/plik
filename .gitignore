@@ -1,9 +1,7 @@
 # Build outputs
 /clients
-/servers
 /release
 /releases
-/debs
 server/plikd
 server/files
 client/plik
