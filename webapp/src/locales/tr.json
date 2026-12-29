@@ -324,12 +324,9 @@
         "defaultComment": "CLI istemcisinden oluşturuldu"
     },
     "editUser": {
-        "editUser": "Kullanıcıyı düzenle",
-        "quotas": "Kotalar",
         "provider": "Sağlayıcı",
         "login": "Kullanıcı adı",
         "name": "Ad",
-        "displayName": "Görünen ad",
         "email": "E-posta",
         "password": "Parola",
         "changePassword": "Parolayı değiştir",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "Sürüm bilgisi yüklenemedi",
         "failedToDeleteUser": "Kullanıcı silinemedi",
         "failedToFindUser": "Kullanıcı bulunamadı",
-        "failedToCreateUser": "Kullanıcı oluşturulamadı",
-        "failedToUpdateUser": "Kullanıcı güncellenemedi",
         "createUserTitle": "Kullanıcı oluştur",
         "loginPlaceholder": "en az 4 karakter",
         "passwordPlaceholder": "en az 8 karakter",

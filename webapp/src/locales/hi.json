@@ -324,12 +324,9 @@
         "defaultComment": "CLI क्लाइंट से बनाया गया"
     },
     "editUser": {
-        "editUser": "उपयोगकर्ता संपादित करें",
-        "quotas": "कोटा",
         "provider": "प्रदाता",
         "login": "लॉगिन",
         "name": "नाम",
-        "displayName": "प्रदर्शन नाम",
         "email": "ईमेल",
         "password": "पासवर्ड",
         "changePassword": "पासवर्ड बदलें",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "संस्करण जानकारी लोड नहीं हो सकी",
         "failedToDeleteUser": "उपयोगकर्ता मिटा नहीं सका",
         "failedToFindUser": "उपयोगकर्ता नहीं मिला",
-        "failedToCreateUser": "उपयोगकर्ता बनाने में विफल",
-        "failedToUpdateUser": "उपयोगकर्ता अपडेट करने में विफल",
         "createUserTitle": "उपयोगकर्ता बनाएँ",
         "loginPlaceholder": "कम से कम 4 अक्षर",
         "passwordPlaceholder": "कम से कम 8 अक्षर",

@@ -324,12 +324,9 @@
         "defaultComment": "Connexion CLI"
     },
     "editUser": {
-        "editUser": "Modifier l'utilisateur",
-        "quotas": "Quotas",
         "provider": "Fournisseur",
         "login": "Identifiant",
         "name": "Nom",
-        "displayName": "Nom d'affichage",
         "email": "E-mail",
         "password": "Mot de passe",
         "changePassword": "Changer le mot de passe",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "Impossible de charger les informations de version",
         "failedToDeleteUser": "Impossible de supprimer l'utilisateur",
         "failedToFindUser": "Impossible de trouver l'utilisateur",
-        "failedToCreateUser": "Échec de la création de l'utilisateur",
-        "failedToUpdateUser": "Échec de la mise à jour de l'utilisateur",
         "createUserTitle": "Créer un utilisateur",
         "loginPlaceholder": "min. 4 caractères",
         "passwordPlaceholder": "min. 8 caractères",

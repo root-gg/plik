@@ -324,12 +324,9 @@
         "defaultComment": "CLI-login"
     },
     "editUser": {
-        "editUser": "Gebruiker bewerken",
-        "quotas": "Quota's",
         "provider": "Provider",
         "login": "Gebruikersnaam",
         "name": "Naam",
-        "displayName": "Weergavenaam",
         "email": "E-mail",
         "password": "Wachtwoord",
         "changePassword": "Wachtwoord wijzigen",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "Kon versie-informatie niet laden",
         "failedToDeleteUser": "Kon gebruiker niet verwijderen",
         "failedToFindUser": "Kon gebruiker niet vinden",
-        "failedToCreateUser": "Kon gebruiker niet aanmaken",
-        "failedToUpdateUser": "Kon gebruiker niet bijwerken",
         "createUserTitle": "Gebruiker aanmaken",
         "loginPlaceholder": "min. 4 tekens",
         "passwordPlaceholder": "min. 8 tekens",

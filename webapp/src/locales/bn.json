@@ -324,12 +324,9 @@
         "defaultComment": "CLI ক্লায়েন্ট থেকে তৈরি"
     },
     "editUser": {
-        "editUser": "ব্যবহারকারী সম্পাদনা করুন",
-        "quotas": "কোটা",
         "provider": "প্রোভাইডার",
         "login": "লগইন",
         "name": "নাম",
-        "displayName": "যে নাম দেখানো হবে",
         "email": "ইমেইল",
         "password": "পাসওয়ার্ড",
         "changePassword": "পাসওয়ার্ড বদলান",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "ভার্সনের তথ্য লোড করা যায়নি",
         "failedToDeleteUser": "ব্যবহারকারী মোছা যায়নি",
         "failedToFindUser": "ব্যবহারকারী খুঁজে পাওয়া যায়নি",
-        "failedToCreateUser": "ব্যবহারকারী তৈরি করা যায়নি",
-        "failedToUpdateUser": "ব্যবহারকারীর তথ্য বদলানো যায়নি",
         "createUserTitle": "ব্যবহারকারী তৈরি করুন",
         "loginPlaceholder": "অন্তত 4 অক্ষর",
         "passwordPlaceholder": "অন্তত 8 অক্ষর",

@@ -324,12 +324,9 @@
         "defaultComment": "CLI 登录"
     },
     "editUser": {
-        "editUser": "编辑用户",
-        "quotas": "配额",
         "provider": "提供商",
         "login": "用户名",
         "name": "姓名",
-        "displayName": "显示名称",
         "email": "邮箱",
         "password": "密码",
         "changePassword": "修改密码",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "加载版本信息失败",
         "failedToDeleteUser": "删除用户失败",
         "failedToFindUser": "查找用户失败",
-        "failedToCreateUser": "创建用户失败",
-        "failedToUpdateUser": "更新用户失败",
         "createUserTitle": "创建用户",
         "loginPlaceholder": "至少4个字符",
         "passwordPlaceholder": "至少8个字符",

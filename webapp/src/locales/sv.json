@@ -324,12 +324,9 @@
         "defaultComment": "Skapad från CLI-klient"
     },
     "editUser": {
-        "editUser": "Redigera användare",
-        "quotas": "Kvoter",
         "provider": "Leverantör",
         "login": "Användarnamn",
         "name": "Namn",
-        "displayName": "Visningsnamn",
         "email": "E-post",
         "password": "Lösenord",
         "changePassword": "Ändra lösenord",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "Kunde inte ladda versionsinformation",
         "failedToDeleteUser": "Kunde inte radera användare",
         "failedToFindUser": "Kunde inte hitta användare",
-        "failedToCreateUser": "Kunde inte skapa användare",
-        "failedToUpdateUser": "Kunde inte uppdatera användare",
         "createUserTitle": "Skapa användare",
         "loginPlaceholder": "minst 4 tecken",
         "passwordPlaceholder": "minst 8 tecken",

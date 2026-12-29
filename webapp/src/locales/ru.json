@@ -324,12 +324,9 @@
         "defaultComment": "Вход CLI"
     },
     "editUser": {
-        "editUser": "Редактировать пользователя",
-        "quotas": "Квоты",
         "provider": "Провайдер",
         "login": "Логин",
         "name": "Имя",
-        "displayName": "Отображаемое имя",
         "email": "Электронная почта",
         "password": "Пароль",
         "changePassword": "Изменить пароль",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "Не удалось загрузить информацию о версии",
         "failedToDeleteUser": "Не удалось удалить пользователя",
         "failedToFindUser": "Не удалось найти пользователя",
-        "failedToCreateUser": "Не удалось создать пользователя",
-        "failedToUpdateUser": "Не удалось обновить пользователя",
         "createUserTitle": "Создать пользователя",
         "loginPlaceholder": "мин. 4 символа",
         "passwordPlaceholder": "мин. 8 символов",

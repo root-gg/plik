@@ -2,22 +2,19 @@
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { auth, logout } from '../authStore.js'
+import { auth, logout, setUser } from '../authStore.js'
 import { config, isFeatureEnabled } from '../config.js'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import {
     deleteUserUploads,
     getUserTokens, createToken, revokeToken,
-    deleteAccount, updateUser, getUserStatistics
+    deleteAccount, getUser, updateUser, getUserStatistics
 } from '../api.js'
-import {
-    humanReadableSize, quotaLabel, ttlLabel,
-    formatDate, buildEditForm, buildEditPayload,
-} from '../utils.js'
+import { humanReadableSize, quotaLabel, ttlLabel, formatDate } from '../utils.js'
 import CopyButton from '../components/CopyButton.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
-import EditUserModal from '../components/EditUserModal.vue'
 import UploadList from '../components/UploadList.vue'
+import UserForm from '../components/UserForm.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -36,17 +33,9 @@ const newTokenComment = ref('')
 // ── Confirmation state ──
 const confirm = ref(null) // { message, action }
 
-// ── Edit account ──
-const showEditAccount = ref(false)
-const editForm = ref({})
-const editSaving = ref(false)
-const editError = ref('')
+const editingAccount = ref(false)
 const error = ref(null)
 const successMessage = ref('')
-
-// ── Helpers ──
-
-const editTTLUnit = ref(60)
 
 // ── Stats ──
 const userStats = ref(null)
@@ -182,27 +171,18 @@ async function handleDeleteAccount() {
     }
 }
 
-function openEditAccount() {
-    const { form, ttlUnit } = buildEditForm(auth.user)
-    editForm.value = form
-    editTTLUnit.value = ttlUnit
-    editError.value = ''
-    showEditAccount.value = true
+// An administrator may have changed the account since the page was opened
+async function openEditAccount() {
+    try {
+        setUser(await getUser())
+        editingAccount.value = true
+    } catch (err) {
+        error.value = err.message
+    }
 }
 
-async function saveEditAccount() {
-    editSaving.value = true
-    editError.value = ''
-    try {
-        const payload = buildEditPayload(editForm.value, editTTLUnit.value)
-        const updated = await updateUser(payload)
-        Object.assign(auth.user, updated)
-        showEditAccount.value = false
-    } catch (err) {
-        editError.value = err.message || 'Failed to save'
-    } finally {
-        editSaving.value = false
-    }
+async function saveAccount(user) {
+    setUser(await updateUser(user))
 }
 
 // ── Display switching (via route path) ──
@@ -521,14 +501,11 @@ onMounted(() => {
                    @confirm="confirm.action()"
                    @cancel="confirm = null" />
     <!-- ═══════ Edit Account Modal ═══════ -->
-    <EditUserModal v-model="showEditAccount"
-                   v-model:form="editForm"
-                   v-model:ttl-unit="editTTLUnit"
-                   :error="editError"
-                   :saving="editSaving"
-                   :title="$t('homeView.editAccountTitle')"
-                   :quota-header="$t('homeView.adminSettings')"
-                   :show-quotas="auth.user?.admin"
-                   @save="saveEditAccount" />
+    <UserForm v-if="editingAccount"
+              :user="auth.user"
+              :title="$t('homeView.editAccountTitle')"
+              :quota-header="auth.user.admin ? $t('homeView.adminSettings') : ''"
+              :save="saveAccount"
+              @close="editingAccount = false" />
   </div>
 </template>

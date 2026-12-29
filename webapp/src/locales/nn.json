@@ -324,12 +324,9 @@
         "defaultComment": "Oppretta frå CLI-klient"
     },
     "editUser": {
-        "editUser": "Rediger brukar",
-        "quotas": "Kvotar",
         "provider": "Leverandør",
         "login": "Brukarnamn",
         "name": "Namn",
-        "displayName": "Visingsnamn",
         "email": "E-post",
         "password": "Passord",
         "changePassword": "Endre passord",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "Kunne ikkje lasta versjonsinformasjon",
         "failedToDeleteUser": "Kunne ikkje sletta brukar",
         "failedToFindUser": "Kunne ikkje finna brukar",
-        "failedToCreateUser": "Kunne ikkje oppretta brukar",
-        "failedToUpdateUser": "Kunne ikkje oppdatera brukar",
         "createUserTitle": "Opprett brukar",
         "loginPlaceholder": "min. 4 teikn",
         "passwordPlaceholder": "min. 8 teikn",

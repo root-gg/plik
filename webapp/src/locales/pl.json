@@ -324,12 +324,9 @@
         "defaultComment": "Logowanie CLI"
     },
     "editUser": {
-        "editUser": "Edytuj użytkownika",
-        "quotas": "Limity",
         "provider": "Dostawca",
         "login": "Login",
         "name": "Imię",
-        "displayName": "Nazwa wyświetlana",
         "email": "E-mail",
         "password": "Hasło",
         "changePassword": "Zmień hasło",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "Nie udało się załadować informacji o wersji",
         "failedToDeleteUser": "Nie udało się usunąć użytkownika",
         "failedToFindUser": "Nie udało się znaleźć użytkownika",
-        "failedToCreateUser": "Nie udało się utworzyć użytkownika",
-        "failedToUpdateUser": "Nie udało się zaktualizować użytkownika",
         "createUserTitle": "Utwórz użytkownika",
         "loginPlaceholder": "min. 4 znaki",
         "passwordPlaceholder": "min. 8 znaków",

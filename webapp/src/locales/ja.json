@@ -324,12 +324,9 @@
         "defaultComment": "CLI クライアントから作成"
     },
     "editUser": {
-        "editUser": "ユーザーを編集",
-        "quotas": "クォータ",
         "provider": "プロバイダー",
         "login": "ログインID",
         "name": "名前",
-        "displayName": "表示名",
         "email": "メールアドレス",
         "password": "パスワード",
         "changePassword": "パスワードを変更",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "バージョン情報を読み込めませんでした",
         "failedToDeleteUser": "ユーザーを削除できませんでした",
         "failedToFindUser": "ユーザーが見つかりませんでした",
-        "failedToCreateUser": "ユーザーの作成に失敗しました",
-        "failedToUpdateUser": "ユーザーの更新に失敗しました",
         "createUserTitle": "ユーザーを作成",
         "loginPlaceholder": "4文字以上",
         "passwordPlaceholder": "8文字以上",

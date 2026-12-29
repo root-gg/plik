@@ -324,12 +324,9 @@
         "defaultComment": "Opprettet fra CLI-klient"
     },
     "editUser": {
-        "editUser": "Rediger bruker",
-        "quotas": "Kvoter",
         "provider": "Leverandør",
         "login": "Brukernavn",
         "name": "Navn",
-        "displayName": "Visningsnavn",
         "email": "E-post",
         "password": "Passord",
         "changePassword": "Endre passord",
@@ -392,8 +389,6 @@
         "failedToLoadVersion": "Kunne ikke laste versjonsinfo",
         "failedToDeleteUser": "Kunne ikke slette bruker",
         "failedToFindUser": "Kunne ikke finne bruker",
-        "failedToCreateUser": "Kunne ikke opprette bruker",
-        "failedToUpdateUser": "Kunne ikke oppdatere bruker",
         "createUserTitle": "Opprett bruker",
         "loginPlaceholder": "min. 4 tegn",
         "passwordPlaceholder": "min. 8 tegn",
