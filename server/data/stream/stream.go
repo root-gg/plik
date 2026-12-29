@@ -78,8 +78,8 @@ func (b *Backend) AddFile(file *common.File, stream io.Reader) (err error) {
 	b.mu.Lock()
 
 	b.store[storeID] = pipeReaderSeeker
-	// Safety-net cleanup: if neither GetFile nor RemoveFile consumed the entry,
-	// delete it after io.Copy returns. Both GetFile and RemoveFile also delete
+	// Safety-net cleanup: if neither GetFile nor DeleteFile consumed the entry,
+	// delete it after io.Copy returns. Both GetFile and DeleteFile also delete
 	// under the mutex, so this may be a no-op — delete on a missing key is safe.
 	defer func() {
 		b.mu.Lock()
@@ -110,9 +110,9 @@ func (b *Backend) AddFile(file *common.File, stream io.Reader) (err error) {
 	return err
 }
 
-// RemoveFile closes the pipe reader (if still in the store) so that AddFile's
+// DeleteFile closes the pipe reader (if still in the store) so that AddFile's
 // blocked io.Copy returns ErrClosedPipe and the handler goroutine can exit.
-func (b *Backend) RemoveFile(file *common.File) (err error) {
+func (b *Backend) DeleteFile(file *common.File) (err error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 

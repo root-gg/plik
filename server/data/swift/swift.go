@@ -82,8 +82,8 @@ func (b *Backend) AddFile(file *common.File, fileReader io.Reader) (err error) {
 	return nil
 }
 
-// RemoveFile implementation for Swift Data Backend
-func (b *Backend) RemoveFile(file *common.File) (err error) {
+// DeleteFile implementation for Swift Data Backend
+func (b *Backend) DeleteFile(file *common.File) (err error) {
 	err = b.auth()
 	if err != nil {
 		return err

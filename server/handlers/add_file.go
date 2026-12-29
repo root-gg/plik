@@ -164,7 +164,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 
 	// If the upload fails, delete what has been saved, then let the user send the file again
 	reset := func() {
-		err := backend.RemoveFile(file)
+		err := backend.DeleteFile(file)
 		if err != nil {
 			log.Warningf("unable to delete file %s from upload %s : %s", file.ID, file.UploadID, err)
 		}

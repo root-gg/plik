@@ -51,7 +51,7 @@ func statObject(t *testing.T, b *Backend, objectName string) bool {
 	return true
 }
 
-func TestRemoveFileNewFormat(t *testing.T) {
+func TestDeleteFileNewFormat(t *testing.T) {
 	b := newTestBackend(t)
 
 	upload := &common.Upload{}
@@ -76,14 +76,14 @@ func TestRemoveFileNewFormat(t *testing.T) {
 	_ = reader.Close()
 
 	// Remove the file
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	// Verify the object is gone at the storage level
-	require.False(t, statObject(t, b, objectName), "object should not exist after RemoveFile")
+	require.False(t, statObject(t, b, objectName), "object should not exist after DeleteFile")
 }
 
-func TestRemoveFileLegacyFormat(t *testing.T) {
+func TestDeleteFileLegacyFormat(t *testing.T) {
 	b := newTestBackend(t)
 
 	upload := &common.Upload{}
@@ -112,15 +112,15 @@ func TestRemoveFileLegacyFormat(t *testing.T) {
 	newName := b.getObjectName(file.UploadID, file.ID)
 	require.False(t, statObject(t, b, newName), "new-format object should not exist")
 
-	// RemoveFile should fall back to the legacy name and delete it
-	err = b.RemoveFile(file)
+	// DeleteFile should fall back to the legacy name and delete it
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file with legacy name")
 
 	// Verify the legacy object is gone
-	require.False(t, statObject(t, b, legacyName), "legacy object should not exist after RemoveFile")
+	require.False(t, statObject(t, b, legacyName), "legacy object should not exist after DeleteFile")
 }
 
-func TestRemoveFileTwice(t *testing.T) {
+func TestDeleteFileTwice(t *testing.T) {
 	b := newTestBackend(t)
 
 	upload := &common.Upload{}
@@ -131,15 +131,15 @@ func TestRemoveFileTwice(t *testing.T) {
 	err := b.AddFile(file, bytes.NewBufferString("data"))
 	require.NoError(t, err, "unable to add file")
 
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	// Removing again should not error (interface contract: "should not fail if the file is not found")
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "error removing already-removed file")
 }
 
-func TestRemoveFileNotFound(t *testing.T) {
+func TestDeleteFileNotFound(t *testing.T) {
 	b := newTestBackend(t)
 
 	upload := &common.Upload{}
@@ -147,12 +147,12 @@ func TestRemoveFileNotFound(t *testing.T) {
 	file.Status = common.FileUploaded
 	upload.InitializeForTests()
 
-	// File was never added — RemoveFile should not error
-	err := b.RemoveFile(file)
+	// File was never added — DeleteFile should not error
+	err := b.DeleteFile(file)
 	require.NoError(t, err, "error removing non-existent file")
 }
 
-func TestRemoveFileWithPrefix(t *testing.T) {
+func TestDeleteFileWithPrefix(t *testing.T) {
 	b := newTestBackend(t)
 
 	if b.config.Prefix == "" {
@@ -177,10 +177,10 @@ func TestRemoveFileWithPrefix(t *testing.T) {
 	bareObjectName := fmt.Sprintf("%s.%s", file.UploadID, file.ID)
 	require.False(t, statObject(t, b, bareObjectName), "bare object should not exist")
 
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove prefixed file")
 
-	require.False(t, statObject(t, b, objectName), "prefixed object should not exist after RemoveFile")
+	require.False(t, statObject(t, b, objectName), "prefixed object should not exist after DeleteFile")
 }
 
 // TestAddFileEmpty verifies that zero-byte files are handled correctly.
@@ -205,7 +205,7 @@ func TestAddFileEmpty(t *testing.T) {
 	_ = reader.Close()
 
 	// Clean up
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove empty file")
 }
 
@@ -237,7 +237,7 @@ func TestAddFileSmall(t *testing.T) {
 	require.True(t, statObject(t, b, objectName), "small file object should exist")
 
 	// Clean up
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove small file")
 }
 
@@ -273,7 +273,7 @@ func TestAddFileLarge(t *testing.T) {
 	_ = reader.Close()
 
 	// Clean up
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove large file")
 }
 
@@ -310,6 +310,6 @@ func TestAddFileLargeParallel(t *testing.T) {
 	_ = reader.Close()
 
 	// Clean up
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove large file")
 }

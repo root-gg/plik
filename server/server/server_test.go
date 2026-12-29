@@ -182,14 +182,14 @@ func TestDataBackend(t *testing.T) {
 	err = getTestFile(t, ps, file, content)
 	require.NoError(t, err, "unable to get file")
 
-	err = ps.dataBackend.RemoveFile(file)
+	err = ps.dataBackend.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	err = getTestFile(t, ps, file, content)
 	require.Error(t, err, "able to get removed file")
 
 	// Test remove file twice
-	err = ps.dataBackend.RemoveFile(file)
+	err = ps.dataBackend.DeleteFile(file)
 	require.NoError(t, err, "unable to remove removed file")
 
 	err = getTestFile(t, ps, file, content)

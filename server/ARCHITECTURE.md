@@ -120,7 +120,7 @@ An invalid session logs the browser out. A failure of the database must not: the
 
 - **Upload** (`add_file.go`): the content goes through a goroutine that limits the size, finds the content type, and computes the MD5 sum, then to the data backend. The type sent by the client is only used for a stream, and its size only serves to refuse an upload early.
 - The total size of the user is checked again after the upload, as the real size is only known then.
-- A failed upload goes back to `missing`, so the same file ID can be sent again. Its content is deleted first: after, it could be the one of the next try. A file deleted while it's uploaded takes the same path: nothing else would delete what has just been saved.
+- A failed upload goes back to `missing`, so the same file ID can be sent again. Its content is deleted first: after, it could be the one of the next try. A file deleted while it's uploaded takes the same path: nothing else would delete what has just been saved. A server stopped during an upload leaves the file `uploading`.
 - **Download** (`get_file.go`): the types that can run code in a browser are replaced, and the security headers are always set. See [Uploaded Files Are Not Trusted](../ARCHITECTURE.md#uploaded-files-are-not-trusted).
 - A link to an encrypted file, opened in a browser, goes to the page of the upload: only the web app can decrypt it.
 - `BlockBotDownload` refuses the link previews of the messaging apps for one-shot and streamed files: a preview would take the only download.
@@ -130,16 +130,16 @@ Always build a link with `config.GetFileURL()`, `config.GetDownloadURL()` or `co
 
 ### Cleaning
 
-Deleting an upload only marks it, then the cleaning does the rest. If the data backend fails or the server stops, the next cleaning continues. In this order:
+Deleting an upload only marks it as removed, then the cleaning does the rest. If the data backend fails or the server stops, the next cleaning continues. In this order:
 
-1. Expired uploads are marked as deleted, and their files become `removed`.
+1. Expired uploads are marked as removed, and their files become `removed`.
 2. The content of the `removed` files is deleted from the data backend, then they become `deleted`.
-3. The uploads marked as deleted leave the database, once all their files are `deleted`.
+3. The uploads marked as removed leave the database, once all their files are `deleted`.
 4. Files without an upload, tokens without a user, and expired CLI logins are deleted.
 
 It runs every 5 to 10 minutes. The delay is random, so that several servers don't do it at the same time. `plikd clean` runs it by hand.
 
-After a one-shot download or the deletion of a single file, `purge` deletes the content without waiting for the cleaning.
+After a one-shot download or the deletion of a single file, `deleteFile` deletes the content without waiting for the cleaning.
 
 ---
 
@@ -147,9 +147,9 @@ After a one-shot download or the deletion of a single file, `purge` deletes the 
 
 A [data backend](https://root-gg.github.io/plik/backends/data) implements the three methods of `data.Backend`. To add one, also add it to `NewDataBackend` in `server/server.go`.
 
-- `RemoveFile` must not fail if the file doesn't exist: the cleaning would try again forever.
+- `DeleteFile` must not fail if the file doesn't exist: the cleaning would try again forever.
 - What a backend needs to read a file again, such as the encryption key of S3, goes in `file.BackendDetails`. It never leaves the server.
-- `stream` isn't chosen in the configuration: it's there for the streamed uploads. It keeps no content: the uploader waits until a download starts, or until `StreamTimeoutStr`. `RemoveFile` cancels the upload.
+- `stream` isn't chosen in the configuration: it's there for the streamed uploads. It keeps no content: the uploader waits until a download starts, or until `StreamTimeoutStr`. `DeleteFile` cancels the upload.
 - `testing` keeps the files in memory, for the tests.
 
 ## Metadata Backend

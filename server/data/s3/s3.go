@@ -235,8 +235,8 @@ func (b *Backend) newPutObjectOptions(contentType string) minio.PutObjectOptions
 	}
 }
 
-// RemoveFile implementation for S3 Data Backend
-func (b *Backend) RemoveFile(file *common.File) (err error) {
+// DeleteFile implementation for S3 Data Backend
+func (b *Backend) DeleteFile(file *common.File) (err error) {
 	// Build stat options with server side encryption if configured
 	statOpts := minio.StatObjectOptions{}
 	statOpts.ServerSideEncryption, err = b.getServerSideEncryption(file)
@@ -248,7 +248,7 @@ func (b *Backend) RemoveFile(file *common.File) (err error) {
 	objectName := b.getObjectName(file.UploadID, file.ID)
 	removed, err := b.removeObject(objectName, statOpts)
 	if err != nil {
-		return fmt.Errorf("unable to remove s3 object %s : %s", objectName, err)
+		return fmt.Errorf("unable to delete s3 object %s : %s", objectName, err)
 	}
 	if removed {
 		return nil
@@ -258,7 +258,7 @@ func (b *Backend) RemoveFile(file *common.File) (err error) {
 	legacyName := b.getObjectNameLegacy(file.ID)
 	_, err = b.removeObject(legacyName, statOpts)
 	if err != nil {
-		return fmt.Errorf("unable to remove s3 object %s : %s", legacyName, err)
+		return fmt.Errorf("unable to delete s3 object %s : %s", legacyName, err)
 	}
 
 	return nil

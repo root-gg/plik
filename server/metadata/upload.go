@@ -223,12 +223,12 @@ func (b *Backend) getUploadsSortedByTotal(totals *gorm.DB, filters UploadFilters
 
 // RemoveUpload soft delete upload ( just set upload.DeletedAt field ) and remove all files.
 // The upload metadata will still be present in the metadata database as well as all the files
-// until all the files are deleted from the data backend and DeleteRemovedUploads purges them.
+// until all the files are deleted from the data backend and DeleteRemovedUploads deletes them.
 func (b *Backend) RemoveUpload(uploadID string) (err error) {
 	err = b.db.Transaction(func(tx *gorm.DB) (err error) {
 		err = removeFiles(tx.Where("upload_id = ?", uploadID))
 		if err != nil {
-			return fmt.Errorf("unable to delete upload files : %s", err)
+			return fmt.Errorf("unable to remove upload files : %s", err)
 		}
 
 		err = tx.Delete(&common.Upload{ID: uploadID}).Error
@@ -269,15 +269,15 @@ func (b *Backend) RemoveExpiredUploads() (removed int, err error) {
 // DeleteRemovedUploads delete upload and file metadata from the database once :
 //   - The upload has been removed (soft delete) either manually or because it expired
 //   - All the upload files have been deleted from the data backend (status Deleted)
-func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
-	b.log.Infof("Purging deleted uploads")
+func (b *Backend) DeleteRemovedUploads() (deleted int, err error) {
+	b.log.Infof("Deleting removed uploads")
 
 	errors := 0
 	err = forEach(b.db.Unscoped().Where("deleted_at IS NOT NULL"), func(upload *common.Upload) error {
-		b.log.Debugf("Purging upload %s", upload.ID)
+		b.log.Debugf("Deleting upload %s", upload.ID)
 
 		// One transaction per upload
-		purged := false
+		done := false
 		err := b.db.Transaction(func(tx *gorm.DB) (err error) {
 
 			// Ensure all files have been deleted from the data backend
@@ -288,7 +288,7 @@ func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
 			}
 
 			if count > 0 {
-				b.log.Warningf("Unable to remove upload %s because %d files are still not deleted", upload.ID, count)
+				b.log.Warningf("Unable to delete upload %s because %d files are still not deleted", upload.ID, count)
 
 				// The data backend could not delete them, or they were added while the upload was removed.
 				// The next cleaning tries again.
@@ -307,26 +307,26 @@ func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
 				return fmt.Errorf("Unable to delete upload %s : %s", upload.ID, err)
 			}
 
-			purged = true
+			done = true
 			return nil
 		})
 		if err != nil {
 			errors++
 			b.log.Warningf("%s", err.Error())
-		} else if purged {
-			removed++
+		} else if done {
+			deleted++
 		}
 		return nil
 	})
 	if err != nil {
-		return removed, fmt.Errorf("unable to fetch deleted uploads : %s", err)
+		return deleted, fmt.Errorf("unable to fetch removed uploads : %s", err)
 	}
 
 	if errors > 0 {
-		return removed, fmt.Errorf("unable to purge %d deleted uploads", errors)
+		return deleted, fmt.Errorf("unable to delete %d removed uploads", errors)
 	}
 
-	return removed, nil
+	return deleted, nil
 }
 
 // ForEachUpload execute f for every upload in the database

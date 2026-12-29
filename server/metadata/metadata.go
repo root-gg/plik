@@ -242,13 +242,12 @@ func (b *Backend) Shutdown() (err error) {
 	return nil
 }
 
-// Clean metadata database
-//   - Remove orphan files and tokens
-func (b *Backend) Clean() (files int, tokens int, err error) {
-	return b.clean(b.db)
+// DeleteOrphans deletes the files without an upload and the tokens without a user
+func (b *Backend) DeleteOrphans() (files int, tokens int, err error) {
+	return b.deleteOrphans(b.db)
 }
 
-func (b *Backend) clean(tx *gorm.DB) (files int, tokens int, err error) {
+func (b *Backend) deleteOrphans(tx *gorm.DB) (files int, tokens int, err error) {
 	if !tx.Migrator().HasTable("uploads") {
 		// Empty database
 		return 0, 0, nil

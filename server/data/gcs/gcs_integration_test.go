@@ -49,7 +49,7 @@ func objectExists(t *testing.T, b *Backend, objectName string) bool {
 	return true
 }
 
-func TestRemoveFileNewFormat(t *testing.T) {
+func TestDeleteFileNewFormat(t *testing.T) {
 	b := newTestBackend(t)
 
 	upload := &common.Upload{}
@@ -74,14 +74,14 @@ func TestRemoveFileNewFormat(t *testing.T) {
 	_ = reader.Close()
 
 	// Remove the file
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	// Verify the object is gone at the storage level
-	require.False(t, objectExists(t, b, objectName), "object should not exist after RemoveFile")
+	require.False(t, objectExists(t, b, objectName), "object should not exist after DeleteFile")
 }
 
-func TestRemoveFileTwice(t *testing.T) {
+func TestDeleteFileTwice(t *testing.T) {
 	b := newTestBackend(t)
 
 	upload := &common.Upload{}
@@ -92,15 +92,15 @@ func TestRemoveFileTwice(t *testing.T) {
 	err := b.AddFile(file, bytes.NewBufferString("data"))
 	require.NoError(t, err, "unable to add file")
 
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	// Removing again should not error (interface contract)
-	err = b.RemoveFile(file)
+	err = b.DeleteFile(file)
 	require.NoError(t, err, "error removing already-removed file")
 }
 
-func TestRemoveFileNotFound(t *testing.T) {
+func TestDeleteFileNotFound(t *testing.T) {
 	b := newTestBackend(t)
 
 	upload := &common.Upload{}
@@ -108,7 +108,7 @@ func TestRemoveFileNotFound(t *testing.T) {
 	file.Status = common.FileUploaded
 	upload.InitializeForTests()
 
-	// File was never added — RemoveFile should not error
-	err := b.RemoveFile(file)
+	// File was never added — DeleteFile should not error
+	err := b.DeleteFile(file)
 	require.NoError(t, err, "error removing non-existent file")
 }
