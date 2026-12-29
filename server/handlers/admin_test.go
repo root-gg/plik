@@ -354,30 +354,6 @@ func TestGetUploads(t *testing.T) {
 	require.Equal(t, []int{3, 2, 1}, getOrder(t, response))
 }
 
-func TestGetUploadsAsc(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	createAdminUser(t, ctx)
-	createTestUploads(t, ctx)
-
-	req, err := http.NewRequest("GET", "/uploads", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	ctx.SetPagingQuery(&common.PagingQuery{})
-	rr := ctx.NewRecorder(req)
-	GetUploads(ctx, rr, req)
-
-	context.TestOK(t, rr)
-
-	respBody, err := io.ReadAll(rr.Body)
-	require.NoError(t, err, "unable to read response body")
-
-	var response common.PagingResponse
-	err = json.Unmarshal(respBody, &response)
-	require.NoError(t, err, "unable to unmarshal response body %s", respBody)
-	require.Equal(t, 3, len(response.Results), "invalid upload count")
-	require.Equal(t, []int{3, 2, 1}, getOrder(t, response))
-}
-
 func TestGetUploadsUser(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	createAdminUser(t, ctx)

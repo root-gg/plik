@@ -159,4 +159,5 @@ func TestLocalLoginInvalidPassword(t *testing.T) {
 	LocalLogin(ctx, rr, req)
 
 	context.TestForbidden(t, rr, "invalid credentials")
+	require.Empty(t, rr.Result().Cookies(), "a refused login must not open a session")
 }

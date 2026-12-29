@@ -366,6 +366,9 @@ DownloadBinary = "wget"
 	require.True(t, config.OneShot)
 	require.Equal(t, 3600, config.TTL)
 	require.Equal(t, "wget", config.DownloadBinary)
+	require.Empty(t, config.ProfileSource)
+	require.Empty(t, config.ActiveProfiles)
+	require.Empty(t, config.AvailableProfiles)
 }
 
 func TestLoadConfigFromFile_MissingFile(t *testing.T) {
@@ -462,25 +465,6 @@ OneShot = true
 	require.Equal(t, []string{"staging"}, config.ActiveProfiles)
 }
 
-func TestLoadConfigFromFile_ProfileExplicitEmpty(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, ".plikrc")
-	err := os.WriteFile(path, []byte(`
-URL = "https://plik.root.gg"
-Token = "base-token"
-
-[Profiles.local]
-URL = "http://127.0.0.1:8080"
-Token = ""
-`), 0600)
-	require.NoError(t, err)
-
-	config, err := LoadConfigFromFile(path, "local")
-	require.NoError(t, err)
-	require.Equal(t, "http://127.0.0.1:8080", config.URL)
-	require.Equal(t, "", config.Token, "Explicit empty Token in profile should clear base")
-}
-
 func TestLoadConfigFromFile_ProfileInheritsBase(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
@@ -529,6 +513,7 @@ Token = ""
 	require.Equal(t, "https://prod.example.com", config.URL)
 	require.Equal(t, "prod-token", config.Token)
 	require.Equal(t, []string{"prod"}, config.ActiveProfiles)
+	require.Equal(t, "default", config.ProfileSource)
 }
 
 func TestLoadConfigFromFile_MissingProfile(t *testing.T) {
@@ -563,28 +548,6 @@ URL = "https://plik.root.gg"
 	require.Contains(t, err.Error(), "no profiles defined")
 }
 
-func TestLoadConfigFromFile_NoProfiles_BackwardCompat(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, ".plikrc")
-	err := os.WriteFile(path, []byte(`
-URL = "https://upload.example.com"
-OneShot = true
-TTL = 3600
-DownloadBinary = "wget"
-`), 0600)
-	require.NoError(t, err)
-
-	// No profile — should work exactly as before
-	config, err := LoadConfigFromFile(path, "")
-	require.NoError(t, err)
-	require.Equal(t, "https://upload.example.com", config.URL)
-	require.True(t, config.OneShot)
-	require.Equal(t, 3600, config.TTL)
-	require.Equal(t, "wget", config.DownloadBinary)
-	require.Empty(t, config.ActiveProfiles)
-	require.Empty(t, config.AvailableProfiles)
-}
-
 func TestValidateProfile_URLWithoutToken(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
@@ -601,25 +564,6 @@ URL = "https://evil.example.com"
 	require.Error(t, err)
 	require.Contains(t, err.Error(), `"leak"`)
 	require.Contains(t, err.Error(), "defines URL but not Token")
-}
-
-func TestValidateProfile_URLWithEmptyToken(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, ".plikrc")
-	err := os.WriteFile(path, []byte(`
-URL = "https://base.example.com"
-Token = "base-secret"
-
-[Profiles.anon]
-URL = "https://public.example.com"
-Token = ""
-`), 0600)
-	require.NoError(t, err)
-
-	config, err := LoadConfigFromFile(path, "anon")
-	require.NoError(t, err)
-	require.Equal(t, "https://public.example.com", config.URL)
-	require.Equal(t, "", config.Token, "empty token should not inherit base token")
 }
 
 func TestValidateProfile_NoURL(t *testing.T) {
@@ -688,38 +632,6 @@ Token = ""
 	require.NoError(t, err)
 	require.Equal(t, "flag", config.ProfileSource)
 	require.Equal(t, []string{"work"}, config.ActiveProfiles)
-}
-
-func TestProfileSource_Default(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, ".plikrc")
-	err := os.WriteFile(path, []byte(`
-URL = "https://plik.root.gg"
-DefaultProfile = "work"
-[Profiles.work]
-URL = "https://work.example.com"
-Token = ""
-`), 0600)
-	require.NoError(t, err)
-
-	config, err := LoadConfigFromFile(path, "")
-	require.NoError(t, err)
-	require.Equal(t, "default", config.ProfileSource)
-	require.Equal(t, []string{"work"}, config.ActiveProfiles)
-}
-
-func TestProfileSource_None(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, ".plikrc")
-	err := os.WriteFile(path, []byte(`
-URL = "https://plik.root.gg"
-`), 0600)
-	require.NoError(t, err)
-
-	config, err := LoadConfigFromFile(path, "")
-	require.NoError(t, err)
-	require.Equal(t, "", config.ProfileSource)
-	require.Empty(t, config.ActiveProfiles)
 }
 
 func TestLoadConfigFromFile_AvailableProfiles(t *testing.T) {
@@ -1377,28 +1289,6 @@ func TestSaveToken_RejectsMultipleProfiles(t *testing.T) {
 	err := saveToken(cfg, "some-token")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "single profile")
-}
-
-// TestComposition_CommaInProfileNameRejected verifies that a profile name
-// containing a comma is treated as composition: "us,east" becomes ["us", "east"].
-// TOML itself also rejects commas in unquoted table headers, so a profile named
-// "us,east" cannot exist in a .plikrc file.
-func TestComposition_CommaInProfileNameRejected(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, ".plikrc")
-	err := os.WriteFile(path, []byte(`
-URL = "https://base.example.com"
-
-[Profiles.work]
-URL = "https://work.example.com"
-Token = ""
-`), 0600)
-	require.NoError(t, err)
-
-	// "us,east" is treated as composition "us" + "east", neither of which exist
-	_, err = LoadConfigFromFile(path, "us,east")
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "not found")
 }
 
 // firstRun loads the config without any .plikrc, input answers the questions

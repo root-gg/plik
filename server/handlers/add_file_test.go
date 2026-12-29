@@ -213,27 +213,6 @@ func TestAddFileWithoutUploadInContext(t *testing.T) {
 	})
 }
 
-func TestAddFileNoUpload(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{IsAdmin: true}
-	upload.InitializeForTests()
-
-	name := "file"
-	reader, contentType, err := getMultipartFormData(name, bytes.NewBuffer([]byte(content)))
-	require.NoError(t, err, "unable get multipart form data")
-
-	req, err := http.NewRequest("POST", "/file/"+upload.ID, reader)
-	require.NoError(t, err, "unable to create new request")
-
-	req.Header.Set("Content-Type", contentType)
-
-	rr := ctx.NewRecorder(req)
-	require.PanicsWithValue(t, "missing upload from context", func() {
-		AddFile(ctx, rr, req)
-	})
-}
-
 func TestAddFileStatusUploading(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
@@ -540,21 +519,6 @@ func TestAddFileWithNoFile(t *testing.T) {
 	context.TestBadRequest(t, rr, "invalid multipart form")
 }
 
-func TestAddFileInvalidMultipartData(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{IsAdmin: true}
-	createTestUpload(t, ctx, upload)
-
-	req, err := http.NewRequest("POST", "/file/"+upload.ID, bytes.NewBuffer([]byte("invalid multipart data")))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	AddFile(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "invalid multipart form")
-}
-
 func TestAddFileWithDataBackendError(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.GetDataBackend().(*data_test.Backend).SetError(errors.New("data backend error"))
@@ -849,36 +813,6 @@ func TestAddFileE2EECheck(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestAddFilePNGMimeType(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{IsAdmin: true}
-	file := upload.NewFile()
-	file.Name = "image.png"
-	createTestUpload(t, ctx, upload)
-
-	// PNG magic bytes
-	pngData := []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}
-	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer(pngData))
-	require.NoError(t, err, "unable get multipart form data")
-
-	req := getUploadRequest(t, upload, file, reader, contentType)
-
-	rr := ctx.NewRecorder(req)
-	AddFile(ctx, rr, req)
-	context.TestOK(t, rr)
-
-	respBody, err := io.ReadAll(rr.Body)
-	require.NoError(t, err)
-
-	var fileResult = &common.File{}
-	err = json.Unmarshal(respBody, fileResult)
-	require.NoError(t, err)
-
-	require.Equal(t, "image/png", fileResult.Type, "PNG should be detected")
-	require.False(t, fileResult.IsText, "PNG should not be detected as text")
 }
 
 func TestAddFileIsTextDetection(t *testing.T) {

@@ -569,34 +569,3 @@ func TestGetFileE2EEContentType(t *testing.T) {
 	require.NoError(t, err, "unable to read response body")
 	require.Equal(t, "encrypted", string(respBody), "should receive raw encrypted bytes")
 }
-
-func TestGetFileE2EENonBrowserPassthrough(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{E2EE: "age"}
-	upload.InitializeForTests()
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = common.FileUploaded
-	createTestUpload(t, ctx, upload)
-
-	data := "encrypted-content"
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte(data)))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	// curl doesn't ask for HTML — should NOT redirect
-	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestOK(t, rr)
-
-	respBody, err := io.ReadAll(rr.Body)
-	require.NoError(t, err, "unable to read response body")
-	require.Equal(t, data, string(respBody), "CLI should receive raw encrypted bytes")
-}

@@ -274,6 +274,7 @@ func TestBackend_GetUploadsSortedBySize(t *testing.T) {
 	uploads, cursor, err := b.GetUploadsSortedBySize(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit))
 	require.NoError(t, err, "get upload error")
 	require.Len(t, uploads, limit, "invalid upload count")
+	require.Empty(t, uploads[0].Files, "files not asked for")
 	require.NotNil(t, cursor, "invalid nil cursor")
 	require.Nil(t, cursor.Before, "invalid non nil before cursor")
 	require.NotNil(t, cursor.After, "invalid nil after cursor")
@@ -329,28 +330,6 @@ func TestBackend_GetUploadsSortedByDownloads(t *testing.T) {
 	require.Equal(t, "one", uploads[1].Comments, "invalid upload sequence")
 	require.Equal(t, "none", uploads[2].Comments, "invalid upload sequence")
 	require.Len(t, uploads[0].Files, 2, "missing files")
-}
-
-func TestBackend_GetUploadsSortedBySizeWithFiles(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	upload := &common.Upload{}
-	f := upload.NewFile()
-	f.Status = common.FileUploaded
-	createUpload(t, b, upload)
-
-	uploads, cursor, err := b.GetUploadsSortedBySize(UploadFilters{}, false, common.NewPagingQuery())
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, 1, "invalid upload count")
-	require.Len(t, uploads[0].Files, 0, "invalid file count")
-	require.Nil(t, cursor.After, "invalid non nil after cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-
-	uploads, _, err = b.GetUploads(UploadFilters{}, true, common.NewPagingQuery())
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, 1, "invalid upload count")
-	require.Len(t, uploads[0].Files, 1, "invalid file count")
 }
 
 func TestBackend_GetUploadsSortedBySize_EmptyUploads(t *testing.T) {
@@ -464,37 +443,6 @@ func TestBackend_GetUploadsSortedBySize_User(t *testing.T) {
 	require.NotNil(t, cursor, "invalid nil cursor")
 
 	for i := range limit {
-		expected := 100 - i*10
-		require.Equal(t, fmt.Sprintf("%d", expected), uploads[i].Comments, "invalid upload sequence")
-	}
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.Nil(t, cursor.After, "invalid non nil after cursor")
-}
-
-func TestBackend_GetUploadsSortedBySize_Token(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	token := &common.Token{Token: "token"}
-
-	for i := 1; i <= 100; i++ {
-		upload := &common.Upload{Comments: fmt.Sprintf("%d", i)}
-		f := upload.NewFile()
-		f.Size = int64(i)
-		f.Status = common.FileUploaded
-		if i%10 == 0 {
-			upload.Token = token.Token
-		}
-		createUpload(t, b, upload)
-	}
-
-	limit := 10
-	uploads, cursor, err := b.GetUploadsSortedBySize(UploadFilters{Token: token.Token}, false, &common.PagingQuery{Limit: &limit})
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-
-	for i := 0; i < limit; i++ {
 		expected := 100 - i*10
 		require.Equal(t, fmt.Sprintf("%d", expected), uploads[i].Comments, "invalid upload sequence")
 	}

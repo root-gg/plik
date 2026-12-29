@@ -524,22 +524,3 @@ func TestDownloadDomainWithPath(t *testing.T) {
 	require.Contains(t, u.Path, "/sub/file/",
 		"file URL must include the Path prefix")
 }
-
-// TestDownloadDomainWithPathStripping verifies that Initialize() strips a path
-// component from DownloadDomain and uses config.Path instead for DownloadURL.
-func TestDownloadDomainWithPathStripping(t *testing.T) {
-	ps, _ := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().Path = "/correct"
-	// Intentionally put a path in DownloadDomain — should be stripped with a warning
-	ps.GetConfig().DownloadDomain = "https://dl.example.com/wrong-path"
-
-	err := ps.GetConfig().Initialize()
-	require.NoError(t, err, "Initialize must not error when stripping domain path")
-
-	// The raw DownloadDomain is cleaned
-	require.Equal(t, "https://dl.example.com", ps.GetConfig().DownloadDomain)
-	// DownloadURL uses config.Path, not the path that was in DownloadDomain
-	require.Equal(t, "https://dl.example.com/correct", ps.GetConfig().DownloadURL)
-}

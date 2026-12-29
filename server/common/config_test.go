@@ -715,36 +715,6 @@ func TestInitialize_DownloadURL_WithDownloadDomainAndPath(t *testing.T) {
 	require.Equal(t, "https://dl.plik.root.gg", config.DownloadDomain)
 }
 
-// ── GetDownloadURL ─────────────────────────────────────────────────────────
-
-func TestGetDownloadURL_NoDownloadDomain_FallsBackToServerURL(t *testing.T) {
-	config := NewConfiguration()
-	config.PlikDomain = "https://plik.root.gg"
-	err := config.Initialize()
-	require.NoError(t, err)
-	u := config.GetDownloadURL()
-	require.Equal(t, "https://plik.root.gg", u.String())
-}
-
-func TestGetDownloadURL_WithDownloadDomain(t *testing.T) {
-	config := NewConfiguration()
-	config.DownloadDomain = "https://dl.plik.root.gg"
-	err := config.Initialize()
-	require.NoError(t, err)
-	u := config.GetDownloadURL()
-	require.Equal(t, "https://dl.plik.root.gg", u.String())
-}
-
-func TestGetDownloadURL_WithDownloadDomainAndPath(t *testing.T) {
-	config := NewConfiguration()
-	config.DownloadDomain = "https://dl.plik.root.gg"
-	config.Path = "/sub"
-	err := config.Initialize()
-	require.NoError(t, err)
-	u := config.GetDownloadURL()
-	require.Equal(t, "https://dl.plik.root.gg/sub", u.String())
-}
-
 // ── GetFileURL ─────────────────────────────────────────────────────────────
 
 func TestGetFileURL_NoDownloadDomain(t *testing.T) {

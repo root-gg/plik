@@ -10,17 +10,6 @@ import (
 	"github.com/root-gg/plik/server/common"
 )
 
-const TOKEN = "22b2c7f9-dead-dead-dead-ee8edd115e8a"
-
-func defaultUser() *common.User {
-	return &common.User{
-		ID:     "ovh:gg1-ovh",
-		Name:   "plik",
-		Email:  "plik@root.gg",
-		Tokens: []*common.Token{{Token: TOKEN}},
-	}
-}
-
 func TestTokenAuthentication(t *testing.T) {
 	ps, pc := newPlikServerAndClient()
 	defer shutdown(ps)

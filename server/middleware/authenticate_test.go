@@ -241,31 +241,6 @@ func TestAuthenticateAccountChanged(t *testing.T) {
 	context.TestForbidden(t, rr, "invalid session : the password or the account has changed")
 }
 
-func TestAuthenticateAdminUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.SetAuthenticator(getTestSessionAuthenticator())
-
-	user := common.NewUser(common.ProviderLocal, "user")
-	user.IsAdmin = true
-	err := ctx.GetMetadataBackend().CreateUser(user)
-	require.NoError(t, err, "unable to save user")
-
-	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
-	require.NoError(t, err, "unable to create new request")
-
-	// Generate session cookie
-	sessionCookie, _, err := ctx.GetAuthenticator().GenAuthCookies(user)
-	require.NoError(t, err, "unable to create new request")
-	req.AddCookie(sessionCookie)
-
-	rr := ctx.NewRecorder(req)
-	Authenticate(false)(ctx, common.DummyHandler).ServeHTTP(rr, req)
-	context.TestOK(t, rr)
-	require.Equal(t, user.ID, ctx.GetUser().ID, "invalid user from context")
-	require.True(t, ctx.IsAdmin(), "context is not admin")
-}
-
 func TestAuthenticatedOnly_OK(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

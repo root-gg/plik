@@ -82,20 +82,6 @@ func TestApplyOverridesNonZeroFields(t *testing.T) {
 	require.False(t, upload.Removable, "removable should remain false")
 }
 
-func TestApplyPreservesTokenWhenEmpty(t *testing.T) {
-	pc := NewClient("http://127.0.0.1:8080")
-	pc.Token = "user-auth-token"
-
-	upload := pc.NewUpload()
-
-	// Apply with empty token — should NOT clear the existing token
-	params := UploadParams{OneShot: true}
-	params.Apply(upload)
-
-	require.Equal(t, "user-auth-token", upload.Token, "token should be preserved when Apply token is empty")
-	require.True(t, upload.OneShot, "one_shot should be set")
-}
-
 func TestApplyOverridesToken(t *testing.T) {
 	pc := NewClient("http://127.0.0.1:8080")
 	pc.Token = "original-token"

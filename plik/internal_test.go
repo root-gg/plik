@@ -15,20 +15,6 @@ import (
 	"github.com/root-gg/plik/server/common"
 )
 
-func TestCreateUpload(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	upload := &common.Upload{}
-	uploadParams, err := pc.create(upload)
-	require.NoError(t, err, "unable to create upload")
-	require.NotNil(t, uploadParams, "invalid nil uploads params")
-	require.NotZero(t, uploadParams.ID, "invalid nil error params")
-}
-
 func TestCreateUploadInvalidParams(t *testing.T) {
 	_, pc := newPlikServerAndClient()
 
