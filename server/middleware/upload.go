@@ -35,8 +35,6 @@ func askPassword(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		resp.Header().Set("WWW-Authenticate", "Basic realm=\"plik\"")
 	}
 
-	// Shouldn't redirect here to let the browser ask for credentials and retry
-	ctx.SetRedirectOnFailure(false)
 	ctx.Unauthorized("please provide valid credentials to access this upload : %s", message)
 }
 
