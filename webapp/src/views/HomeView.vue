@@ -297,7 +297,7 @@ async function handleDeleteAccount() {
         action: async () => {
             try {
                 await deleteAccount()
-                auth.user = null
+                await logout()
                 router.push('/')
             } catch (err) {
                 error.value = $t('homeView.failedToDeleteAccount')
@@ -402,10 +402,6 @@ watch(() => route.query, (query, oldQuery) => {
 
 // ── Init ──
 onMounted(() => {
-    if (!auth.user) {
-        router.push('/login')
-        return
-    }
     const tab = display.value
 
     if (isFeatureEnabled('api_tokens')) {

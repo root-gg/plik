@@ -292,18 +292,10 @@
         "signingIn": "साइन इन हो रहा है…",
         "signIn": "साइन इन",
         "orContinueWith": "या इनसे जारी रखें",
-        "signInWithGoogle": "Google से साइन इन करें",
-        "signInWithOvh": "OVH से साइन इन करें",
         "signInWithProvider": "{provider} से साइन इन करें",
         "backToUpload": "← अपलोड पर वापस",
         "pleaseEnterCredentials": "कृपया लॉगिन और पासवर्ड दर्ज करें",
-        "invalidCredentials": "अमान्य क्रेडेंशियल्स",
-        "loginFailed": "लॉगिन विफल",
-        "googleLoginFailed": "Google लॉगिन विफल",
-        "ovhLoginFailed": "OVH लॉगिन विफल",
-        "oidcLoginFailed": "OIDC लॉगिन विफल",
-        "signInWithGithub": "GitHub से साइन इन करें",
-        "githubLoginFailed": "GitHub लॉगिन विफल"
+        "invalidCredentials": "अमान्य क्रेडेंशियल्स"
     },
     "clientsView": {
         "title": "CLI क्लाइंट",
@@ -326,7 +318,6 @@
         "authorizedDescription": "आपका CLI क्लाइंट प्रमाणित हो गया है। आप इस पृष्ठ को बंद करके अपने टर्मिनल पर लौट सकते हैं।",
         "returnToPlik": "Plik पर लौटें",
         "authorizationFailed": "अधिकरण विफल",
-        "failedToApprove": "CLI लॉगिन स्वीकृत करने में विफल",
         "tryAgain": "पुनः प्रयास करें",
         "defaultComment": "CLI क्लाइंट से बनाया गया"
     },

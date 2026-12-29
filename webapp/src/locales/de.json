@@ -292,18 +292,10 @@
         "signingIn": "Anmeldung...",
         "signIn": "Anmelden",
         "orContinueWith": "oder weiter mit",
-        "signInWithGoogle": "Mit Google anmelden",
-        "signInWithOvh": "Mit OVH anmelden",
         "signInWithProvider": "Mit {provider} anmelden",
         "backToUpload": "← Zurück zum Upload",
         "pleaseEnterCredentials": "Bitte Benutzername und Passwort eingeben",
-        "invalidCredentials": "Ungültige Anmeldedaten",
-        "loginFailed": "Anmeldung fehlgeschlagen",
-        "googleLoginFailed": "Google-Anmeldung fehlgeschlagen",
-        "ovhLoginFailed": "OVH-Anmeldung fehlgeschlagen",
-        "oidcLoginFailed": "OIDC-Anmeldung fehlgeschlagen",
-        "signInWithGithub": "Mit GitHub anmelden",
-        "githubLoginFailed": "GitHub-Anmeldung fehlgeschlagen"
+        "invalidCredentials": "Ungültige Anmeldedaten"
     },
     "clientsView": {
         "title": "CLI-Clients",
@@ -326,7 +318,6 @@
         "authorizedDescription": "Ihr CLI-Client wurde authentifiziert. Sie können diese Seite schließen und zum Terminal zurückkehren.",
         "returnToPlik": "Zurück zu Plik",
         "authorizationFailed": "Autorisierung fehlgeschlagen",
-        "failedToApprove": "CLI-Anmeldung konnte nicht genehmigt werden",
         "tryAgain": "Erneut versuchen",
         "defaultComment": "CLI-Anmeldung"
     },

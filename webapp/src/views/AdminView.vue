@@ -529,10 +529,6 @@ watch(() => route.query, (query, oldQuery) => {
 
 // ── Init ──
 onMounted(async () => {
-    if (!auth.user || !auth.user.admin) {
-        router.push('/')
-        return
-    }
     try {
         version.value = await getVersion()
     } catch (err) {

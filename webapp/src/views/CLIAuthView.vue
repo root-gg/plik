@@ -39,7 +39,7 @@ async function approve() {
         status.value = 'approved'
     } catch (err) {
         status.value = 'error'
-        error.value = err.message || $t('cliAuth.failedToApprove')
+        error.value = err.message
     }
 }
 </script>

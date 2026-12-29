@@ -292,18 +292,10 @@
         "signingIn": "Iniciando sesión...",
         "signIn": "Iniciar sesión",
         "orContinueWith": "o continuar con",
-        "signInWithGoogle": "Iniciar sesión con Google",
-        "signInWithOvh": "Iniciar sesión con OVH",
         "signInWithProvider": "Iniciar sesión con {provider}",
         "backToUpload": "← Volver a subir",
         "pleaseEnterCredentials": "Por favor, introduzca usuario y contraseña",
-        "invalidCredentials": "Credenciales inválidas",
-        "loginFailed": "Inicio de sesión fallido",
-        "googleLoginFailed": "Inicio de sesión con Google fallido",
-        "ovhLoginFailed": "Inicio de sesión con OVH fallido",
-        "oidcLoginFailed": "Inicio de sesión OIDC fallido",
-        "signInWithGithub": "Iniciar sesión con GitHub",
-        "githubLoginFailed": "Inicio de sesión con GitHub fallido"
+        "invalidCredentials": "Credenciales inválidas"
     },
     "clientsView": {
         "title": "Clientes CLI",
@@ -326,7 +318,6 @@
         "authorizedDescription": "Su cliente CLI ha sido autenticado. Puede cerrar esta página y volver a su terminal.",
         "returnToPlik": "Volver a Plik",
         "authorizationFailed": "Autorización fallida",
-        "failedToApprove": "No se pudo aprobar el inicio de sesión CLI",
         "tryAgain": "Intentar de nuevo",
         "defaultComment": "Inicio de sesión CLI"
     },
