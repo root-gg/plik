@@ -36,8 +36,10 @@ func loginWithFakeServer(t *testing.T, plikDomain string, verifyURL string, expi
 		switch {
 		case poll == "502":
 			http.Error(resp, "Bad Gateway", http.StatusBadGateway)
+		case poll == "404":
+			http.Error(resp, "CLI auth session not found", http.StatusNotFound)
 		case time.Since(start) > time.Duration(expiresIn)*time.Second:
-			http.Error(resp, "CLI auth session has expired", http.StatusNotFound)
+			http.Error(resp, "CLI auth session not found", http.StatusNotFound)
 		default:
 			_, _ = fmt.Fprintf(resp, `{"status": %q, "token": "secret"}`, poll)
 		}
@@ -60,6 +62,11 @@ func TestLoginWhileTheServerRestarts(t *testing.T) {
 	token, _, err := loginWithFakeServer(t, "", "", 300, "502", "approved")
 	require.NoError(t, err)
 	require.Equal(t, "secret", token)
+}
+
+func TestLoginNotFound(t *testing.T) {
+	_, _, err := loginWithFakeServer(t, "", "", 1, "404")
+	require.ErrorContains(t, err, "CLI auth session not found")
 }
 
 func TestLoginTimeout(t *testing.T) {

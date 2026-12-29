@@ -16,145 +16,79 @@ import (
 	"time"
 
 	"github.com/root-gg/plik/plik"
+	"github.com/root-gg/plik/server/common"
 )
-
-type cliAuthInitRequest struct {
-	Hostname string `json:"hostname"`
-}
-
-type cliAuthInitResponse struct {
-	Code      string `json:"code"`
-	Secret    string `json:"secret"`
-	VerifyURL string `json:"verifyURL"`
-	ExpiresIn int    `json:"expiresIn"`
-}
-
-type cliAuthPollRequest struct {
-	Code   string `json:"code"`
-	Secret string `json:"secret"`
-}
-
-type cliAuthPollResponse struct {
-	Status string `json:"status"`
-	Token  string `json:"token,omitempty"`
-}
 
 // webURLRe matches the address of a web page. Opening anything else could run a program, e.g. C:\evil.exe
 var webURLRe = regexp.MustCompile(`^https?://`)
 
-// login performs the device authorization flow.
-// It initiates a session on the server, displays a URL for the user to
-// authenticate in their browser, polls for approval, and returns the token.
+// login shows the page where the user approves the login, waits for it and returns the new token
 func login(serverURL string, client *plik.Client) (token string, err error) {
-	// Get hostname for token comment
-	hostname, _ := os.Hostname()
-
-	// Step 1: Initiate the CLI auth session
-	initReq := cliAuthInitRequest{Hostname: hostname}
-	initBody, err := json.Marshal(initReq)
-	if err != nil {
-		return "", fmt.Errorf("unable to serialize init request: %s", err)
-	}
-
 	start := time.Now()
-	resp, err := client.HTTPClient.Post(serverURL+"/auth/cli/init", "application/json", bytes.NewBuffer(initBody))
+	hostname, _ := os.Hostname() // Default description of the token
+
+	var session common.CLIAuthInitResponse
+	_, err = post(client, serverURL+"/auth/cli/init", common.CLIAuthInitRequest{Hostname: hostname}, &session)
 	if err != nil {
-		return "", fmt.Errorf("unable to contact server: %s", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("server error (%d): %s", resp.StatusCode, string(body))
+		return "", err
 	}
 
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("unable to read response: %s", err)
-	}
-
-	var initResp cliAuthInitResponse
-	if err := json.Unmarshal(respBody, &initResp); err != nil {
-		return "", fmt.Errorf("unable to parse response: %s", err)
-	}
-
-	// Step 2: Show the page to approve the login.
 	// Without PlikDomain, the link of the server has its internal address (e.g. 127.0.0.1:8080)
-	verifyURL := fmt.Sprintf("%s/#/cli-auth?code=%s&hostname=%s", serverURL, initResp.Code, url.QueryEscape(hostname))
+	verifyURL := fmt.Sprintf("%s/#/cli-auth?code=%s&hostname=%s", serverURL, session.Code, url.QueryEscape(hostname))
 	config, err := client.GetServerConfig()
-	if err == nil && config.PlikDomain != "" && webURLRe.MatchString(initResp.VerifyURL) {
-		verifyURL = initResp.VerifyURL
+	if err == nil && config.PlikDomain != "" && webURLRe.MatchString(session.VerifyURL) {
+		verifyURL = session.VerifyURL
 	}
 
 	fmt.Printf("\n  Open this URL in your browser to authenticate:\n\n")
 	fmt.Printf("    %s\n\n", verifyURL)
-	fmt.Printf("  Your one-time code: %s\n\n", initResp.Code)
+	fmt.Printf("  Your one-time code: %s\n\n", session.Code)
 	fmt.Printf("  Waiting for authentication...")
 
 	// Best-effort: try to open the browser
 	openBrowser(verifyURL)
 
-	// Step 3: Poll for approval
-	timeout := time.Duration(initResp.ExpiresIn) * time.Second
-	deadline := start.Add(timeout)
-	pollInterval := 2 * time.Second
-
-	for time.Now().Before(deadline) {
-		token, err = pollForToken(client, serverURL, initResp.Code, initResp.Secret)
-		if err != nil {
+	timeout := time.Duration(session.ExpiresIn) * time.Second
+	for time.Since(start) < timeout {
+		var poll common.CLIAuthPollResponse
+		status, err := post(client, serverURL+"/auth/cli/poll", common.CLIAuthPollRequest{Code: session.Code, Secret: session.Secret}, &poll)
+		if status >= 400 && status < 500 {
 			return "", err
 		}
-
-		if token != "" {
+		// Other errors don't stop the login, e.g. the server is restarting
+		if poll.Status == "approved" && poll.Token != "" {
 			fmt.Printf("\n\n  ✓ Authenticated!\n")
-			return token, nil
+			return poll.Token, nil
 		}
 
-		time.Sleep(pollInterval)
+		time.Sleep(2 * time.Second)
 	}
 
 	fmt.Printf("\n\n")
 	return "", fmt.Errorf("authentication timed out after %s — please try again", timeout)
 }
 
-func pollForToken(client *plik.Client, serverURL, code, secret string) (string, error) {
-	pollReq := cliAuthPollRequest{Code: code, Secret: secret}
-	pollBody, err := json.Marshal(pollReq)
+// post sends a request to the server and reads its answer. The status is 0 when there is no answer.
+func post(client *plik.Client, URL string, request any, answer any) (status int, err error) {
+	body, err := json.Marshal(request)
 	if err != nil {
-		return "", fmt.Errorf("unable to serialize poll request: %s", err)
+		return 0, err
 	}
 
-	resp, err := client.HTTPClient.Post(serverURL+"/auth/cli/poll", "application/json", bytes.NewBuffer(pollBody))
+	resp, err := client.HTTPClient.Post(URL, "application/json", bytes.NewReader(body))
 	if err != nil {
-		// Transient network error — keep polling
-		return "", nil
+		return 0, fmt.Errorf("unable to contact server: %s", err)
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= http.StatusInternalServerError {
-		// The server may be restarting, e.g. a 502 from its proxy — keep polling
-		return "", nil
-	}
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("poll error (%d): %s", resp.StatusCode, string(body))
+		body, _ = io.ReadAll(resp.Body)
+		return resp.StatusCode, fmt.Errorf("server error (%d): %s", resp.StatusCode, body)
 	}
-
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", nil
+	if err = json.NewDecoder(resp.Body).Decode(answer); err != nil {
+		return resp.StatusCode, fmt.Errorf("unable to parse response: %s", err)
 	}
-
-	var pollResp cliAuthPollResponse
-	if err := json.Unmarshal(respBody, &pollResp); err != nil {
-		return "", nil
-	}
-
-	if pollResp.Status == "approved" && pollResp.Token != "" {
-		return pollResp.Token, nil
-	}
-
-	return "", nil
+	return resp.StatusCode, nil
 }
 
 // saveToken saves the token in the .plikrc of the user, in the active profile if there is one.
