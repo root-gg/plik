@@ -334,7 +334,9 @@
         "displayName": "Nom d'affichage",
         "email": "E-mail",
         "password": "Mot de passe",
-        "leaveBlankToKeep": "Laisser vide pour conserver l'actuel",
+        "changePassword": "Changer le mot de passe",
+        "currentPassword": "Mot de passe actuel",
+        "newPassword": "Nouveau mot de passe",
         "maxFileSizeGB": "Taille max fichier (Go)",
         "maxUserSizeGB": "Taille max utilisateur (Go)",
         "maxTTL": "TTL maximum"

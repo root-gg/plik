@@ -36,7 +36,7 @@ type User struct {
 	IsAdmin        bool   `json:"admin"`
 
 	// ProviderUserID is the permanent ID of the user at GitHub or Google, saved at login.
-	// A GitHub username or a Google address can later belong to someone else.
+	// A GitHub username or a Google address can change, and later belong to someone else.
 	ProviderUserID string `json:"-"`
 
 	MaxFileSize int64 `json:"maxFileSize"`

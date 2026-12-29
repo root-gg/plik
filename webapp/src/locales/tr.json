@@ -334,7 +334,9 @@
         "displayName": "Görünen ad",
         "email": "E-posta",
         "password": "Parola",
-        "leaveBlankToKeep": "Değiştirmemek için boş bırakın",
+        "changePassword": "Parolayı değiştir",
+        "currentPassword": "Mevcut parola",
+        "newPassword": "Yeni parola",
         "maxFileSizeGB": "Maks. dosya boyutu (GB)",
         "maxUserSizeGB": "Maks. kullanıcı alanı (GB)",
         "maxTTL": "Maks. TTL"

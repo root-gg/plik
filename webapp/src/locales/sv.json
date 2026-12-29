@@ -334,7 +334,9 @@
         "displayName": "Visningsnamn",
         "email": "E-post",
         "password": "Lösenord",
-        "leaveBlankToKeep": "Lämna tomt för att behålla nuvarande",
+        "changePassword": "Ändra lösenord",
+        "currentPassword": "Nuvarande lösenord",
+        "newPassword": "Nytt lösenord",
         "maxFileSizeGB": "Max filstorlek (GB)",
         "maxUserSizeGB": "Max användarstorlek (GB)",
         "maxTTL": "Max TTL"

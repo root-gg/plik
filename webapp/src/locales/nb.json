@@ -334,7 +334,9 @@
         "displayName": "Visningsnavn",
         "email": "E-post",
         "password": "Passord",
-        "leaveBlankToKeep": "La stå tomt for å beholde gjeldende",
+        "changePassword": "Endre passord",
+        "currentPassword": "Nåværende passord",
+        "newPassword": "Nytt passord",
         "maxFileSizeGB": "Maks filstørrelse (GB)",
         "maxUserSizeGB": "Maks brukerstørrelse (GB)",
         "maxTTL": "Maks TTL"

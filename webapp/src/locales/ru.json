@@ -334,7 +334,9 @@
         "displayName": "Отображаемое имя",
         "email": "Электронная почта",
         "password": "Пароль",
-        "leaveBlankToKeep": "Оставьте пустым, чтобы не менять",
+        "changePassword": "Изменить пароль",
+        "currentPassword": "Текущий пароль",
+        "newPassword": "Новый пароль",
         "maxFileSizeGB": "Макс. размер файла (ГБ)",
         "maxUserSizeGB": "Макс. объём для пользователя (ГБ)",
         "maxTTL": "Макс. TTL"

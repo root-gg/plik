@@ -334,7 +334,9 @@
         "displayName": "যে নাম দেখানো হবে",
         "email": "ইমেইল",
         "password": "পাসওয়ার্ড",
-        "leaveBlankToKeep": "আগেরটি রাখতে খালি রাখুন",
+        "changePassword": "পাসওয়ার্ড বদলান",
+        "currentPassword": "বর্তমান পাসওয়ার্ড",
+        "newPassword": "নতুন পাসওয়ার্ড",
         "maxFileSizeGB": "ফাইলের সর্বোচ্চ আকার (GB)",
         "maxUserSizeGB": "ব্যবহারকারীর সর্বোচ্চ জায়গা (GB)",
         "maxTTL": "সর্বোচ্চ TTL"

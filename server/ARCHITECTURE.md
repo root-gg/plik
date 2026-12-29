@@ -98,7 +98,7 @@ Google, GitHub and OIDC share their steps in `handlers/login.go`. A provider onl
 - Nothing is kept in memory: the callback can reach another server.
 - The addresses for the provider use `PlikDomain`. Without it, they use the `Referer` header.
 - The email domains and the GitHub organizations are checked at each login, not only when the user is created.
-- A GitHub username or a Google address can be given to someone else later. `AcceptsProviderUserID` compares the permanent ID of the account, and refuses the new owner.
+- A GitHub username or a Google address can change, and be given to someone else later. `GetUserFromProvider` finds the user by the permanent ID of the account, so the name in a user ID can be an old one. `AcceptsProviderUserID` refuses the new owner of the name.
 - The signature of the OIDC `id_token` isn't checked, because it comes straight from the provider. Its `sub` must be the one of the user info.
 - When OIDC is configured, its provider must answer when Plik starts, or Plik doesn't start.
 
@@ -165,7 +165,7 @@ One implementation, with GORM, for SQLite, PostgreSQL and MySQL. See [Metadata B
 
 A new database is created from the types of `common`, an existing one goes through the migrations. Do both:
 
-1. Change the type in `common`, and add a migration at the end of `migrations.go`. The migration declares its own copy of the type: the one of `common` will change again. `UpdateFile` and `UpdateUserProfile` only write the columns that they list. Remove a private column in `Sanitize()`.
+1. Change the type in `common`, and add a migration at the end of `migrations.go`. The migration declares its own copy of the type: the one of `common` will change again. `UpdateFile`, `UpdateUser` and `UpdateUserProfile` only write the columns that they list. Remove a private column in `Sanitize()`.
 2. For a new table, also change `initializeSchema`, the list of tables of `EraseFirst` in `metadata.go`, and the exporter and the importer.
 3. Run `make test`, which needs `sqlite3`, then `make test-backends`, which needs Docker. They write a dump of the new schema in `metadata/dumps/`, for each database.
 4. **Commit the dumps**, or the CI fails. The next versions load them all, to check that an old database can still be updated.

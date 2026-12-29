@@ -100,11 +100,16 @@ OIDCRequireVerifiedEmail = true         # Optional: reject unverified emails (de
 
 Plik reads the endpoints of the provider when it starts. It doesn't start if it can't reach the provider, and must be restarted if they change.
 
-## Reused Names
+## Renamed Accounts
 
-A Google address or a GitHub username can be given to someone else later. Plik saves the permanent ID of the account at each login, and refuses another account with the same name.
+Plik saves the permanent ID of a Google or GitHub account at each login:
+
+- Someone who changes their address or their username keeps their Plik user, with its uploads and tokens. The user ID stays the first one, for example `github:jane`.
+- If the old address or username is then given to someone else, Plik refuses this new owner.
 
 If the refusal is a mistake, for example when a Google account was deleted and created again, delete the user in Plik. This also deletes their uploads and tokens. The next login creates a new user.
+
+Before that, look at the user with `plikd user show --provider github --login jane`. If its `login` isn't `jane`, the first owner has only changed their name and still uses it.
 
 ## Session Settings
 
@@ -112,7 +117,7 @@ If the refusal is a mistake, for example when a Google account was deleted and c
 SessionTimeout = "365d"  # Session cookie lifetime (default: 365d)
 ```
 
-Changing the password of a local user ends all their other sessions. Their [CLI tokens](#cli-tokens) keep working: revoke them separately.
+Users need their current password to change it. Admins can set the password of another user without it. Changing the password of a local user ends all their other sessions. Their [CLI tokens](#cli-tokens) keep working: revoke them separately.
 
 ## Disabling Local Login
 

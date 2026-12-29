@@ -14,9 +14,9 @@ func (b *Backend) CreateUser(user *common.User) (err error) {
 	return b.db.Create(user).Error
 }
 
-// UpdateUser update user info in DB
+// UpdateUser update only the fields that common.UpdateUser changes
 func (b *Backend) UpdateUser(user *common.User) (err error) {
-	return b.db.Save(user).Error
+	return b.db.Model(user).Select("Password", "Name", "Email", "IsAdmin", "MaxFileSize", "MaxUserSize", "MaxTTL").Updates(user).Error
 }
 
 // UpdateUserProfile update only the fields that users can edit with PATCH /me
@@ -41,6 +41,24 @@ func (b *Backend) GetUser(ID string) (user *common.User, err error) {
 	}
 
 	return user, err
+}
+
+// GetUserFromProvider return the user described by the login provider ( return nil and no error if not found ).
+// Someone who changed their GitHub username or their Google address keeps their user: github:jane, even as jane-doe.
+func (b *Backend) GetUserFromProvider(profile *common.User) (user *common.User, err error) {
+	// OIDC and OVH have no provider user ID, their user ID never changes
+	if profile.ProviderUserID != "" {
+		user = &common.User{}
+		// Plik 1.5 created a second user after a rename: the last one is the one in use
+		err = b.db.Where(&common.User{Provider: profile.Provider, ProviderUserID: profile.ProviderUserID}).Order("created_at DESC").Take(user).Error
+		if err == nil {
+			return user, nil
+		} else if err != gorm.ErrRecordNotFound {
+			return nil, err
+		}
+	}
+
+	return b.GetUser(profile.ID)
 }
 
 // GetUsers return all users

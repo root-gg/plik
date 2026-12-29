@@ -108,14 +108,9 @@ func init() {
 }
 
 // userNotFoundError returns the message shown when a user lookup fails.
-// OIDC users are keyed by the sub claim, not by their displayed login,
-// so hint at how to find the right identifier.
+// The login of a user can differ from the one in their ID: github:jane, now jane-doe.
 func userNotFoundError(provider string, userID string) string {
-	msg := fmt.Sprintf("User %s not found", userID)
-	if provider == common.ProviderOIDC {
-		msg += "\nOIDC users are identified by their 'sub' claim : run 'plikd user list' and pass the ID part after 'oidc:' as --login"
-	}
-	return msg
+	return fmt.Sprintf("User %s not found : run 'plikd user list' and pass the ID part after '%s:' as --login", userID, provider)
 }
 
 // parseMaxSize parses a human-readable byte size flag value.

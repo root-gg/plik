@@ -334,7 +334,9 @@
         "displayName": "Weergavenaam",
         "email": "E-mail",
         "password": "Wachtwoord",
-        "leaveBlankToKeep": "Laat leeg om het huidige te behouden",
+        "changePassword": "Wachtwoord wijzigen",
+        "currentPassword": "Huidig wachtwoord",
+        "newPassword": "Nieuw wachtwoord",
         "maxFileSizeGB": "Max. bestandsgrootte (GB)",
         "maxUserSizeGB": "Max. gebruikersgrootte (GB)",
         "maxTTL": "Max. TTL"

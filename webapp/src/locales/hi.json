@@ -334,7 +334,9 @@
         "displayName": "प्रदर्शन नाम",
         "email": "ईमेल",
         "password": "पासवर्ड",
-        "leaveBlankToKeep": "वर्तमान रखने के लिए खाली छोड़ें",
+        "changePassword": "पासवर्ड बदलें",
+        "currentPassword": "वर्तमान पासवर्ड",
+        "newPassword": "नया पासवर्ड",
         "maxFileSizeGB": "अधिकतम फ़ाइल आकार (GB)",
         "maxUserSizeGB": "अधिकतम उपयोगकर्ता आकार (GB)",
         "maxTTL": "अधिकतम TTL"

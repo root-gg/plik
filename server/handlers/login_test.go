@@ -338,6 +338,22 @@ func TestLoginCookie(t *testing.T) {
 	require.False(t, rr.Result().Cookies()[0].Secure)
 }
 
+// Someone who changes their GitHub username or their Google address keeps their user
+func TestLoginRenamed(t *testing.T) {
+	for _, method := range []loginMethod{googleMethod, githubMethod} {
+		t.Run(method.name, func(t *testing.T) {
+			ctx, provider := newLoginContext(t)
+			requireLoggedIn(t, ctx, method.run(t, ctx, provider, method.profile), method.user.ID)
+
+			profile := maps.Clone(method.profile)
+			profile["login"], profile["email"] = "jane-doe", "jane-doe@example.com"
+			user := requireLoggedIn(t, ctx, method.run(t, ctx, provider, profile), method.user.ID)
+			require.Contains(t, user.Login, "jane-doe")
+			require.Equal(t, "jane-doe@example.com", user.Email)
+		})
+	}
+}
+
 // A GitHub username or a Google address can later belong to someone else
 func TestLoginSomeoneElse(t *testing.T) {
 	for _, method := range []loginMethod{googleMethod, githubMethod} {
@@ -346,7 +362,7 @@ func TestLoginSomeoneElse(t *testing.T) {
 			user := method.user
 			user.ProviderUserID = "5678"
 			require.NoError(t, ctx.GetMetadataBackend().CreateUser(&user))
-			context.TestForbidden(t, method.run(t, ctx, provider, method.profile), "this account used to belong to someone else")
+			context.TestForbidden(t, method.run(t, ctx, provider, method.profile), "this username or address belongs to another user")
 		})
 	}
 }
