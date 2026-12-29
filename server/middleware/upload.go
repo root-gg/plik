@@ -110,7 +110,7 @@ func Upload(ctx *context.Context, next http.Handler) http.Handler {
 
 		if upload.ProtectedByPassword {
 			// Or a CDN could serve the files without the password
-			resp.Header().Set("Cache-Control", "private")
+			resp.Header().Add("Cache-Control", "private")
 		}
 
 		// Check the unlock cookie or the password if upload is password protected

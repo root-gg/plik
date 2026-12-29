@@ -74,7 +74,7 @@ The `Upload` middleware loads the upload, checks its password, and sets `upload.
 - The upload token always gives this right. Without it, a request with an API token only has it on the uploads created with this API token, even if the user is an administrator or owns the upload.
 - The password isn't asked to an admin of the upload. The unlock cookie replaces it for 24 hours.
 - Getting an unlock cookie always takes the password or the upload token. `UnlockPassword` drops the cookies of the request, or a cookie could be renewed forever.
-- The files of a protected upload have `Cache-Control: private`, or a CDN could serve them without the password.
+- The files of a protected upload have `Cache-Control: private`, or a CDN could serve them without the password. The short link of a file and the archive have `no-cache`: their links stay the same when the files change.
 
 How the password is asked depends on the caller:
 
