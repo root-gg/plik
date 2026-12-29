@@ -25,6 +25,24 @@ func TestImpersonateNotAdmin(t *testing.T) {
 	context.TestForbidden(t, rr, "you need administrator privileges")
 }
 
+func TestImpersonateWithToken(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	admin := &common.User{IsAdmin: true}
+	ctx.SetUser(admin)
+	ctx.SetToken(admin.NewToken())
+
+	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
+	require.NoError(t, err, "unable to create new request")
+
+	req.Header.Set("X-Plik-Impersonate", "user")
+
+	rr := ctx.NewRecorder(req)
+	Impersonate(ctx, common.DummyHandler).ServeHTTP(rr, req)
+
+	context.TestForbidden(t, rr, "an API token can't act as another user")
+}
+
 func TestImpersonateUserNotFound(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
