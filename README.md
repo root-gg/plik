@@ -29,7 +29,7 @@ https://github.com/user-attachments/assets/9185798a-ab1a-41db-843b-4ef8833f4e41
 - 🔑 Multiple login providers (Local, Google, GitHub, OVH, OIDC)
 - ⏱️ Configurable TTL with auto-cleanup
 - 💣 OneShot downloads (file deleted after first download)
-- 🔗 Short links, easy to copy by hand
+- 🔗 Short links, easy to type
 - ⚡ Stream mode (uploader → downloader, nothing stored)
 - 🔐 Password-protected uploads
 - 🔒 End-to-end encryption with [Age](https://age-encryption.org/) (CLI ↔ Web interoperable)
