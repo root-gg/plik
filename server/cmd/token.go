@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 
@@ -20,8 +19,9 @@ var tokenParams = tokenFlagParams{}
 
 // tokenCmd represents all token command
 var tokenCmd = &cobra.Command{
-	Use:   "token",
-	Short: "Manipulate tokens",
+	Use:              "token",
+	Short:            "Manipulate tokens",
+	PersistentPreRun: initializeAccounts,
 }
 
 // createTokenCmd represents the "token create" command
@@ -62,60 +62,23 @@ func init() {
 }
 
 func createToken(cmd *cobra.Command, args []string) {
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		fmt.Println("Authentication is disabled !")
-		os.Exit(1)
-	}
-
-	initializeMetadataBackend()
-
-	if tokenParams.login == "" {
-		fmt.Println("missing login")
-		os.Exit(1)
-	}
-
-	if !common.IsValidProvider(tokenParams.provider) {
-		fmt.Println("invalid provider")
-		os.Exit(1)
-	}
-
-	// Get user
-	userID := common.GetUserID(tokenParams.provider, tokenParams.login)
-	user, err := metadataBackend.GetUser(userID)
-	if err != nil {
-		fmt.Printf("Unable to get user : %s\n", err)
-		os.Exit(1)
-	}
-
-	if user == nil {
-		fmt.Println(userNotFoundError(tokenParams.provider, userID))
-		os.Exit(1)
-	}
+	user := getUser(tokenParams.provider, tokenParams.login)
 
 	// Create token
 	token := user.NewToken()
 	token.Comment = tokenParams.comment
 
-	err = metadataBackend.CreateToken(token)
+	err := metadataBackend.CreateToken(token)
 	if err != nil {
-		fmt.Printf("Unable to create token : %s \n", err)
-		os.Exit(1)
+		exitWithError("Unable to create token : %s", err)
 	}
 
 	fmt.Printf("Token created : %s\n", token.Token)
 }
 
 func listTokens(cmd *cobra.Command, args []string) {
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		fmt.Println("Authentication is disabled !")
-		os.Exit(1)
-	}
-
-	initializeMetadataBackend()
-
 	if !common.IsValidProvider(tokenParams.provider) {
-		fmt.Println("invalid provider")
-		os.Exit(1)
+		exitWithError("invalid provider")
 	}
 
 	f := func(token *common.Token) error {
@@ -133,33 +96,22 @@ func listTokens(cmd *cobra.Command, args []string) {
 
 	err := metadataBackend.ForEachToken(f)
 	if err != nil {
-		fmt.Printf("Unable to list tokens : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to list tokens : %s", err)
 	}
 }
 
 func deleteToken(cmd *cobra.Command, args []string) {
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		fmt.Println("Authentication is disabled !")
-		os.Exit(1)
-	}
-
-	initializeMetadataBackend()
-
 	if tokenParams.token == "" {
-		fmt.Println("missing token")
-		os.Exit(1)
+		exitWithError("missing token")
 	}
 
 	deleted, err := metadataBackend.DeleteToken(tokenParams.token)
 	if err != nil {
-		fmt.Printf("Unable to delete token : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to delete token : %s", err)
 	}
 
 	if !deleted {
-		fmt.Printf("token %s not found\n", tokenParams.token)
-		os.Exit(1)
+		exitWithError("token %s not found", tokenParams.token)
 	}
 
 	fmt.Printf("token %s has been deleted\n", tokenParams.token)

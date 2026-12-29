@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 )
@@ -20,8 +19,7 @@ func init() {
 
 func exportMetadata(cmd *cobra.Command, args []string) {
 	if len(args) != 1 {
-		fmt.Println("Missing metadata export file")
-		os.Exit(1)
+		exitWithError("Missing metadata export file")
 	}
 
 	initializeMetadataBackend()
@@ -30,7 +28,6 @@ func exportMetadata(cmd *cobra.Command, args []string) {
 
 	err := metadataBackend.Export(args[0])
 	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		exitWithError("%s", err)
 	}
 }
