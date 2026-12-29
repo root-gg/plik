@@ -208,7 +208,7 @@ func TestAddFileWithoutUploadInContext(t *testing.T) {
 	require.NoError(t, err, "unable to create new request")
 
 	rr := ctx.NewRecorder(req)
-	context.TestPanic(t, rr, "missing upload from context", func() {
+	require.PanicsWithValue(t, "missing upload from context", func() {
 		AddFile(ctx, rr, req)
 	})
 }
@@ -229,7 +229,7 @@ func TestAddFileNoUpload(t *testing.T) {
 	req.Header.Set("Content-Type", contentType)
 
 	rr := ctx.NewRecorder(req)
-	context.TestPanic(t, rr, "missing upload form context", func() {
+	require.PanicsWithValue(t, "missing upload from context", func() {
 		AddFile(ctx, rr, req)
 	})
 }

@@ -285,7 +285,7 @@ func TestGetFileMissingUpload(t *testing.T) {
 	require.NoError(t, err, "unable to create new request")
 
 	rr := ctx.NewRecorder(req)
-	context.TestPanic(t, rr, "missing upload from context", func() {
+	require.PanicsWithValue(t, "missing upload from context", func() {
 		GetFile(ctx, rr, req)
 	})
 }
@@ -299,7 +299,7 @@ func TestGetFileMissingFile(t *testing.T) {
 	require.NoError(t, err, "unable to create new request")
 
 	rr := ctx.NewRecorder(req)
-	context.TestPanic(t, rr, "missing file from context", func() {
+	require.PanicsWithValue(t, "missing file from context", func() {
 		GetFile(ctx, rr, req)
 	})
 }

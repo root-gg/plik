@@ -278,5 +278,5 @@ func TestBackend_ForEachFile(t *testing.T) {
 		return fmt.Errorf("expected")
 	}
 	err = b.ForEachFile(f)
-	require.Errorf(t, err, "expected")
+	common.RequireError(t, err, "expected")
 }

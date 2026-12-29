@@ -22,7 +22,7 @@ func TestUpload_AuthenticationDisabled(t *testing.T) {
 
 	ctx.user = &common.User{ID: "user"}
 	upload, err = ctx.CreateUpload(&common.Upload{})
-	require.Errorf(t, err, "authentication is disabled")
+	common.RequireError(t, err, "authentication is disabled")
 	require.Nil(t, upload)
 }
 
@@ -48,7 +48,7 @@ func TestUpload_AuthenticationForced(t *testing.T) {
 	ctx.config.FeatureAuthentication = common.FeatureForced
 
 	upload, err := ctx.CreateUpload(&common.Upload{})
-	require.Errorf(t, err, "anonymous uploads are disabled")
+	common.RequireError(t, err, "anonymous uploads are disabled")
 	require.Nil(t, upload)
 
 	ctx.user = &common.User{ID: "user"}
@@ -68,7 +68,7 @@ func TestUpload_OneShotDisabled(t *testing.T) {
 	require.False(t, upload.OneShot)
 
 	upload, err = ctx.CreateUpload(&common.Upload{OneShot: true})
-	require.Errorf(t, err, "one shot uploads are disabled")
+	common.RequireError(t, err, "one shot uploads are disabled")
 	require.Nil(t, upload)
 }
 
@@ -113,7 +113,7 @@ func TestUpload_RemovableDisabled(t *testing.T) {
 	require.False(t, upload.Removable)
 
 	upload, err = ctx.CreateUpload(&common.Upload{Removable: true})
-	require.Errorf(t, err, "removable uploads are disabled")
+	common.RequireError(t, err, "removable uploads are disabled")
 	require.Nil(t, upload)
 }
 
@@ -158,7 +158,7 @@ func TestUpload_StreamDisabled(t *testing.T) {
 	require.False(t, upload.Stream)
 
 	upload, err = ctx.CreateUpload(&common.Upload{Stream: true})
-	require.Errorf(t, err, "streaming uploads are disabled")
+	common.RequireError(t, err, "streaming uploads are disabled")
 	require.Nil(t, upload)
 }
 
@@ -183,7 +183,7 @@ func TestUpload_StreamForced(t *testing.T) {
 	ctx.config.FeatureStream = common.FeatureForced
 
 	upload, err := ctx.CreateUpload(&common.Upload{Stream: false})
-	require.Errorf(t, err, "streaming uploads are required")
+	common.RequireError(t, err, "streaming uploads are required")
 	require.Nil(t, upload)
 
 	upload, err = ctx.CreateUpload(&common.Upload{Stream: true})
@@ -213,7 +213,7 @@ func TestUpload_PasswordDisabled(t *testing.T) {
 	require.False(t, upload.ProtectedByPassword)
 
 	upload, err = ctx.CreateUpload(&common.Upload{Password: "password"})
-	require.Errorf(t, err, "upload password protection is disabled")
+	common.RequireError(t, err, "upload password protection is disabled")
 	require.Nil(t, upload)
 }
 
@@ -240,7 +240,7 @@ func TestUpload_PasswordForced(t *testing.T) {
 	ctx.config.FeaturePassword = common.FeatureForced
 
 	upload, err := ctx.CreateUpload(&common.Upload{Password: ""})
-	require.Errorf(t, err, "server only accept uploads protected by password")
+	common.RequireError(t, err, "server only accept uploads protected by password")
 	require.Nil(t, upload)
 
 	upload, err = ctx.CreateUpload(&common.Upload{Password: "password"})
@@ -382,7 +382,7 @@ func TestUpload_ExtendTTLDisabled(t *testing.T) {
 	require.False(t, upload.ExtendTTL)
 
 	upload, err = ctx.CreateUpload(&common.Upload{ExtendTTL: true})
-	require.Errorf(t, err, "extend TTL is disabled")
+	common.RequireError(t, err, "extend TTL is disabled")
 	require.Nil(t, upload)
 }
 
@@ -503,7 +503,7 @@ func TestUpload_TooManyFiles(t *testing.T) {
 	params.NewFile()
 
 	upload, err := ctx.CreateUpload(params)
-	require.Errorf(t, err, "too many files")
+	common.RequireError(t, err, "too many files")
 	require.Nil(t, upload)
 }
 

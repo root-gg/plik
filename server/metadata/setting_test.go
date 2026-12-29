@@ -102,5 +102,5 @@ func TestBackend_ForEachSetting(t *testing.T) {
 		return fmt.Errorf("expected")
 	}
 	err = b.ForEachSetting(f)
-	require.Errorf(t, err, "expected")
+	common.RequireError(t, err, "expected")
 }

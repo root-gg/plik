@@ -38,7 +38,7 @@ func TestCreateUploadInvalidParams(t *testing.T) {
 	pc.URL = string([]byte{0})
 
 	_, err = pc.create(&common.Upload{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "invalid control character in URL")
 }
 
 func TestCreateUploadAPIFail(t *testing.T) {
@@ -53,7 +53,7 @@ func TestCreateUploadAPIFail(t *testing.T) {
 	defer shutdown()
 
 	_, err = pc.create(&common.Upload{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "unexpected end of JSON input")
 }
 
 func TestCreateUploadInvalidJSON(t *testing.T) {
@@ -122,7 +122,7 @@ func TestUploadFileInvalidParams(t *testing.T) {
 	pc.URL = string([]byte{0})
 
 	_, err = pc.uploadFile(&common.Upload{}, common.NewFile(), &bytes.Buffer{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "invalid control character in URL")
 }
 
 func TestUploadFileAPIFail(t *testing.T) {
@@ -137,7 +137,7 @@ func TestUploadFileAPIFail(t *testing.T) {
 	require.NoError(t, err, "unable to start HTTP server server")
 
 	_, err = pc.uploadFile(&common.Upload{}, common.NewFile(), &bytes.Buffer{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "unexpected end of JSON input")
 }
 
 func TestUploadFileInvalidJSON(t *testing.T) {
@@ -156,7 +156,7 @@ func TestUploadFileInvalidJSON(t *testing.T) {
 	require.NoError(t, err, "unable to start HTTP server server")
 
 	_, err = pc.uploadFile(&common.Upload{}, common.NewFile(), &bytes.Buffer{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "invalid character 'i' looking for beginning of value")
 }
 
 func TestMakeRequestDebug(t *testing.T) {

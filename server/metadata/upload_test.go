@@ -694,7 +694,7 @@ func TestBackend_ForEachUpload(t *testing.T) {
 		return fmt.Errorf("expected")
 	}
 	err = b.ForEachUpload(f)
-	require.Errorf(t, err, "expected")
+	common.RequireError(t, err, "expected")
 }
 
 func TestBackend_ForEachUploadUnscoped(t *testing.T) {

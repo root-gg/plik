@@ -126,5 +126,5 @@ func TestBackend_ForEachToken(t *testing.T) {
 		return fmt.Errorf("expected")
 	}
 	err = b.ForEachToken(f)
-	require.Errorf(t, err, "expected")
+	common.RequireError(t, err, "expected")
 }
