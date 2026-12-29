@@ -610,28 +610,6 @@ func TestAddFileRemovedDuringUpload(t *testing.T) {
 	require.Empty(t, backend.GetFiles(), "the file is still in the data backend")
 }
 
-//func TestAddFileWithMetadataBackendError(t *testing.T) {
-//	ctx := newTestingContext(common.NewConfiguration())
-//	ctx.GetMetadataBackend().(*metadata_test.Backend).SetError(errors.New("metadata backend error"))
-//	ctx.SetUploadAdmin(true)
-//
-//	upload := &common.Upload{}
-//	file := upload.NewFile()
-//	file.Name = "name"
-//
-//	createTestUpload(t, ctx, upload)
-//	ctx.SetUpload(upload)
-//
-//	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer([]byte(content)))
-//	require.NoError(t, err, "unable get multipart form data")
-//
-//	req := getUploadRequest(t, upload, file, reader, contentType)
-//
-//	rr := ctx.NewRecorder(req)
-//	AddFile(ctx, rr, req)
-//	context.TestInternalServerError(t, rr, "metadata backend error")
-//}
-
 func TestAddFileQuick(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.SetQuick(true)

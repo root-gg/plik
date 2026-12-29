@@ -207,26 +207,6 @@ func TestCreateInvalidRequestBody(t *testing.T) {
 	context.TestBadRequest(t, rr, "unable to deserialize request body")
 }
 
-//func TestCreateWithMetadataBackendError(t *testing.T) {
-//	ctx := newTestingContext(common.NewConfiguration())
-//	ctx.GetMetadataBackend().(*metadatadata_test.Backend).SetError(errors.New("metadata backend error"))
-//
-//	uploadToCreate := common.NewUpload()
-//	file := common.NewFile()
-//	file.Name = "name"
-//	uploadToCreate.Files[file.ID] = file
-//
-//	reqBody, err := json.Marshal(uploadToCreate)
-//	require.NoError(t, err, "unable to marshal request body")
-//
-//	req, err := http.NewRequest("POST", "/upload", bytes.NewBuffer(reqBody))
-//	require.NoError(t, err, "unable to create new request")
-//
-//	rr := ctx.NewRecorder(req)
-//	CreateUpload(ctx, rr, req)
-//	context.TestInternalServerError(t, rr, "create upload error : metadata backend error")
-//}
-
 func testCreateUploadMaxUserSize(t *testing.T, ok bool) {
 	ctx := newTestingContext(common.NewConfiguration())
 
