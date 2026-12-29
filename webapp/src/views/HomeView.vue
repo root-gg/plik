@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { auth, logout, setUser } from '../authStore.js'
@@ -186,7 +186,7 @@ async function saveAccount(user) {
 }
 
 // ── Display switching (via route path) ──
-const display = computed(() => route.params.tab || 'stats')
+const display = computed(() => route.params.tab)
 
 function showStats() {
     router.push('/home/stats')
@@ -210,15 +210,18 @@ watch(display, tab => {
     }
 })
 
-// ── Init ──
-onMounted(() => {
+// Load the account, and again when an administrator stops acting as another user
+watch(() => auth.user?.id, id => {
+    if (!id) return // logged out
+    tokenFilter.value = ''
+    uploadList.value?.loadUploads()
     if (isFeatureEnabled('api_tokens')) {
         loadTokens() // for the tokens tab, and for the comments of the tokens in the uploads tab
     }
     if (display.value === 'stats') {
         loadUserStats()
     }
-})
+}, { immediate: true })
 </script>
 
 <template>

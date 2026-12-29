@@ -84,6 +84,8 @@ test.describe('Admin view', () => {
         await page.getByPlaceholder('min 8 chars').fill('testpass123')
         await page.getByRole('button', { name: 'Create', exact: true }).click()
         await page.locator('main .glass-card').filter({ hasText: login }).getByTitle('Impersonate').click()
+        await page.getByRole('button', { name: 'local', exact: true }).click()
+        await expect(page).toHaveURL(/admin\/users\?provider=local/) // still allowed here
 
         await page.goto('/#/home')
         await page.getByRole('button', { name: 'Edit account', exact: true }).click()
@@ -91,8 +93,17 @@ test.describe('Admin view', () => {
         await page.getByRole('button', { name: 'Save', exact: true }).click()
         await expect(page.getByText('Jane Doe')).toBeVisible()
 
+        await page.getByRole('link', { name: 'Upload', exact: true }).click()
+        await page.locator('input[type="file"]').setInputFiles({ name: `${login}.txt`, mimeType: 'text/plain', buffer: Buffer.from('jane') })
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await page.waitForURL(/[?&]id=/)
+        await page.goto('/#/home/uploads')
+        await expect(page.getByText('Showing 1 of 1')).toBeVisible()
+        await expect(page.getByText(`${login}.txt`)).toBeVisible()
+
         await page.getByRole('button', { name: 'Stop Impersonating' }).click()
         await expect(page.getByText('Jane Doe')).toBeHidden()
+        await expect(page.getByText(`${login}.txt`)).toBeHidden()
         await expect(page.getByRole('link', { name: ADMIN_LOGIN, exact: true })).toBeVisible()
     })
 })
@@ -396,6 +407,24 @@ test.describe('Admin users filter controls', () => {
         // Should show "No users"
         await expect(mainContent.getByText('No users')).toBeVisible({ timeout: 5_000 })
     })
+
+    test('Back comes back to the same filter, then to the list without it', async ({ authenticatedPage: page }) => {
+        await goToUsersTab(page)
+        await page.getByRole('button', { name: 'google' }).click()
+        await expect(page.getByText('No users')).toBeVisible()
+        await page.getByRole('button', { name: 'Uploads', exact: true }).click()
+        await expect(page.getByText('No users')).toBeHidden()
+
+        const requests = []
+        page.on('request', request => { if (new URL(request.url()).pathname === '/users') requests.push(request.url()) })
+        await page.goBack()
+        await expect(page.getByText('No users')).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        expect(requests).toHaveLength(1)
+
+        await page.goBack()
+        await expect(page.locator('main .glass-card').filter({ hasText: ADMIN_LOGIN }).first()).toBeVisible()
+    })
 })
 
 test.describe('Admin user uploads quick link', () => {
@@ -431,6 +460,11 @@ test.describe('Admin user uploads quick link', () => {
         // Should switch to uploads view with user filter chip
         await expect(mainContent.getByText('user:').first()).toBeVisible({ timeout: 5_000 })
         await expect(mainContent.getByText(ADMIN_LOGIN).first()).toBeVisible()
+
+        // And back to this user
+        await page.getByTitle('View user in Users tab').click()
+        await expect(page).toHaveURL(/admin\/users\?user=local:admin/)
+        await expect(mainContent.locator('.glass-card.p-4').filter({ hasText: ADMIN_LOGIN })).toHaveCount(1)
     })
 })
 
@@ -442,8 +476,9 @@ test.describe('Admin user search', () => {
     })
 
     test('typing in search shows dropdown with results', async ({ authenticatedPage: page }) => {
-        // Create a user to search for
-        const user = await apiCreateUser(page, 'searchuser', 'searchuser123', false)
+        // Two similar logins: the search finds both, "_" stands for any character
+        const other = await apiCreateUser(page, 'search.user', 'searchuser123', false)
+        const user = await apiCreateUser(page, 'search_user', 'searchuser123', false)
 
         try {
             await goToUsersTab(page)
@@ -453,7 +488,7 @@ test.describe('Admin user search', () => {
             const searchPromise = page.waitForResponse(resp =>
                 resp.url().includes('/users/search') && resp.status() === 200
             )
-            await searchInput.fill('searchuser')
+            await searchInput.fill('search_user')
             const response = await searchPromise
 
             // Verify the dropdown appeared with results
@@ -462,16 +497,17 @@ test.describe('Admin user search', () => {
             await expect(dropdown).toBeVisible({ timeout: 5_000 })
 
             // Click the result — should filter user list to that user
-            const resultBtn = dropdown.getByRole('button').filter({ hasText: 'searchuser' }).first()
+            const resultBtn = dropdown.getByRole('button').filter({ hasText: 'search_user' }).first()
             await expect(resultBtn).toBeVisible()
             await resultBtn.click()
 
             // Dropdown should close and user list should show only the selected user
             await expect(dropdown).not.toBeVisible()
-            const userCards = mainContent.locator('.glass-card').filter({ hasText: 'searchuser' })
-            await expect(userCards).toHaveCount(1)
+            await expect(mainContent.getByText('search_user', { exact: true })).toBeVisible()
+            await expect(mainContent.getByText('search.user', { exact: true })).toHaveCount(0)
         } finally {
             if (user?.id) await apiDeleteUser(page, user.id)
+            if (other?.id) await apiDeleteUser(page, other.id)
         }
     })
 })

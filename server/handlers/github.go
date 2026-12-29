@@ -75,7 +75,8 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 	// Checked at every login: a user who leaves the organizations can't log in anymore
 	if len(config.GitHubValidOrganizations) > 0 {
 		var orgs []githubOrg
-		if err := callProviderWithToken(req, githubOrgsURL, token, &orgs); err != nil {
+		// GitHub only returns 30 organizations by default, 100 is the maximum
+		if err := callProviderWithToken(req, githubOrgsURL+"?per_page=100", token, &orgs); err != nil {
 			ctx.InternalServerError("unable to get organizations from GitHub", err)
 			return
 		}

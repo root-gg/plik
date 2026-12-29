@@ -13,8 +13,8 @@ export function setImpersonateUser(userId) {
     _impersonateUserId = userId || null
 }
 
-// Read the XSRF token from the plik-xsrf cookie
-function getXsrfToken() {
+// Read the XSRF token from the plik-xsrf cookie, empty when there is no session
+export function getXsrfToken() {
     const match = document.cookie.match(/(?:^|;\s*)plik-xsrf=([^;]+)/)
     return match ? match[1] : ''
 }

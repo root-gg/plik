@@ -108,10 +108,15 @@ func TestCreateUserFromParams(t *testing.T) {
 
 	userGoogle := *userOK
 	userGoogle.Provider = ProviderGoogle
+	userGoogle.Login = "bob"
 	userGoogle.Password = ""
 	user, err = CreateUserFromParams(&userGoogle)
 	require.NoError(t, err)
 	require.Empty(t, user.Password)
+
+	userGoogle.Login = ""
+	_, err = CreateUserFromParams(&userGoogle)
+	require.ErrorContains(t, err, "missing login")
 }
 
 func TestUpdateUser(t *testing.T) {

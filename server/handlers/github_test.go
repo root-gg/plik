@@ -14,7 +14,7 @@ func TestGitHubLoginOrganizations(t *testing.T) {
 	require.Equal(t, "read:user user:email", provider.consent.Get("scope"))
 
 	ctx.GetConfig().GitHubValidOrganizations = []string{"root-gg"}
-	provider.orgs = []githubOrg{{Login: "other"}, {Login: "Root-GG"}}
+	provider.orgs = append(make([]githubOrg, 30), githubOrg{Login: "Root-GG"})
 	requireLoggedIn(t, ctx, githubMethod.run(t, ctx, provider, githubMethod.profile), githubMethod.user.ID)
 	require.Equal(t, "read:user user:email read:org", provider.consent.Get("scope"))
 

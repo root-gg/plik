@@ -13,8 +13,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/root-gg/utils"
-
 	"github.com/root-gg/plik/server/common"
 )
 
@@ -53,10 +51,6 @@ func (c *Client) create(uploadParams *common.Upload) (uploadMetadata *common.Upl
 	err = json.Unmarshal(body, uploadMetadata)
 	if err != nil {
 		return nil, err
-	}
-
-	if c.Debug {
-		fmt.Printf("upload created : %s\n", utils.Sdump(uploadMetadata))
 	}
 
 	return uploadMetadata, nil
@@ -147,10 +141,6 @@ func (c *Client) uploadFile(upload *common.Upload, fileParams *common.File, read
 	err = json.Unmarshal(body, fileInfo)
 	if err != nil {
 		return nil, err
-	}
-
-	if c.Debug {
-		fmt.Printf("File uploaded : %s\n", utils.Sdump(fileInfo))
 	}
 
 	return fileInfo, nil

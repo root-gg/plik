@@ -67,6 +67,20 @@ test.describe('Authentication', () => {
         await expect(page.locator('main .glass-card.border-danger-500\\/50')).toContainText('Network error')
         await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
     })
+
+    test('after a logout in another tab, an upload waits for the login instead of being anonymous', async ({ authenticatedPage: page, context }) => {
+        await page.goto('/')
+        await page.locator('input[type="file"]').setInputFiles({ name: 'mine.txt', mimeType: 'text/plain', buffer: Buffer.from('mine') })
+        await context.request.get('/auth/logout')
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await expect(page.getByText('Your session has ended')).toBeVisible()
+
+        await context.request.post('/auth/local/login', { data: { login: ADMIN_LOGIN, password: ADMIN_PASSWORD } })
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await page.waitForURL(/[?&]id=/)
+        await page.goto('/#/home/uploads')
+        await expect(page.getByText('mine.txt').first()).toBeVisible()
+    })
 })
 
 test.describe('Auth redirects', () => {

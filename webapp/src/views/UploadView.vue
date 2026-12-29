@@ -3,7 +3,7 @@ import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { config, isFeatureEnabled, isFeatureForced, isFeatureDefaultOn } from '../config.js'
 import { generatePassphrase, generatePassword } from '../crypto.js'
-import { createUpload } from '../api.js'
+import { createUpload, getXsrfToken } from '../api.js'
 import { getUploadRoute } from '../address.js'
 import { setToken } from '../tokenStore.js'
 import { setPendingFiles } from '../pendingUploadStore.js'
@@ -263,7 +263,10 @@ function openUpload(upload, ...pending) {
 // Shows what is missing, if anything
 function checkSettings() {
   uploadError.value = null
-  if (commentsRequired.value) {
+  if (auth.user && !getXsrfToken()) {
+    // Logged out in another tab: the upload would be anonymous
+    uploadError.value = $t('uploadView.sessionEnded')
+  } else if (commentsRequired.value) {
     uploadError.value = $t('uploadView.commentRequired')
   } else if (settings.e2eeEnabled && !settings.e2eePassphrase.trim()) {
     uploadError.value = $t('uploadView.e2eePassphraseEmpty')

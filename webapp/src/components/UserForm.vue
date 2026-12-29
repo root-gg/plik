@@ -52,7 +52,7 @@ async function submit() {
           <div>
             <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.login') }}</label>
             <div v-if="user" class="input-field bg-surface-800/50 text-surface-400 cursor-not-allowed">{{ form.login }}</div>
-            <input v-else type="text" v-model="form.login" class="input-field w-full" :placeholder="$t('adminView.loginPlaceholder')" />
+            <input v-else type="text" v-model="form.login" class="input-field w-full" :placeholder="form.provider === 'local' ? $t('adminView.loginPlaceholder') : ''" />
           </div>
         </div>
 

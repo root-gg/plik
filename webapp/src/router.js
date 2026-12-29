@@ -92,7 +92,7 @@ router.beforeEach((to) => {
         return redirect
     }
 
-    if (to.meta.requiresAdmin && !auth.user.admin) return '/'
+    if (to.meta.requiresAdmin && !auth.originalUser.admin) return '/'
     return true
 })
 
