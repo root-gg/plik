@@ -14,7 +14,8 @@ The web app is a Vue 3 single-page application, built with Vite and Tailwind CSS
 | The address of a page, who can open it | `address.js`, `router.js` |
 | A call to the server | `api.js` |
 | An option of an upload | `views/UploadView.vue`, `components/UploadSidebar.vue` and `components/UploadBadges.vue` |
-| How files are sent, shown and downloaded | `views/DownloadView.vue`, `components/FileRow.vue` |
+| How files are sent and downloaded | `views/DownloadView.vue`, `components/FileRow.vue` |
+| How the content of a file is shown | `components/FileViewer.vue` |
 | The session, acting as another user | `authStore.js` |
 | What the server allows | `config.js`: the answer of `GET /config`, and the functions that read the feature flags |
 | Name, themes, languages, other customizations | `settings.js`, `public/settings.json`, `public/themes/` |
@@ -126,7 +127,7 @@ They come from somebody else, and are shown in the page of Plik, next to the ses
 The page of an upload shows texts, images, videos and audio files.
 
 - The server tells if a file is a text (`isText`). Over 5 MB, it isn't shown.
-- There is no View button for one-shot uploads, as it would take the only download, nor for streams.
+- `viewableFiles` in `DownloadView` is the only list of the files that can be shown. It's empty for one-shot uploads, as the viewer would take the only download, and for streams.
 - A text is decoded with the charset sent by the server. `response.text()` always takes UTF-8, and would break the others.
 - If an upload has only one file, and the viewer can show it, it opens by itself.
 - `file=` in the address is the open file. The page updates it with `router.replace()`, so that each file doesn't add a step to the history. `t=` is the position in a video or an audio file: only the button that copies a link at the current time adds it.

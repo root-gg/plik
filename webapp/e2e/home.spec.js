@@ -272,6 +272,24 @@ test.describe('Edit account button', () => {
         await expect(page.getByRole('heading', { name: 'Edit Account' })).toBeVisible({ timeout: 5_000 })
     })
 
+    test('shows the changes made elsewhere, and an erased email', async ({ authenticatedPage: page, context }) => {
+        const saveEmail = async (tab, email) => {
+            await tab.getByPlaceholder('Optional').last().fill(email)
+            await tab.getByRole('button', { name: 'Save', exact: true }).click()
+            await expect(tab.getByRole('heading', { name: 'Edit Account' })).toBeHidden()
+        }
+        const otherTab = await context.newPage()
+        for (const tab of [page, otherTab]) await tab.goto('/#/home')
+        await otherTab.getByRole('button', { name: 'Edit account', exact: true }).click()
+        await saveEmail(otherTab, 'admin@plik.example.com')
+
+        await page.getByRole('button', { name: 'Edit account', exact: true }).click()
+        await expect(page.getByPlaceholder('Optional').last()).toHaveValue('admin@plik.example.com')
+        await expect(page.getByText('admin@plik.example.com')).toBeVisible()
+        await saveEmail(page, '')
+        await expect(page.getByText('admin@plik.example.com')).toBeHidden()
+    })
+
     test('asks for the current password to change it', async ({ authenticatedPage: page }) => {
         await page.goto('/#/home')
         await page.waitForLoadState('networkidle')

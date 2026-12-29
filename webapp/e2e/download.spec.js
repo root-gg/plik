@@ -789,6 +789,20 @@ test.describe('Unauthenticated download permissions', () => {
     })
 })
 
+/** Create an upload with these files, { name: content }, without the web app. */
+async function createUpload(request, files, params) {
+    const upload = await (await request.post('/upload', { data: params || {} })).json()
+    upload.files = []
+    for (const [name, content] of Object.entries(files)) {
+        const response = await request.post(`/file/${upload.id}`, {
+            headers: { 'X-UploadToken': upload.uploadToken },
+            multipart: { file: { name, mimeType: 'application/octet-stream', buffer: Buffer.from(content) } },
+        })
+        upload.files.push(await response.json())
+    }
+    return upload
+}
+
 test.describe('URL file selection', () => {
     test('file= query param opens the correct file viewer on load', async ({ page, context }) => {
         await page.goto('/')
@@ -842,6 +856,49 @@ test.describe('URL file selection', () => {
         await expect(freshPanel).toContainText('beta content')
 
         await freshPage.close()
+    })
+
+    test('a link to a time in an audio file starts there', async ({ page, request }) => {
+        // 10 seconds of silence
+        const wav = Buffer.alloc(44 + 80_000, 128)
+        wav.write('RIFF', 0); wav.writeUInt32LE(80_036, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16)
+        wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28)
+        wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(80_000, 40)
+        const { id, files: [sound] } = await createUpload(request, { 'first.wav': wav, 'second.wav': wav })
+
+        await page.goto(`/#/?id=${id}&file=${sound.id}&t=5`)
+        const audio = page.locator('#file-viewer-panel audio')
+        await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeGreaterThanOrEqual(5)
+
+        // The time is only for this file
+        await page.keyboard.press('ArrowRight')
+        await expect(page.locator('#file-viewer-panel')).toContainText('second.wav')
+        await expect.poll(() => audio.evaluate(el => el.readyState)).toBe(4)
+        expect(await audio.evaluate(el => el.currentTime)).toBe(0)
+        expect(page.url()).not.toContain('t=5')
+    })
+
+    test('a link to a one-shot file does not take its only download', async ({ page, request }) => {
+        const { id, files: [file] } = await createUpload(request, { 'once.txt': 'once' }, { oneShot: true })
+
+        await page.goto(`/#/?id=${id}&file=${file.id}`)
+        await expect(page.getByRole('link', { name: 'once.txt' })).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        expect(await (await request.get(`/file/${id}/${file.id}/once.txt`)).text()).toBe('once')
+    })
+
+    test('deleting another file keeps the viewer open', async ({ page, request }) => {
+        const { id, uploadToken } = await createUpload(request, { 'kept.txt': 'kept', 'other.txt': 'other' })
+
+        await page.goto(`/#/?id=${id}&uploadToken=${uploadToken}`)
+        await page.getByRole('button', { name: 'View', exact: true }).first().click()
+        const panel = page.locator('#file-viewer-panel')
+        await expect(panel).toContainText('kept.txt')
+
+        await page.getByTitle('Remove file').last().click()
+        await page.getByRole('button', { name: 'Delete', exact: true }).click()
+        await expect(page.getByRole('heading', { name: '1 file' })).toBeVisible()
+        await expect(panel).toContainText('kept.txt')
     })
 
     test('URL updates with file= when viewer opens and clears when closed', async ({ page }) => {
