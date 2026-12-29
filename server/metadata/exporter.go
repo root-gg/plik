@@ -58,36 +58,6 @@ func newExporter(path string) (e *exporter, err error) {
 	return e, nil
 }
 
-func (e *exporter) addUpload(upload *common.Upload) (err error) {
-	obj := &object{Type: metadataTypeUpload, Object: upload}
-	return e.encoder.Encode(obj)
-}
-
-func (e *exporter) addFile(file *common.File) (err error) {
-	obj := &object{Type: metadataTypeFile, Object: file}
-	return e.encoder.Encode(obj)
-}
-
-func (e *exporter) addUser(user *common.User) (err error) {
-	obj := &object{Type: metadataTypeUser, Object: user}
-	return e.encoder.Encode(obj)
-}
-
-func (e *exporter) addToken(token *common.Token) (err error) {
-	obj := &object{Type: metadataTypeToken, Object: token}
-	return e.encoder.Encode(obj)
-}
-
-func (e *exporter) addSetting(setting *common.Setting) (err error) {
-	obj := &object{Type: metadataTypeSetting, Object: setting}
-	return e.encoder.Encode(obj)
-}
-
-func (e *exporter) addDailyStats(stats *common.DailyStats) (err error) {
-	obj := &object{Type: metadataTypeDailyStats, Object: stats}
-	return e.encoder.Encode(obj)
-}
-
 func (e *exporter) close() (err error) {
 	err = e.compressor.Close()
 	if err != nil {
@@ -120,73 +90,45 @@ func (b *Backend) Export(path string) (err error) {
 	// Read all the tables at the same instant: files without their upload can't be imported
 	snapshot := &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true}
 	return b.db.Transaction(func(tx *gorm.DB) error {
-		return (&Backend{Config: b.Config, log: b.log, db: tx}).export(e)
+		return b.export(e, tx)
 	}, snapshot)
 }
 
-func (b *Backend) export(e *exporter) (err error) {
+func (b *Backend) export(e *exporter, tx *gorm.DB) (err error) {
+	err = exportRows[common.User](b, e, tx, metadataTypeUser, "users")
+	if err != nil {
+		return err
+	}
+	err = exportRows[common.Token](b, e, tx, metadataTypeToken, "tokens")
+	if err != nil {
+		return err
+	}
+	// The removed uploads too: their files can't be imported without them
+	err = exportRows[common.Upload](b, e, tx.Unscoped(), metadataTypeUpload, "uploads")
+	if err != nil {
+		return err
+	}
+	err = exportRows[common.File](b, e, tx, metadataTypeFile, "files")
+	if err != nil {
+		return err
+	}
+	err = exportRows[common.Setting](b, e, tx, metadataTypeSetting, "settings")
+	if err != nil {
+		return err
+	}
+	return exportRows[common.DailyStats](b, e, tx.Order("day"), metadataTypeDailyStats, "daily statistics")
+}
+
+// exportRows writes each row of the query to the file, name is for the log
+func exportRows[T any](b *Backend, e *exporter, query *gorm.DB, dataType metadataType, name string) error {
 	count := 0
-	err = b.ForEachUsers(func(user *common.User) error {
+	err := forEach(query, func(row *T) error {
 		count++
-		return e.addUser(user)
+		return e.encoder.Encode(&object{Type: dataType, Object: row})
 	})
 	if err != nil {
 		return err
 	}
-	b.log.Infof("exported %d users", count)
-
-	count = 0
-	err = b.ForEachToken(func(token *common.Token) error {
-		count++
-		return e.addToken(token)
-	})
-	if err != nil {
-		return err
-	}
-	b.log.Infof("exported %d tokens", count)
-
-	count = 0
-	// Need to export "soft deleted" uploads too else some removed/deleted files will have broken foreign keys
-	err = b.ForEachUploadUnscoped(func(upload *common.Upload) error {
-		count++
-		return e.addUpload(upload)
-	})
-	if err != nil {
-		return err
-	}
-	b.log.Infof("exported %d uploads", count)
-
-	count = 0
-	err = b.ForEachFile(func(file *common.File) error {
-		count++
-		return e.addFile(file)
-	})
-	if err != nil {
-		return err
-	}
-	b.log.Infof("exported %d files", count)
-
-	count = 0
-	err = b.ForEachSetting(func(setting *common.Setting) error {
-		count++
-		return e.addSetting(setting)
-	})
-	if err != nil {
-		return err
-	}
-	b.log.Infof("exported %d settings", count)
-
-	dailyStats, err := b.GetDailyStatistics()
-	if err != nil {
-		return err
-	}
-	for _, stats := range dailyStats {
-		err = e.addDailyStats(stats)
-		if err != nil {
-			return err
-		}
-	}
-	b.log.Infof("exported %d daily statistics", len(dailyStats))
-
+	b.log.Infof("exported %d %s", count, name)
 	return nil
 }

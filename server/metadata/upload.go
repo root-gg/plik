@@ -336,11 +336,6 @@ func (b *Backend) ForEachUpload(f func(upload *common.Upload) error) (err error)
 	return forEach(b.db, f)
 }
 
-// ForEachUploadUnscoped execute f for every upload in the database even soft deleted ones
-func (b *Backend) ForEachUploadUnscoped(f func(upload *common.Upload) error) (err error) {
-	return forEach(b.db.Unscoped(), f)
-}
-
 // Deleted upload files can only have two status :
 //   - Removed meaning that the file should not be served anymore but still has to be deleted from the server
 //   - Deleted meaning that the file has been removed from the server
