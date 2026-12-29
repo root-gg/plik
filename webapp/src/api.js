@@ -170,41 +170,22 @@ export function deleteUser(userId) {
     return apiCall(`${base}/user/${encodeURIComponent(userId)}`, 'DELETE')
 }
 
-export function getAdminUploads({ user, token, sort, order, after, limit, oneShot, removable, stream, extendTTL, password, e2ee } = {}) {
-    const params = new URLSearchParams()
-    if (user) params.set('user', user)
-    if (token) params.set('token', token)
-    if (sort) params.set('sort', sort)
-    if (order) params.set('order', order)
-    if (after) params.set('after', after)
-    if (limit) params.set('limit', limit)
-    if (oneShot === true) params.set('oneShot', 'true')
-    if (removable === true) params.set('removable', 'true')
-    if (stream === true) params.set('stream', 'true')
-    if (extendTTL === true) params.set('extendTTL', 'true')
-    if (password === true) params.set('password', 'true')
-    if (e2ee === true) params.set('e2ee', 'true')
-    const qs = params.toString()
-    return apiCall(`${base}/uploads${qs ? '?' + qs : ''}`)
+/** One page of the uploads of all the users, e.g. getAdminUploads({ user: 'local:bob', sort: 'size', limit: 50 }) */
+export function getAdminUploads(options) {
+    return getUploads('/uploads', options)
 }
 
 // ── User Uploads ──
 
-export function getUserUploads({ token, sort, after, order, limit, oneShot, removable, stream, extendTTL, password, e2ee } = {}) {
-    const params = new URLSearchParams()
-    if (token) params.set('token', token)
-    if (sort) params.set('sort', sort)
-    if (after) params.set('after', after)
-    if (order) params.set('order', order)
-    if (limit) params.set('limit', String(limit))
-    if (oneShot === true) params.set('oneShot', 'true')
-    if (removable === true) params.set('removable', 'true')
-    if (stream === true) params.set('stream', 'true')
-    if (extendTTL === true) params.set('extendTTL', 'true')
-    if (password === true) params.set('password', 'true')
-    if (e2ee === true) params.set('e2ee', 'true')
-    const qs = params.toString()
-    return apiCall(`${base}/me/uploads${qs ? '?' + qs : ''}`)
+/** One page of my uploads, with the same options except the user */
+export function getUserUploads(options) {
+    return getUploads('/me/uploads', options)
+}
+
+// The options without a value are not sent
+function getUploads(path, options) {
+    const params = Object.entries(options).filter(([, value]) => value)
+    return apiCall(`${base}${path}?${new URLSearchParams(params)}`)
 }
 
 export function deleteUserUploads(token) {
