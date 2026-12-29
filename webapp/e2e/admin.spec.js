@@ -91,8 +91,17 @@ test.describe('Admin view', () => {
         await page.getByRole('button', { name: 'Save', exact: true }).click()
         await expect(page.getByText('Jane Doe')).toBeVisible()
 
+        await page.getByRole('link', { name: 'Upload', exact: true }).click()
+        await page.locator('input[type="file"]').setInputFiles({ name: `${login}.txt`, mimeType: 'text/plain', buffer: Buffer.from('jane') })
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await page.waitForURL(/[?&]id=/)
+        await page.goto('/#/home/uploads')
+        await expect(page.getByText('Showing 1 of 1')).toBeVisible()
+        await expect(page.getByText(`${login}.txt`)).toBeVisible()
+
         await page.getByRole('button', { name: 'Stop Impersonating' }).click()
         await expect(page.getByText('Jane Doe')).toBeHidden()
+        await expect(page.getByText(`${login}.txt`)).toBeHidden()
         await expect(page.getByRole('link', { name: ADMIN_LOGIN, exact: true })).toBeVisible()
     })
 })
