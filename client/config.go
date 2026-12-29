@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"reflect"
 	"sort"
@@ -638,16 +637,12 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 	// Ask for domain
 	var domain string
 	fmt.Fprintln(os.Stderr, "Please enter your plik domain [default:http://127.0.0.1:8080] : ")
-	_, err = fmt.Scanln(&domain)
-	if err == nil {
-		domain = strings.TrimRight(domain, "/")
-		parsedDomain, err := url.Parse(domain)
-		if err == nil {
-			if parsedDomain.Scheme == "" {
-				parsedDomain.Scheme = "http"
-			}
-			config.URL = parsedDomain.String()
+	_, _ = fmt.Scanln(&domain)
+	if domain = strings.TrimRight(domain, "/"); domain != "" {
+		if !strings.Contains(domain, "://") {
+			domain = "http://" + domain
 		}
+		config.URL = domain
 	}
 
 	// Try to HEAD the site to see if we have a redirection
@@ -688,8 +683,7 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 
 		// With --login, main() does the login
 		forced := serverConfig.FeatureAuthentication == common.FeatureForced
-		enabled := serverConfig.FeatureAuthentication == common.FeatureEnabled
-		if !opts["--login"].(bool) && (forced || enabled) {
+		if !opts["--login"].(bool) && common.IsFeatureAvailable(serverConfig.FeatureAuthentication) {
 			question := "\nAuthentication is available on this server."
 			if forced {
 				question = "\nAuthentication is required on this server."
