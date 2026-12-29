@@ -54,7 +54,8 @@ func TestTimeout(f func(), duration time.Duration) (err error) {
 var DummyHandler = http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {})
 
 // APIMockServerDefaultPort is the default port to use for testing HTTP server
-var APIMockServerDefaultPort = 44142
+// Below 32768 : an outgoing connection of another test could take a higher one, for example 44142
+var APIMockServerDefaultPort = 24142
 
 // StartAPIMockServer starts a temporary API Server to be used in tests, on a free port
 // It also answers the /not_found path called by the CheckHTTPServer function
