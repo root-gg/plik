@@ -77,10 +77,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | affinity | object | `{}` | Affinity rules for pod scheduling |
-| autoscaling.enabled | bool | `false` | Enable Horizontal Pod Autoscaler |
-| autoscaling.maxReplicas | int | `100` | Maximum number of replicas |
-| autoscaling.minReplicas | int | `1` | Minimum number of replicas |
-| autoscaling.targetCPUUtilizationPercentage | int | `80` | Target CPU utilization percentage |
+| autoscaling.enabled | bool | `false` | Leave the number of replicas to your own HorizontalPodAutoscaler, e.g. in `extraObjects` |
 | dbPersistence.accessModes | list | `["ReadWriteOnce"]` | PVC access modes |
 | dbPersistence.enabled | bool | `false` | Enable persistent storage for the SQLite database |
 | dbPersistence.path | string | `"/home/plik/server/db"` | Mount path for the database inside the container |
@@ -105,7 +102,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | persistence.size | string | `"10Gi"` | PVC storage size |
 | plikd | object | see sub-values | Plik server configuration. Values are rendered into the `plikd.cfg` config file. See [server configuration reference](https://github.com/root-gg/plik/tree/master/server/plikd.cfg) for all options. |
 | plikd.AbuseContact | string | `""` | Abuse contact email displayed in the footer |
-| plikd.AssumeHTTPS | bool | `false` | Enable HSTS and Secure cookies (auto-enabled when SslEnabled=true or PlikDomain starts with https://) |
+| plikd.AssumeHTTPS | bool | `false` | Enable HSTS and Secure cookies (auto-enabled when PlikDomain starts with https://) |
 | plikd.ChangelogDirectory | string | `"../changelog"` | Path to the changelog directory |
 | plikd.ClientsDirectory | string | `"../clients"` | Path to the pre-built CLI clients directory |
 | plikd.DataBackend | string | `"file"` | Data backend type (`file`, `gcs`, `s3`, `swift`) |
@@ -160,11 +157,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.SessionTimeout | string | `"365d"` | User session timeout (e.g. `365d`, `24h`) |
 | plikd.ShortLinkLength | int | `8` | Characters in the ID of a short link: 8, or 12 which is much harder to guess |
 | plikd.SourceIpHeader | string | `""` | HTTP header to use for source IP (e.g. `X-Forwarded-For`) |
-| plikd.SslCert | string | `"plik.crt"` | Path to TLS certificate |
-| plikd.SslEnabled | bool | `false` | Enable HTTPS |
-| plikd.SslKey | string | `"plik.key"` | Path to TLS private key |
 | plikd.StreamTimeoutStr | string | `"5m"` | Max wait for a streaming download to start (`0` = no timeout) |
-| plikd.TlsVersion | string | `"tlsv12"` | Minimum TLS version (`tlsv10`, `tlsv11`, `tlsv12`, `tlsv13`) |
 | plikd.UploadWhitelist | list | `[]` | IP whitelist for uploads (empty = allow all) |
 | plikd.WebappDirectory | string | `"../webapp/dist"` | Path to the webapp distribution directory |
 | podAnnotations | object | `{}` | Additional pod annotations |

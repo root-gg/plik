@@ -17,10 +17,6 @@ data:
     MetricsPort         = {{ .Values.plikd.MetricsPort }}
     MetricsAddress      = {{ .Values.plikd.MetricsAddress | quote }}
     Path                = {{ .Values.plikd.Path | quote }}
-    SslEnabled          = {{ .Values.plikd.SslEnabled }}
-    SslCert             = {{ .Values.plikd.SslCert | quote }}
-    SslKey              = {{ .Values.plikd.SslKey | quote }}
-    TlsVersion          = {{ .Values.plikd.TlsVersion | quote }}
     NoWebInterface      = {{ .Values.plikd.NoWebInterface }}
     PlikDomain          = {{ .Values.plikd.PlikDomain | quote }}
     DownloadDomain      = {{ .Values.plikd.DownloadDomain | quote }}
