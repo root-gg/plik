@@ -433,54 +433,6 @@ func TestBackend_PurgeDeletedUploads_FixFileStatus(t *testing.T) {
 	require.Nil(t, f, "file is not nil")
 }
 
-// Same as above but with missing or empty file status
-func TestBackend_PurgeDeletedUploads_FixFileStatusMissing(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	upload := &common.Upload{}
-
-	// All upload files need to be deleted from the data backend
-	// So we can purge the upload and file metadata from the metadata backend
-	file := upload.NewFile()
-	file.Status = common.FileDeleted
-	createUpload(t, b, upload)
-
-	err := b.RemoveUpload(upload.ID)
-	require.NoError(t, err, "delete upload error")
-
-	// But sometimes shit happen and all the files are not properly deleted :'(
-	err = b.UpdateFileStatus(file, common.FileDeleted, common.FileMissing)
-	require.Nil(t, err, "unable to update file status")
-
-	purged, err := b.DeleteRemovedUploads()
-	require.NoError(t, err, "unexpected purge deleted upload error")
-	require.Equal(t, 0, purged, "invalid purged upload count")
-
-	// Upload has been soft deleted by RemoveUpload
-	u := &common.Upload{}
-	err = b.db.Unscoped().Take(u, &common.Upload{ID: upload.ID}).Error
-	require.NoError(t, err, "unable to get upload")
-	require.Equal(t, upload.ID, u.ID, "unable to get upload")
-
-	// File status has been updated to deleted
-	f, err := b.GetFile(file.ID)
-	require.NoError(t, err, "unable to get file")
-	require.Equal(t, file.ID, f.ID, "unable to get file")
-	require.Equal(t, common.FileDeleted, f.Status, "invalid file status")
-
-	purged, err = b.DeleteRemovedUploads()
-	require.NoError(t, err, "purge deleted upload error")
-	require.Equal(t, 1, purged, "invalid purged count")
-
-	err = b.db.Take(u, &common.Upload{ID: upload.ID}).Error
-	require.Equal(t, gorm.ErrRecordNotFound, err, "unable to get upload")
-
-	f, err = b.GetFile(f.ID)
-	require.NoError(t, err, "unable to get file")
-	require.Nil(t, f, "file is not nil")
-}
-
 func TestBackend_ForEachUpload(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)

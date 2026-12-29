@@ -263,6 +263,10 @@ func TestClean(t *testing.T) {
 
 	err = getTestFile(t, ps, file, content)
 	require.Error(t, err, "missing get file error")
+
+	f, err := ps.metadataBackend.GetFile(file.ID)
+	require.NoError(t, err, "unable to get file")
+	require.Nil(t, f, "the file is still in the database")
 }
 
 func TestCleanUploadingFiles(t *testing.T) {

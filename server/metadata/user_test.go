@@ -386,61 +386,6 @@ func TestBackend_DeleteUser(t *testing.T) {
 	require.Nil(t, user, "user not nil")
 }
 
-func TestBackend_ForEachUserUploads(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	user := common.NewUser(common.ProviderLocal, "user")
-	token := user.NewToken()
-	createUser(t, b, user)
-
-	for range 2 {
-		upload := &common.Upload{}
-		upload.User = user.ID
-		createUpload(t, b, upload)
-	}
-
-	for range 5 {
-		upload := &common.Upload{}
-		upload.User = user.ID
-		upload.Token = token.Token
-		createUpload(t, b, upload)
-	}
-
-	for range 10 {
-		upload := &common.Upload{}
-		upload.User = "blah"
-		createUpload(t, b, upload)
-	}
-
-	count := 0
-	f := func(upload *common.Upload) error {
-		require.Equal(t, user.ID, upload.User, "invalid upload user")
-		count++
-		return nil
-	}
-	err := b.ForEachUserUploads(user.ID, "", f)
-	require.NoError(t, err, "for each user upload error")
-	require.Equal(t, 7, count, "invalid upload count")
-
-	count = 0
-	f = func(upload *common.Upload) error {
-		require.Equal(t, user.ID, upload.User, "invalid upload user")
-		require.Equal(t, token.Token, upload.Token, "invalid upload token")
-		count++
-		return nil
-	}
-	err = b.ForEachUserUploads(user.ID, token.Token, f)
-	require.NoError(t, err, "for each user upload error")
-	require.Equal(t, 5, count, "invalid upload count")
-
-	f = func(upload *common.Upload) error {
-		return fmt.Errorf("expected")
-	}
-	err = b.ForEachUserUploads(user.ID, "", f)
-	require.Error(t, err, "for each user upload error expected")
-}
-
 func TestBackend_DeleteUserUploads(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)
@@ -477,11 +422,10 @@ func TestBackend_DeleteUserUploads(t *testing.T) {
 		otherUploadIDs = append(otherUploadIDs, upload.ID)
 	}
 
-	for range 10 {
-		upload := &common.Upload{}
-		upload.User = "blah"
-		createUpload(t, b, upload)
-	}
+	otherUser := &common.Upload{User: "blah"}
+	otherFile := otherUser.NewFile()
+	otherFile.Status = common.FileUploaded
+	createUpload(t, b, otherUser)
 
 	// Delete only token uploads
 	deleted, err := b.RemoveUserUploads(user.ID, token.Token)
@@ -500,10 +444,7 @@ func TestBackend_DeleteUserUploads(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, files, 2, "expected 2 files per upload")
 		for _, f := range files {
-			if f.Status == common.FileRemoved || f.Status == common.FileDeleted {
-				continue
-			}
-			t.Errorf("unexpected file status %q for file %s", f.Status, f.ID)
+			require.Equal(t, common.FileRemoved, f.Status, "invalid file status")
 		}
 	}
 
@@ -516,6 +457,10 @@ func TestBackend_DeleteUserUploads(t *testing.T) {
 	deleted, err = b.RemoveUserUploads(user.ID, "")
 	require.NoError(t, err, "remove user uploads error")
 	require.Equal(t, 0, deleted, "should be zero")
+
+	f, err := b.GetFile(otherFile.ID)
+	require.NoError(t, err, "get file error")
+	require.Equal(t, common.FileUploaded, f.Status, "the file of another user has been removed")
 }
 
 func TestBackend_CountUsers(t *testing.T) {

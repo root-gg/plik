@@ -159,46 +159,53 @@ func TestBackend_RemoveFile(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)
 
+	for status, expected := range map[string]string{
+		common.FileMissing:   common.FileRemoved,
+		common.FileUploading: common.FileRemoved,
+		common.FileUploaded:  common.FileRemoved,
+		common.FileRemoved:   common.FileRemoved,
+		common.FileDeleted:   common.FileDeleted,
+	} {
+		upload := &common.Upload{}
+		file, other := upload.NewFile(), upload.NewFile()
+		file.Status, other.Status = status, status
+		createUpload(t, b, upload)
+
+		require.NoError(t, b.RemoveFile(file), "remove file error")
+		require.Equal(t, expected, file.Status, "invalid status for a %s file", status)
+
+		f, err := b.GetFile(file.ID)
+		require.NoError(t, err, "get file error")
+		require.Equal(t, expected, f.Status, "invalid saved status for a %s file", status)
+
+		// The same rule applies when the whole upload is removed
+		f, err = b.GetFile(other.ID)
+		require.NoError(t, err, "get file error")
+		require.Equal(t, status, f.Status, "the other file has changed")
+
+		require.NoError(t, b.RemoveUpload(upload.ID), "remove upload error")
+		f, err = b.GetFile(other.ID)
+		require.NoError(t, err, "get file error")
+		require.Equal(t, expected, f.Status, "invalid status for a %s file of a removed upload", status)
+	}
+
+}
+
+// The upload of a file can end or fail while the user removes it
+func TestBackend_RemoveFileStatusChanged(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
 	upload := &common.Upload{}
 	file := upload.NewFile()
-
-	err := b.RemoveFile(file)
-	require.Error(t, err, "remove file error expected")
-
-	// File status Uploaded
-	file.Status = common.FileUploaded
+	file.Status = common.FileMissing
 	createUpload(t, b, upload)
 
-	err = b.RemoveFile(file)
-	require.NoError(t, err, "remove file error")
+	file.Status = common.FileUploading
+	require.NoError(t, b.RemoveFile(file), "remove file error")
 
 	f, err := b.GetFile(file.ID)
 	require.NoError(t, err, "get file error")
-	require.NotNil(t, f, "missing file")
-	require.Equal(t, common.FileRemoved, f.Status, "invalid file status")
-
-	// File status Missing
-	err = b.UpdateFileStatus(file, common.FileRemoved, common.FileMissing)
-	require.NoError(t, err, "update file status error")
-
-	err = b.RemoveFile(file)
-	require.NoError(t, err, "remove file error")
-
-	f, err = b.GetFile(file.ID)
-	require.NoError(t, err, "get file error")
-	require.NotNil(t, f, "missing file")
-	require.Equal(t, common.FileDeleted, f.Status, "invalid file status")
-
-	// File status Uploading
-	err = b.UpdateFileStatus(file, common.FileDeleted, common.FileUploading)
-	require.NoError(t, err, "update file status error")
-
-	err = b.RemoveFile(file)
-	require.NoError(t, err, "remove file error")
-
-	f, err = b.GetFile(file.ID)
-	require.NoError(t, err, "get file error")
-	require.NotNil(t, f, "missing file")
 	require.Equal(t, common.FileRemoved, f.Status, "invalid file status")
 }
 

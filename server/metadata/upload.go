@@ -226,7 +226,7 @@ func (b *Backend) getUploadsSortedByTotal(totals *gorm.DB, filters UploadFilters
 // until all the files are deleted from the data backend and DeleteRemovedUploads purges them.
 func (b *Backend) RemoveUpload(uploadID string) (err error) {
 	err = b.db.Transaction(func(tx *gorm.DB) (err error) {
-		err = b.removeUploadFiles(tx, uploadID)
+		err = removeFiles(tx.Where("upload_id = ?", uploadID))
 		if err != nil {
 			return fmt.Errorf("unable to delete upload files : %s", err)
 		}
@@ -290,11 +290,9 @@ func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
 			if count > 0 {
 				b.log.Warningf("Unable to remove upload %s because %d files are still not deleted", upload.ID, count)
 
-				// This should not happen anymore but in the past there was a possibility
-				// for upload to be removed without having all their files removed.
-				// In this case simply remove the files again and stop here.
-				// The files will be deleted from the data backend during the next cleaning cycle
-				return b.removeUploadFiles(tx, upload.ID)
+				// The data backend could not delete them, or they were added while the upload was removed.
+				// The next cleaning tries again.
+				return removeFiles(tx.Where("upload_id = ?", upload.ID))
 			}
 
 			// Delete the upload files from the database
@@ -334,34 +332,4 @@ func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
 // ForEachUpload execute f for every upload in the database
 func (b *Backend) ForEachUpload(f func(upload *common.Upload) error) (err error) {
 	return forEach(b.db, f)
-}
-
-// Deleted upload files can only have two status :
-//   - Removed meaning that the file should not be served anymore but still has to be deleted from the server
-//   - Deleted meaning that the file has been removed from the server
-//
-// An upload can only safely be purged (hard deleted) once all its files have been deleted
-func (b *Backend) removeUploadFiles(tx *gorm.DB, uploadID string) (err error) {
-
-	// Same logic as in RemoveFile but in batch
-
-	err = tx.Model(&common.File{}).
-		Where(&common.File{UploadID: uploadID}).
-		Where(tx.Where(&common.File{Status: common.FileMissing}).Or(&common.File{Status: ""})).
-		Update("status", common.FileDeleted).Error
-
-	if err != nil {
-		return err
-	}
-
-	err = tx.Model(&common.File{}).
-		Where(&common.File{UploadID: uploadID}).
-		Where(tx.Where(&common.File{Status: common.FileUploading}).Or(&common.File{Status: common.FileUploaded})).
-		Update("status", common.FileRemoved).Error
-
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
