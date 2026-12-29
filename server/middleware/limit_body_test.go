@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"bytes"
 	"io"
 	"net/http"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
+	"github.com/root-gg/plik/server/context"
 )
 
 // NeverEndingReader is an io.Reader that never returns io.EOF.
@@ -27,15 +29,26 @@ func TestLimitBodyTooBig(t *testing.T) {
 	req, err := http.NewRequest("POST", "/upload", &NeverEndingReader{})
 	require.NoError(t, err, "unable to create new request")
 
-	// The handler reads the body after the middleware has wrapped it
-	handler := LimitBody(ctx, http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		_, err := io.ReadAll(req.Body)
-		require.Error(t, err, "expected error reading oversized body")
-		require.Contains(t, err.Error(), "http: request body too large")
-	}))
-
 	rr := ctx.NewRecorder(req)
-	handler.ServeHTTP(rr, req)
+	LimitBody(ctx, common.DummyHandler).ServeHTTP(rr, req)
+
+	context.TestBadRequest(t, rr, "http: request body too large")
+}
+
+// The next middlewares check the rights: they must not run while the client is still sending
+func TestLimitBodyReadsFirst(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	body := bytes.NewBufferString(`{"admin":true}`)
+	req, err := http.NewRequest("POST", "/user", body)
+	require.NoError(t, err, "unable to create new request")
+
+	LimitBody(ctx, http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+		require.Zero(t, body.Len(), "the body must be read before")
+		content, err := io.ReadAll(req.Body)
+		require.NoError(t, err)
+		require.Equal(t, `{"admin":true}`, string(content))
+	})).ServeHTTP(ctx.NewRecorder(req), req)
 }
 
 func TestLimitBodySkip(t *testing.T) {

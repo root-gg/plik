@@ -38,7 +38,7 @@ All the routes are in `getHTTPHandler` in `server/server.go`. A route has a chai
 To add a route:
 
 - **An API token must not give access to the account.** Only the routes of uploads and files use `tokenChain`.
-- `LimitBody` refuses a `POST` or `PATCH` body over 1 MiB, except on the paths that receive files. A new path that receives files must be added there, and must limit the size itself.
+- `LimitBody` reads the body of a `POST` or `PATCH` before the rights are checked, and refuses it over 1 MiB, except on the paths that receive files. A new path that receives files must be added there, and must limit the size itself.
 - With `PlikDomain` and `DownloadDomain`, `RestrictDownloadDomain` only lets the paths of files through on `DownloadDomain`. A new download path must be added to `isFileEndpoint`.
 - The web interface is the last route, because it matches everything.
 - Add it to the proxy of `webapp/vite.config.js`, and to the [HTTP API reference](https://root-gg.github.io/plik/reference/api).
