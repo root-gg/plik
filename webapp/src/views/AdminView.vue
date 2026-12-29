@@ -752,7 +752,7 @@ onMounted(async () => {
           <!-- Password (local only) -->
           <div v-if="createForm.provider === 'local'">
             <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.password') }}</label>
-            <input type="password" v-model="createForm.password" class="input-field w-full" :placeholder="$t('adminView.passwordPlaceholder')" />
+            <input type="password" autocomplete="new-password" v-model="createForm.password" class="input-field w-full" :placeholder="$t('adminView.passwordPlaceholder')" />
           </div>
 
           <!-- Name -->

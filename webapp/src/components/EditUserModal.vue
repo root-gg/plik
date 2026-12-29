@@ -78,15 +78,17 @@ function clampField(field) {
             {{ $t('editUser.changePassword') }}
           </button>
           <template v-else>
+            <!-- Tells the browser whose passwords these are, or it writes the saved login in an empty email -->
+            <input type="text" autocomplete="username" :value="form.login" class="hidden" />
             <!-- Admins don't need the current password of another user -->
             <div v-if="form.id === auth.originalUser?.id">
               <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.currentPassword') }}</label>
-              <input type="password" :value="form.currentPassword" @input="updateField('currentPassword', $event.target.value)"
+              <input type="password" autocomplete="current-password" :value="form.currentPassword" @input="updateField('currentPassword', $event.target.value)"
                      class="input-field w-full" :placeholder="$t('editUser.currentPassword')" />
             </div>
             <div>
               <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.newPassword') }}</label>
-              <input type="password" :value="form.password" @input="updateField('password', $event.target.value)"
+              <input type="password" autocomplete="new-password" :value="form.password" @input="updateField('password', $event.target.value)"
                      class="input-field w-full" :placeholder="$t('editUser.newPassword')" />
             </div>
           </template>
