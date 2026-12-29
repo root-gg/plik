@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- With `plikd.Path` or `plikd.NoWebInterface`, the pod was never ready: the probes now ask `/health` instead of `/`
+
 ## [1.5.2]
 
 No Helm chart changes in this release.

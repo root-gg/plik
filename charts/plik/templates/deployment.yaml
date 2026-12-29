@@ -42,11 +42,11 @@ spec:
               protocol: TCP
           livenessProbe:
             httpGet:
-              path: /
+              path: {{ trimSuffix "/" .Values.plikd.Path }}/health
               port: http
           readinessProbe:
             httpGet:
-              path: /
+              path: {{ trimSuffix "/" .Values.plikd.Path }}/health
               port: http
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
