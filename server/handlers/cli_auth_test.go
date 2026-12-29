@@ -139,7 +139,7 @@ func TestCLIAuthApprove_InvalidCode(t *testing.T) {
 
 	rr := ctx.NewRecorder(req)
 	CLIAuthApprove(ctx, rr, req)
-	context.TestNotFound(t, rr, "CLI auth session not found or expired")
+	context.TestNotFound(t, rr, "CLI login not found or expired")
 }
 
 func TestCLIAuthApprove_AlreadyApproved(t *testing.T) {
@@ -166,7 +166,7 @@ func TestCLIAuthApprove_AlreadyApproved(t *testing.T) {
 	req2, _ := http.NewRequest("POST", "/auth/cli/approve", bytes.NewBuffer(body2))
 	rr2 := ctx.NewRecorder(req2)
 	CLIAuthApprove(ctx, rr2, req2)
-	context.TestBadRequest(t, rr2, "CLI auth session has already been approved")
+	context.TestBadRequest(t, rr2, "CLI login has already been approved")
 }
 
 func TestCLIAuthPoll_MissingCode(t *testing.T) {

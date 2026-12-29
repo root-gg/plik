@@ -50,7 +50,7 @@ Would you like to authenticate with your browser? [Y/n]
 
     https://plik.example.com/#/cli-auth?code=XXXX-XXXX&hostname=my-pc
 
-  Your one-time code: XXXX-XXXX
+  Your verification code: XXXX-XXXX
 
   Waiting for authentication...
 

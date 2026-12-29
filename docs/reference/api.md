@@ -161,9 +161,9 @@ For the web app only: API clients should keep sending HTTP Basic credentials.
 | `GET` | `/auth/oidc/login` | Get OIDC consent URL |
 | `GET` | `/auth/oidc/callback` | OIDC callback |
 | `POST` | `/auth/local/login` | Login `{ "login": "...", "password": "..." }` |
-| `POST` | `/auth/cli/init` | Start CLI auth session `{ "hostname": "..." }` |
-| `POST` | `/auth/cli/approve` | Approve CLI session `{ "code": "...", "comment": "..." }` |
-| `POST` | `/auth/cli/poll` | Poll CLI session `{ "code": "...", "secret": "..." }` |
+| `POST` | `/auth/cli/init` | Start a CLI login `{ "hostname": "..." }` |
+| `POST` | `/auth/cli/approve` | Approve a CLI login `{ "code": "...", "comment": "..." }` |
+| `POST` | `/auth/cli/poll` | Ask if a CLI login is approved `{ "code": "...", "secret": "..." }` |
 | `GET` | `/auth/logout` | Logout |
 
 ## User Endpoints
@@ -265,5 +265,5 @@ User listing endpoints (`/users`) accept:
 |-----------|------|-------------|
 | `sort` | `string` | `size` to sort by `totalSize`, the size of the uploaded files of the user (default: `createdAt`) |
 | `user` | `string` | Filter by user ID |
-| `provider` | `string` | Filter by auth provider (e.g. `google`, `ovh`, `oidc`, `local`) |
+| `provider` | `string` | Filter by login provider (e.g. `google`, `ovh`, `oidc`, `local`) |
 | `admin` | `bool` | Filter admin/non-admin users |

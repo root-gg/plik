@@ -160,7 +160,7 @@ A form works too: `curl --form 'file=@/path/to/file' http://127.0.0.1:8080`
 The `DownloadDomain` configuration option must be set for quick upload to work properly.
 :::
 
-## CLI Authentication
+## CLI Login
 
 When authentication is enabled on the server, you can authenticate the CLI client using `--login`:
 
@@ -168,7 +168,7 @@ When authentication is enabled on the server, you can authenticate the CLI clien
 plik --login
 ```
 
-This starts a device authorization flow:
+It takes three steps:
 1. The CLI displays a **verification code** and opens a URL in your browser
 2. In the browser, log in (if needed) and **approve** the CLI login by confirming the code
 3. The CLI automatically receives a token and saves it to `~/.plikrc`, or to the file of the `PLIKRC` environment variable
@@ -472,4 +472,4 @@ chmod +x plik.sh
 wget https://github.com/root-gg/plik/releases/download/__VERSION__/plik-__VERSION__.sh
 ```
 
-Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age encryption.
+Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, CLI login, or age encryption.

@@ -37,7 +37,7 @@ export const config = reactive({
     downloadDomain: '',
     downloadURL: '',
 
-    // OAuth providers (set by server config)
+    // Login providers (set by server config)
     googleAuthentication: false,
     ovhAuthentication: false,
     oidcAuthentication: false,

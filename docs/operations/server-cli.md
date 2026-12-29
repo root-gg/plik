@@ -19,7 +19,7 @@ Manage user accounts (local, Google, GitHub, OVH, OIDC providers).
 # Local user with password
 plikd user create --login admin --password s3cret123 --admin
 
-# OAuth provider user
+# Google user
 plikd user create --provider google --login user@gmail.com --name "John Doe"
 
 # With size and TTL limits
@@ -28,7 +28,7 @@ plikd user create --login jane --max-file-size 100MB --max-user-size 1GB --max-t
 
 | Flag | Description |
 |------|-------------|
-| `--provider` | Auth provider: `local` (default), `google`, `github`, `ovh`, `oidc` |
+| `--provider` | Login provider: `local` (default), `google`, `github`, `ovh`, `oidc` |
 | `--login` | User login (min 4 chars for a local user) |
 | `--password` | Password for local users (min 8 chars, auto-generated if omitted) |
 | `--name` | Display name |
@@ -91,7 +91,7 @@ plikd token create --login admin --comment "CI/CD pipeline"
 
 | Flag | Description |
 |------|-------------|
-| `--provider` | Auth provider (default: `local`) |
+| `--provider` | Login provider (default: `local`) |
 | `--login` | User login to create the token for |
 | `--comment` | Token description |
 

@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/9185798a-ab1a-41db-843b-4ef8833f4e41
 - 🧑‍💻 Powerful [Command line client](https://root-gg.github.io/plik/features/cli-client.html)
 - ☁️ Multiple storage backends (local, S3, OpenStack Swift, Google Cloud Storage)
 - 🗄️ Multiple metadata backends (SQLite, PostgreSQL, MySQL)
-- 🔑 Multiple authentication providers (Local, Google, GitHub, OVH, OIDC)
+- 🔑 Multiple login providers (Local, Google, GitHub, OVH, OIDC)
 - ⏱️ Configurable TTL with auto-cleanup
 - 💣 OneShot downloads (file deleted after first download)
 - 🔗 Short links, easy to copy by hand

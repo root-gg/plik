@@ -102,10 +102,10 @@ func (ps *PlikServer) Clean() {
 	stats.OrphanFilesCleaned = files
 	stats.OrphanTokensCleaned = tokens
 
-	// 5 - clean expired CLI auth sessions
+	// 5 - clean expired CLI logins
 	cliSessions, err := ps.metadataBackend.DeleteExpiredCLIAuthSessions()
 	if cliSessions > 0 {
-		log.Infof("cleaned %d expired CLI auth sessions", cliSessions)
+		log.Infof("cleaned %d expired CLI logins", cliSessions)
 	}
 	if err != nil {
 		log.Warning(err.Error())

@@ -92,7 +92,7 @@ Features can be set to one of four states:
 | `FeatureShortLink` | `enabled` | [Short links](./security#short-links) to an upload and its files |
 | `ShortLinkLength` | `8` | Characters in the ID of a short link: 8, or 12 which is [much harder to guess](./security#short-links) |
 | `FeatureClients` | `enabled` | Show CLI download button in UI (enable/disable only) |
-| `FeatureApiTokens` | `enabled` | API token creation, usage via `X-PlikToken` header, and CLI auth flow. When `disabled` + `FeatureAuthentication=forced`, `FeatureClients` is also auto-disabled (enable/disable only) |
+| `FeatureApiTokens` | `enabled` | API token creation, usage via `X-PlikToken` header, and CLI login. When `disabled` + `FeatureAuthentication=forced`, `FeatureClients` is also auto-disabled (enable/disable only) |
 | `FeatureGithub` | `enabled` | Show source code link in UI (enable/disable only) |
 | `FeatureText` | `enabled` | Text upload dialog |
 | `FeatureE2EE` | `enabled` | [End-to-end encryption](../features/encryption#feature-flag) (`forced` = files that aren't encrypted are refused) |

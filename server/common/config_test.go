@@ -93,7 +93,7 @@ func TestInitializeConfigAuthenticationNoMethod(t *testing.T) {
 	config.FeatureLocalLogin = FeatureDisabled
 
 	err := config.Initialize()
-	RequireError(t, err, "no authentication method is available")
+	RequireError(t, err, "no login provider is available")
 
 	// Auth forced but local login disabled and no OAuth configured → should fail
 	config = NewConfiguration()
@@ -101,7 +101,7 @@ func TestInitializeConfigAuthenticationNoMethod(t *testing.T) {
 	config.FeatureLocalLogin = FeatureDisabled
 
 	err = config.Initialize()
-	RequireError(t, err, "no authentication method is available")
+	RequireError(t, err, "no login provider is available")
 
 	// Auth disabled → should be fine regardless
 	config = NewConfiguration()
