@@ -207,43 +207,38 @@ export function defaultTTLHint(configVal, t) {
 }
 
 /**
- * Build a form object from a user record for editing.
- * Converts bytes → GB and seconds → best unit for display.
- * Returns { form, ttlUnit }.
+ * Convert a user to the fields of UserForm: sizes in GB, TTL in its best unit.
+ * Without a user, return the fields of a new one.
  */
-export function buildEditForm(user) {
+export function userToForm(user = { provider: 'local' }) {
     const ttl = secondsToBestUnit(user.maxTTL || 0)
     return {
-        form: {
-            id: user.id,
-            provider: user.provider,
-            login: user.login,
-            name: user.name || '',
-            email: user.email || '',
-            password: '',
-            currentPassword: '',
-            admin: user.admin || false,
-            maxFileSize: bytesToGB(user.maxFileSize || 0),
-            maxUserSize: bytesToGB(user.maxUserSize || 0),
-            maxTTL: ttl.value,
-        },
+        id: user.id,
+        provider: user.provider,
+        login: user.login || '',
+        name: user.name || '',
+        email: user.email || '',
+        password: '',
+        currentPassword: '',
+        admin: user.admin || false,
+        maxFileSize: bytesToGB(user.maxFileSize || 0),
+        maxUserSize: bytesToGB(user.maxUserSize || 0),
+        maxTTL: ttl.value,
         ttlUnit: ttl.unit,
     }
 }
 
 /**
- * Convert an edit form back into an API-ready payload.
- * Converts GB → bytes and unit value → seconds.
- * Strips empty password fields.
+ * Convert the fields of UserForm to the user that the API expects.
+ * The empty passwords are left out.
  */
-export function buildEditPayload(form, ttlUnit) {
-    const payload = { ...form }
-    if (!payload.password) delete payload.password
-    if (!payload.currentPassword) delete payload.currentPassword
-    payload.maxFileSize = gbToBytes(payload.maxFileSize)
-    payload.maxUserSize = gbToBytes(payload.maxUserSize)
-    payload.maxTTL = unitToSeconds(payload.maxTTL, ttlUnit)
-    return payload
+export function formToUser({ ttlUnit, ...user }) {
+    if (!user.password) delete user.password
+    if (!user.currentPassword) delete user.currentPassword
+    user.maxFileSize = gbToBytes(user.maxFileSize)
+    user.maxUserSize = gbToBytes(user.maxUserSize)
+    user.maxTTL = unitToSeconds(user.maxTTL, ttlUnit)
+    return user
 }
 
 // ── Text-file detection ──

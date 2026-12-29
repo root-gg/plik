@@ -75,6 +75,26 @@ test.describe('Admin view', () => {
         // User should no longer appear (give some time for UI to update)
         await expect(mainContent.getByText('testuser')).not.toBeVisible({ timeout: 5_000 })
     })
+
+    test('an admin gets their own account back after acting as another user', async ({ authenticatedPage: page }) => {
+        const login = `jane-${Date.now()}`
+        await page.goto('/#/admin/users')
+        await page.getByRole('button', { name: 'Create User', exact: true }).click()
+        await page.getByPlaceholder('min 4 chars').fill(login)
+        await page.getByPlaceholder('min 8 chars').fill('testpass123')
+        await page.getByRole('button', { name: 'Create', exact: true }).click()
+        await page.locator('main .glass-card').filter({ hasText: login }).getByTitle('Impersonate').click()
+
+        await page.goto('/#/home')
+        await page.getByRole('button', { name: 'Edit account', exact: true }).click()
+        await page.getByPlaceholder('Optional').first().fill('Jane Doe')
+        await page.getByRole('button', { name: 'Save', exact: true }).click()
+        await expect(page.getByText('Jane Doe')).toBeVisible()
+
+        await page.getByRole('button', { name: 'Stop Impersonating' }).click()
+        await expect(page.getByText('Jane Doe')).toBeHidden()
+        await expect(page.getByRole('link', { name: ADMIN_LOGIN, exact: true })).toBeVisible()
+    })
 })
 
 test.describe('Admin server info card', () => {

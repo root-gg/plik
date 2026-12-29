@@ -1,10 +1,10 @@
 <script setup>
-import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
+import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, unlockUpload, removeUpload, createShortLink as apiCreateShortLink, removeFile as apiRemoveFile, uploadFile, getFileURL, getPreviewURL, fetchFile } from '../api.js'
+import { getUpload, unlockUpload, removeUpload, createShortLink as apiCreateShortLink, removeFile as apiRemoveFile, uploadFile, getFileURL, fetchFile } from '../api.js'
 import { base, getUploadURL } from '../address.js'
-import { generateRef, isMarkdownFile, isImageFile, isVideoFile, isAudioFile, isViewableFile, charsetFromContentType } from '../utils.js'
+import { generateRef, isViewableFile } from '../utils.js'
 import { encryptFile, decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
 import { config } from '../config.js'
@@ -12,15 +12,13 @@ import { consumePendingFiles } from '../pendingUploadStore.js'
 import { renderMarkdown, initMermaidInElement } from '../markdown.js'
 import UnlockForm from '../components/UnlockForm.vue'
 import DownloadSidebar from '../components/DownloadSidebar.vue'
-import MarkdownTabs from '../components/MarkdownTabs.vue'
 import FileRow from '../components/FileRow.vue'
+import FileViewer from '../components/FileViewer.vue'
 import CopyButton from '../components/CopyButton.vue'
 import QrCodeDialog from '../components/QrCodeDialog.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import ErrorState from '../components/ErrorState.vue'
 import ErrorBanner from '../components/ErrorBanner.vue'
-import { defineAsyncComponent } from 'vue'
-const CodeEditor = defineAsyncComponent(() => import('../components/CodeEditor.vue'))
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -70,159 +68,33 @@ const qrUrl = ref('')
 // Confirmation dialog state
 const confirmDialog = ref(null)
 
-// File viewer state
-const viewingFile = ref(null)
-const viewingContent = ref('')
-const viewingLoading = ref(false)
-const viewingError = ref(null)
-const lastAutoViewedId = ref(null)
-const viewerTab = ref('code') // 'code' | 'preview'
+// --- File viewer ---
 
-// Media time tracking
-const initialMediaTime = ref(null)
-const mediaCurrentTime = ref(0) // reactive tracker for share URL
-const isDeepLinked = ref(false) // true when viewer was opened from URL params (for autoplay)
-const isViewingMarkdown = computed(() => viewingFile.value && isMarkdownFile(viewingFile.value))
-const isViewingImage = computed(() => viewingFile.value && isImageFile(viewingFile.value))
-const isViewingVideo = computed(() => viewingFile.value && isVideoFile(viewingFile.value))
-const isViewingAudio = computed(() => viewingFile.value && isAudioFile(viewingFile.value))
-const renderedFileContent = computed(() => {
-  if (!isViewingMarkdown.value || viewerTab.value !== 'preview') return ''
-  if (!viewingContent.value) return ''
-  return renderMarkdown(viewingContent.value)
-})
-
-async function viewFile(file) {
-  // If already viewing this file, close it
-  if (viewingFile.value?.id === file.id) {
-    closeViewer()
-    return
-  }
-  viewingFile.value = file
-  viewerTab.value = isMarkdownFile(file) ? 'preview' : 'code'
-  viewingContent.value = ''
-  viewingLoading.value = false
-  viewingError.value = null
-  mediaCurrentTime.value = 0 // reset so shareAtTimeUrl doesn't show stale time
-
-  // Sync file ID to URL
-  syncViewerToUrl()
-
-  // Media files render directly from the server URL — no content fetch needed
-  if (isImageFile(file) || isVideoFile(file) || isAudioFile(file)) {
-    nextTick(() => {
-      document.getElementById('file-viewer-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    })
-    return
-  }
-
-  viewingLoading.value = true
-  let content = ''
-  let loadError = null
-  try {
-    const resp = await fetchFile(upload.value, getPreviewURL(upload.value, file))
-    // Decode using the charset from the Content-Type header (e.g. "text/plain; charset=utf-16be").
-    // resp.text() always assumes UTF-8, which garbles non-UTF-8 files.
-    const encoding = charsetFromContentType(resp.headers.get('Content-Type'))
-    content = new TextDecoder(encoding).decode(await resp.arrayBuffer())
-  } catch (err) {
-    loadError = err.message || $t('downloadView.failedToLoadUpload')
-  }
-  if (viewingFile.value?.id !== file.id) return // Another file was opened in the meantime
-
-  viewingContent.value = content
-  viewingError.value = loadError
-  viewingLoading.value = false
-  nextTick(() => {
-    document.getElementById('file-viewer-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  })
-}
-
-function closeViewer() {
-  viewingFile.value = null
-  viewingContent.value = ''
-  viewingError.value = null
-  viewerTab.value = 'code'
-  initialMediaTime.value = null
-  mediaCurrentTime.value = 0
-  isDeepLinked.value = false
-  syncViewerToUrl()
-}
-
-// --- URL ↔ Viewer sync ---
-
-// Update URL query params to reflect current viewer state
-function syncViewerToUrl() {
-  const query = { ...route.query }
-  // Strip t= when not viewing media (keep it for video/audio deep links)
-  if (!viewingFile.value || (!isVideoFile(viewingFile.value) && !isAudioFile(viewingFile.value))) {
-    delete query.t
-  }
-  // The only file of an upload opens by itself, unless the link has a time
-  if (viewingFile.value && (totalFiles.value > 1 || query.t)) {
-    query.file = viewingFile.value.id
-  } else {
-    delete query.file
-  }
-  router.replace({ query })
-}
-
-// Handle timeupdate events from video/audio
-function onMediaTimeUpdate(event) {
-  mediaCurrentTime.value = event.target.currentTime
-}
-
-// Seek media to initial time once metadata is loaded
-function onMediaLoadedMetadata(event) {
-  if (initialMediaTime.value != null && initialMediaTime.value > 0) {
-    event.target.currentTime = initialMediaTime.value
-    initialMediaTime.value = null
-  }
-  // Autoplay when arriving from a deep link
-  if (isDeepLinked.value) {
-    isDeepLinked.value = false
-    event.target.muted = true
-    event.target.play().then(() => {
-      event.target.muted = false
-    }).catch(() => {})
-  }
-}
-
-// Build a shareable URL with file= and t= for current media position
-const shareAtTimeUrl = computed(() => {
-  if (!viewingFile.value) return ''
-  const t = Math.floor(mediaCurrentTime.value)
-  return getUploadURL(upload.value, { file: viewingFile.value.id, ...(t > 0 && { t }) })
-})
-
-// Viewer navigation — prev/next through viewable files
+// A one-shot file would lose its only download, and a stream can't be read twice
 const viewableFiles = computed(() => {
-  if (upload.value?.oneShot || upload.value?.stream) return []
-  return activeFiles.value.filter(f => f.status === 'uploaded' && isViewableFile(f))
+  if (!upload.value?.files || upload.value.oneShot || upload.value.stream) return []
+  return upload.value.files.filter(f => f.status === 'uploaded' && isViewableFile(f))
 })
-const viewerIndex = computed(() => {
-  if (!viewingFile.value) return -1
-  return viewableFiles.value.findIndex(f => f.id === viewingFile.value.id)
-})
-const hasPrev = computed(() => viewerIndex.value > 0)
-const hasNext = computed(() => viewerIndex.value >= 0 && viewerIndex.value < viewableFiles.value.length - 1)
+const viewedFileId = ref(null)
+const viewedFile = computed(() => viewableFiles.value.find(f => f.id === viewedFileId.value))
+const viewerStartTime = ref(null) // only for the file of the link that led here
 
-function viewPrev() {
-  if (hasPrev.value) viewFile(viewableFiles.value[viewerIndex.value - 1])
-}
-function viewNext() {
-  if (hasNext.value) viewFile(viewableFiles.value[viewerIndex.value + 1])
+// Open a file, or close the viewer without one
+function viewFile(file) {
+  viewedFileId.value = file?.id
+  viewerStartTime.value = null
+  // The only file of an upload opens by itself
+  router.replace({ query: { ...route.query, file: totalFiles.value > 1 ? file?.id : undefined, t: undefined } })
 }
 
-function onViewerKeydown(e) {
-  if (!viewingFile.value) return
-  // Don't intercept when user is typing in an input/textarea
-  const tag = e.target.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return
-  if (e.key === 'ArrowLeft') { e.preventDefault(); viewPrev() }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); viewNext() }
-  else if (e.key === 'Escape') { e.preventDefault(); closeViewer() }
-}
+// Open the only file of an upload, once
+let autoViewedId = null
+watch(viewableFiles, ([file]) => {
+  if (!file || totalFiles.value !== 1 || file.id === autoViewedId) return
+  if (downloadTarget()) return // The link that led here already gets the file
+  autoViewedId = file.id
+  viewedFileId.value = file.id
+})
 
 // Active files for the top panel
 // During uploads, only show files the user can interact with:
@@ -368,10 +240,7 @@ async function deleteFile(file) {
           { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
           file,
         )
-        // Close viewer if the deleted file was being viewed
-        if (viewingFile.value?.id === file.id) {
-          closeViewer()
-        }
+        if (viewedFileId.value === file.id) viewFile(null)
         await fetchUpload()
       } catch (err) {
         uploadError.value = err.message || $t('downloadView.failedToDeleteFile')
@@ -637,9 +506,6 @@ function submitPassphrase() {
 // Whether this upload uses E2EE
 const isE2EE = computed(() => !!upload.value?.e2ee)
 
-onMounted(() => document.addEventListener('keydown', onViewerKeydown))
-onUnmounted(() => document.removeEventListener('keydown', onViewerKeydown))
-
 onMounted(async () => {
   // Extract E2EE passphrase from URL query param (?key=... inside the hash route)
   const queryKey = router.currentRoute.value.query.key
@@ -656,15 +522,10 @@ onMounted(async () => {
     router.replace({ query: { id: props.id } })
   }
 
-  // Extract file= and t= from URL BEFORE fetchUpload, because the
-  // activeFiles watcher ({ immediate: true }) fires when upload.value changes
-  // and could race with our deep-link handling.
-  const queryFileId = router.currentRoute.value.query.file
-  const queryTime = router.currentRoute.value.query.t
-
-  // Pre-set lastAutoViewedId so the auto-view watcher won't open a conflicting file
-  if (queryFileId) {
-    lastAutoViewedId.value = queryFileId
+  // The link can open a file, and start a video or an audio file at a given time
+  if (route.query.file) {
+    viewedFileId.value = route.query.file
+    viewerStartTime.value = parseInt(route.query.t, 10) || 0
   }
 
   await fetchUpload()
@@ -683,47 +544,11 @@ onMounted(async () => {
     uploadPendingFiles()
   }
 
-  // Open file from URL (file= query param)
-  if (queryFileId && upload.value?.files) {
-    const targetFile = upload.value.files.find(f => f.id === queryFileId && f.status !== 'removed' && f.status !== 'deleted')
-    if (targetFile) {
-      // Store the time param for media seek
-      if (queryTime) {
-        const t = parseInt(queryTime, 10)
-        if (!isNaN(t) && t > 0) initialMediaTime.value = t
-      }
-
-      isDeepLinked.value = true
-      lastAutoViewedId.value = targetFile.id // confirm match (pre-set was by ID string)
-      viewFile(targetFile)
-    } else {
-      // File not found — clear the pre-set guard so auto-view can work normally
-      lastAutoViewedId.value = null
-    }
-  }
-
   // If this is an E2EE upload and we don't have the passphrase, prompt the user
   if (upload.value?.e2ee && !e2eePassphrase.value) {
     openPassphraseModal()
   }
 })
-
-// Auto-show view panel if the upload contains exactly one file and it's a text file
-watch(activeFiles, (files) => {
-  // The direct link that led here already gets the file
-  if (downloadTarget()) return
-  // Only auto-view when the entire upload has exactly one file
-  const totalUploadFiles = upload.value?.files?.filter(f => f.status !== 'removed' && f.status !== 'deleted')
-  if (totalUploadFiles?.length !== 1) return
-  // Don't auto-open for one-shot (viewing consumes the download) or streaming uploads
-  if (upload.value?.oneShot || upload.value?.stream) return
-
-  const file = files[0]
-  if (file?.status === 'uploaded' && isViewableFile(file) && lastAutoViewedId.value !== file.id) {
-    lastAutoViewedId.value = file.id
-    viewFile(file)
-  }
-}, { immediate: true })
 </script>
 
 <template>
@@ -816,120 +641,13 @@ watch(activeFiles, (files) => {
           </div>
 
           <!-- File Viewer -->
-          <div v-if="viewingFile" id="file-viewer-panel" class="glass-card overflow-hidden animate-fade-in">
-            <div class="flex items-center justify-between border-b border-surface-700/50 px-4 py-2">
-              <div class="flex items-center gap-2">
-                <!-- Image icon for image files -->
-                <svg v-if="isViewingImage" class="w-4 h-4 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <!-- Film icon for video files -->
-                <svg v-else-if="isViewingVideo" class="w-4 h-4 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <!-- Music icon for audio files -->
-                <svg v-else-if="isViewingAudio" class="w-4 h-4 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                </svg>
-                <!-- Code icon for text files -->
-                <svg v-else class="w-4 h-4 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                </svg>
-                <span class="text-sm font-medium text-surface-200">{{ viewingFile.fileName }}</span>
-              </div>
-              <div class="flex items-center gap-1">
-                <CopyButton v-if="viewingContent && !isViewingVideo && !isViewingAudio" :text="viewingContent" :label="$t('common.copy')" />
-                <!-- Copy link at current time (video/audio only) -->
-                <CopyButton v-if="isViewingVideo || isViewingAudio"
-                            :text="shareAtTimeUrl"
-                            :label="$t('downloadView.copyLinkAtTime')"
-                            size="sm" />
-                <!-- Prev/Next navigation (only when multiple viewable files) -->
-                <template v-if="viewableFiles.length > 1">
-                  <button class="p-1 transition-colors"
-                          :class="hasPrev ? 'text-surface-400 hover:text-surface-100' : 'text-surface-700 cursor-default'"
-                          :disabled="!hasPrev"
-                          :title="$t('downloadView.previousFile')"
-                          @click="viewPrev">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                    </svg>
-                  </button>
-                  <span class="text-xs text-surface-500 tabular-nums min-w-8 text-center">{{ viewerIndex + 1 }}/{{ viewableFiles.length }}</span>
-                  <button class="p-1 transition-colors"
-                          :class="hasNext ? 'text-surface-400 hover:text-surface-100' : 'text-surface-700 cursor-default'"
-                          :disabled="!hasNext"
-                          :title="$t('downloadView.nextFile')"
-                          @click="viewNext">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
-                </template>
-                <button class="p-1 text-surface-400 hover:text-surface-100 transition-colors"
-                        :title="$t('downloadView.closeViewer')"
-                        @click="closeViewer">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <!-- Markdown Code/Preview tabs -->
-            <MarkdownTabs v-if="isViewingMarkdown && !viewingLoading && !viewingError"
-                          :modelValue="viewerTab"
-                          @update:modelValue="viewerTab = $event"
-                          :renderedHtml="renderedFileContent">
-              <div class="p-2">
-                <CodeEditor
-                  v-model="viewingContent"
-                  :filename="viewingFile.fileName"
-                  :readonly="true"
-                />
-              </div>
-            </MarkdownTabs>
-            <div v-if="viewingLoading" class="flex items-center justify-center py-8">
-              <div class="animate-spin rounded-full h-6 w-6 border-2 border-accent-400 border-t-transparent" />
-              <span class="ml-3 text-sm text-surface-400">{{ $t('downloadView.loadingFileContent') }}</span>
-            </div>
-            <div v-else-if="viewingError" class="p-4 text-sm text-danger-500">{{ viewingError }}</div>
-            <div v-else-if="isViewingImage" class="p-4 flex items-center justify-center bg-surface-900/50">
-              <img :src="getPreviewURL(upload, viewingFile)"
-                   :alt="viewingFile.fileName"
-                   class="max-w-full max-h-[70vh] object-contain rounded" />
-            </div>
-            <div v-else-if="isViewingVideo" class="p-4 flex items-center justify-center bg-surface-900/50">
-              <video
-                     :key="viewingFile.id"
-                     :src="getPreviewURL(upload, viewingFile)"
-                     controls
-                     preload="metadata"
-                     class="max-w-full max-h-[70vh] rounded"
-                     @timeupdate="onMediaTimeUpdate"
-                     @loadedmetadata="onMediaLoadedMetadata" />
-            </div>
-            <div v-else-if="isViewingAudio" class="p-4 flex items-center justify-center bg-surface-900/50">
-              <audio
-                     :key="viewingFile.id"
-                     :src="getPreviewURL(upload, viewingFile)"
-                     controls
-                     preload="metadata"
-                     class="w-full max-w-lg"
-                     @timeupdate="onMediaTimeUpdate"
-                     @loadedmetadata="onMediaLoadedMetadata" />
-            </div>
-            <div v-else-if="!isViewingMarkdown" class="p-2">
-              <CodeEditor
-                v-model="viewingContent"
-                :filename="viewingFile.fileName"
-                :readonly="true"
-              />
-            </div>
-          </div>
+          <FileViewer v-if="viewedFile"
+                      :upload="upload"
+                      :file="viewedFile"
+                      :files="viewableFiles"
+                      :start-time="viewerStartTime"
+                      @view="viewFile"
+                      @close="viewFile(null)" />
 
           <!-- File List -->
           <div v-if="activeFiles.length" class="space-y-2">
@@ -955,10 +673,11 @@ watch(activeFiles, (files) => {
                      :upload="upload"
                      mode="download"
                      :can-remove="canRemoveFiles"
+                     :can-view="viewableFiles.includes(file)"
                      :show-downloads="isAdmin"
                      @remove="deleteFile"
                      @show-qr="openQrFile"
-                     @view="viewFile"
+                     @view="viewFile(file === viewedFile ? null : file)"
                      @decrypt-download="decryptAndDownload" />
           </div>
 

@@ -16,8 +16,8 @@ import {
     ttlLabel,
     defaultSizeHint,
     defaultTTLHint,
-    buildEditForm,
-    buildEditPayload,
+    userToForm,
+    formToUser,
     isTextFile,
     isMarkdownFile,
     isImageFile,
@@ -389,9 +389,9 @@ describe('defaultTTLHint', () => {
     })
 })
 
-// ── buildEditForm / buildEditPayload ──
+// ── userToForm / formToUser ──
 
-describe('buildEditForm / buildEditPayload roundtrip', () => {
+describe('userToForm / formToUser', () => {
     const user = {
         id: 'u1',
         provider: 'local',
@@ -404,47 +404,27 @@ describe('buildEditForm / buildEditPayload roundtrip', () => {
         maxTTL: 172800,                 // 2 days
     }
 
-    it('builds form from user', () => {
-        const { form, ttlUnit } = buildEditForm(user)
-        expect(form.id).toBe('u1')
-        expect(form.provider).toBe('local')
+    it('converts a user to form fields', () => {
+        const form = userToForm(user)
         expect(form.maxFileSize).toBe(5)
         expect(form.maxUserSize).toBe(10)
         expect(form.maxTTL).toBe(2)
-        expect(ttlUnit).toBe(86400) // days
-        expect(form.password).toBe('')
+        expect(form.ttlUnit).toBe(86400) // days
     })
 
-    it('round-trips back to original values', () => {
-        const { form, ttlUnit } = buildEditForm(user)
-        const payload = buildEditPayload(form, ttlUnit)
-        expect(payload.maxFileSize).toBe(5_000_000_000)
-        expect(payload.maxUserSize).toBe(10_000_000_000)
-        expect(payload.maxTTL).toBe(172800)
+    it('round-trips back to the same user, without the empty passwords', () => {
+        expect(formToUser(userToForm(user))).toEqual(user)
     })
 
-    it('strips empty password from payload', () => {
-        const { form, ttlUnit } = buildEditForm(user)
-        const payload = buildEditPayload(form, ttlUnit)
-        expect(payload.password).toBeUndefined()
+    it('keeps the passwords when set', () => {
+        const passwords = { password: 'newpass', currentPassword: 'oldpass' }
+        expect(formToUser({ ...userToForm(user), ...passwords })).toEqual({ ...user, ...passwords })
     })
 
-    it('preserves password when set', () => {
-        const { form, ttlUnit } = buildEditForm(user)
-        form.password = 'newpass'
-        const payload = buildEditPayload(form, ttlUnit)
-        expect(payload.password).toBe('newpass')
-    })
-
-    it('handles zero quotas (default)', () => {
-        const { form, ttlUnit } = buildEditForm({ ...user, maxFileSize: 0, maxUserSize: 0, maxTTL: 0 })
-        expect(form.maxFileSize).toBe(0)
-        expect(form.maxUserSize).toBe(0)
-        expect(form.maxTTL).toBe(0)
-        const payload = buildEditPayload(form, ttlUnit)
-        expect(payload.maxFileSize).toBe(0)
-        expect(payload.maxUserSize).toBe(0)
-        expect(payload.maxTTL).toBe(0)
+    it('starts a new local user with the default limits', () => {
+        expect(formToUser(userToForm())).toEqual({
+            provider: 'local', login: '', name: '', email: '', admin: false, maxFileSize: 0, maxUserSize: 0, maxTTL: 0,
+        })
     })
 })
 

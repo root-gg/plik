@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { humanReadableSize, isViewableFile as checkIsViewableFile } from '../utils.js'
+import { humanReadableSize } from '../utils.js'
 import { getFileURL } from '../api.js'
 import CopyButton from './CopyButton.vue'
 import DownloadCount from './DownloadCount.vue'
@@ -10,6 +10,7 @@ const props = defineProps({
   upload: { type: Object, default: null }, // only in 'download' mode
   mode: { type: String, default: 'upload' }, // 'upload' | 'uploading' | 'download'
   canRemove: { type: Boolean, default: false },
+  canView: { type: Boolean, default: false },
   showDownloads: { type: Boolean, default: false }, // only known by the upload admins
 })
 
@@ -26,11 +27,6 @@ const isDownloadable = computed(() =>
 const isDeleted = computed(() =>
   props.file.status === 'removed' || props.file.status === 'deleted'
 )
-
-const isViewable = computed(() => {
-  if (props.file.status !== 'uploaded') return false
-  return checkIsViewableFile(props.file)
-})
 
 const showDetails = ref(false)
 
@@ -241,7 +237,7 @@ function fileUrl() {
                     :text="fileUrl()" />
 
         <!-- View button (download mode, viewable files) -->
-        <button v-if="mode === 'download' && file.status === 'uploaded' && isViewable && !upload.oneShot && !upload.stream"
+        <button v-if="canView"
                 class="btn bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 px-2 py-1.5 text-xs"
                 :title="$t('fileRow.viewFileContent')"
                 @click="emit('view', file)">

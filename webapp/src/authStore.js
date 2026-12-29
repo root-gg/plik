@@ -30,9 +30,14 @@ export async function checkSession() {
     }
 }
 
+/** Set the user returned by the server. An administrator who acts as another user stays the original user. */
+export function setUser(user) {
+    auth.user = user
+    if (!auth.impersonatedUser) auth.originalUser = user
+}
+
 async function loadUser() {
-    auth.user = await getUser()
-    auth.originalUser = auth.user
+    setUser(await getUser())
     syncThemeFromUser(auth.user)
     syncLanguageFromUser(auth.user)
 }
@@ -68,7 +73,7 @@ export async function impersonate(user) {
 
     try {
         // Refresh /me — server will return the impersonated user
-        auth.user = await getUser()
+        setUser(await getUser())
     } catch (err) {
         // Revert on failure
         clearImpersonate()

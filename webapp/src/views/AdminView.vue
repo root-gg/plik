@@ -2,7 +2,7 @@
 import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { auth, impersonate as doImpersonate, clearImpersonate } from '../authStore.js'
+import { auth, impersonate as doImpersonate, setUser } from '../authStore.js'
 import { config } from '../config.js'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import {
@@ -11,14 +11,10 @@ import {
     updateUser, getVersion
 } from '../api.js'
 import { getUploadRoute } from '../address.js'
-import {
-    humanReadableSize, quotaLabel, ttlLabel,
-    buildEditForm, buildEditPayload,
-    clampQuota, filterQuotaInput, defaultSizeHint, defaultTTLHint, TTL_UNITS,
-} from '../utils.js'
+import { humanReadableSize, quotaLabel, ttlLabel } from '../utils.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
-import EditUserModal from '../components/EditUserModal.vue'
 import UploadList from '../components/UploadList.vue'
+import UserForm from '../components/UserForm.vue'
 import DailyStats from '../components/DailyStats.vue'
 import DownloadCount from '../components/DownloadCount.vue'
 
@@ -57,27 +53,12 @@ let usersSearchTimer = null
 // ── Uploads ──
 const tokenFilter = ref('') // show only the uploads of this token
 
-// ── Create user modal ──
-const showCreateUser = ref(false)
-const createForm = ref({ provider: 'local', login: '', password: '', name: '', email: '', admin: false, maxFileSize: 0, maxUserSize: 0, maxTTL: 0 })
-const createTTLUnit = ref(60)
-const createError = ref('')
-const createSaving = ref(false)
-
-// ── Edit user modal ──
-const showEditUser = ref(false)
-const editForm = ref({})
-const editError = ref('')
-const editSaving = ref(false)
+// ── User form ──
+const userForm = ref(null) // { user, title, save }
 
 // ── Confirm dialog ──
 const confirm = ref(null)
 const error = ref(null)
-
-// ── Helpers ──
-
-// Edit form display helpers
-const editTTLUnit = ref(60)
 
 // ── Stats API ──
 // The 5 uploads with the most downloads, all their files together
@@ -220,49 +201,21 @@ async function viewUserInUsersTab(userId) {
 
 // ── User management ──
 function openCreateUser() {
-    createForm.value = { provider: 'local', login: '', password: '', name: '', email: '', admin: false, maxFileSize: 0, maxUserSize: 0, maxTTL: 0 }
-    createTTLUnit.value = 60
-    createError.value = ''
-    showCreateUser.value = true
+    userForm.value = { title: $t('adminView.createUserTitle'), save: createUser }
 }
 
-async function submitCreateUser() {
-    createSaving.value = true
-    createError.value = ''
-    try {
-        const payload = buildEditPayload(createForm.value, createTTLUnit.value)
-        const u = await apiCreateUser(payload)
-        users.value = [u, ...users.value]
-        showCreateUser.value = false
-    } catch (err) {
-        createError.value = err.message || $t('adminView.failedToCreateUser')
-    } finally {
-        createSaving.value = false
-    }
+async function createUser(user) {
+    users.value = [await apiCreateUser(user), ...users.value]
 }
 
 function openEditUser(user) {
-    const { form, ttlUnit } = buildEditForm(user)
-    editForm.value = form
-    editTTLUnit.value = ttlUnit
-    editError.value = ''
-    showEditUser.value = true
+    userForm.value = { user, title: $t('adminView.editUserTitle'), save: saveUser }
 }
 
-async function submitEditUser() {
-    editSaving.value = true
-    editError.value = ''
-    try {
-        const payload = buildEditPayload(editForm.value, editTTLUnit.value)
-        const updated = await updateUser(payload)
-        const idx = users.value.findIndex(u => u.id === updated.id)
-        if (idx >= 0) users.value[idx] = updated
-        showEditUser.value = false
-    } catch (err) {
-        editError.value = err.message || $t('adminView.failedToUpdateUser')
-    } finally {
-        editSaving.value = false
-    }
+async function saveUser(user) {
+    const updated = await updateUser(user)
+    users.value = users.value.map(u => u.id === updated.id ? updated : u)
+    if (updated.id === auth.user.id) setUser(updated)
 }
 
 function handleDeleteUser(user) {
@@ -719,118 +672,10 @@ onMounted(async () => {
                    @confirm="confirm.action()"
                    @cancel="confirm = null" />
 
-    <!-- ═══════ Create User Modal ═══════ -->
-    <Teleport to="body">
-      <div v-if="showCreateUser"
-           class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-           @mousedown.self="showCreateUser = false">
-        <div class="glass-card p-4 sm:p-6 max-w-md w-full space-y-5 animate-fade-in max-h-[90vh] overflow-y-auto">
-          <h2 class="text-lg font-semibold text-surface-200">{{ $t('adminView.createUserTitle') }}</h2>
-
-          <div v-if="createError" class="text-sm text-red-400 bg-red-500/10 rounded-lg px-3 py-2">
-            {{ createError }}
-          </div>
-
-          <!-- Provider -->
-          <div>
-            <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.provider') }}</label>
-            <select v-model="createForm.provider" class="input-field w-full">
-              <option value="local">local</option>
-              <option value="google">google</option>
-              <option value="github">github</option>
-              <option value="ovh">ovh</option>
-              <option value="oidc">oidc</option>
-            </select>
-          </div>
-
-          <!-- Login -->
-          <div>
-            <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.login') }}</label>
-            <input type="text" v-model="createForm.login" class="input-field w-full" :placeholder="$t('adminView.loginPlaceholder')" />
-          </div>
-
-          <!-- Password (local only) -->
-          <div v-if="createForm.provider === 'local'">
-            <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.password') }}</label>
-            <input type="password" autocomplete="new-password" v-model="createForm.password" class="input-field w-full" :placeholder="$t('adminView.passwordPlaceholder')" />
-          </div>
-
-          <!-- Name -->
-          <div>
-            <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.name') }}</label>
-            <input type="text" v-model="createForm.name" class="input-field w-full" :placeholder="$t('adminView.optional')" />
-          </div>
-
-          <!-- Email -->
-          <div>
-            <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.email') }}</label>
-            <input type="email" v-model="createForm.email" class="input-field w-full" :placeholder="$t('adminView.optional')" />
-          </div>
-
-          <!-- Quotas -->
-          <div class="border-t border-surface-700/50 pt-4 space-y-4">
-            <p class="text-xs text-surface-500 uppercase tracking-wider">{{ $t('adminView.quotas') }}</p>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.maxFileSizeGB') }}</label>
-                <input type="text" inputmode="decimal" v-model="createForm.maxFileSize"
-                       @input="createForm.maxFileSize = filterQuotaInput($event.target.value, true)"
-                       @blur="createForm.maxFileSize = clampQuota(createForm.maxFileSize)"
-                       class="input-field w-full" />
-                <p class="text-xs text-surface-600 mt-0.5">{{ defaultSizeHint(config.maxFileSize, $t) }}</p>
-              </div>
-              <div>
-                <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.maxUserSizeGB') }}</label>
-                <input type="text" inputmode="decimal" v-model="createForm.maxUserSize"
-                       @input="createForm.maxUserSize = filterQuotaInput($event.target.value, true)"
-                       @blur="createForm.maxUserSize = clampQuota(createForm.maxUserSize)"
-                       class="input-field w-full" />
-                <p class="text-xs text-surface-600 mt-0.5">{{ defaultSizeHint(config.maxUserSize, $t) }}</p>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.maxTTL') }}</label>
-              <div class="flex gap-2">
-                <input type="text" inputmode="numeric" v-model="createForm.maxTTL"
-                       @input="createForm.maxTTL = filterQuotaInput($event.target.value, false)"
-                       @blur="createForm.maxTTL = clampQuota(createForm.maxTTL)"
-                       class="input-field flex-1" />
-                <select v-model.number="createTTLUnit" class="input-field w-28">
-                  <option v-for="u in TTL_UNITS" :key="u.seconds" :value="u.seconds">{{ $t(u.i18nKey) }}</option>
-                </select>
-              </div>
-              <p class="text-xs text-surface-600 mt-0.5">{{ defaultTTLHint(config.maxTTL, $t) }}</p>
-            </div>
-
-            <!-- Admin -->
-            <label class="flex items-center gap-2 text-sm text-surface-300 cursor-pointer">
-              <input type="checkbox" v-model="createForm.admin"
-                     class="w-4 h-4 rounded border-surface-600 bg-surface-800
-                            text-accent-500 focus:ring-accent-500/30" />
-              {{ $t('common.admin') }}
-            </label>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button @click="showCreateUser = false" class="btn-ghost text-sm px-4 py-2">{{ $t('common.cancel') }}</button>
-            <button @click="submitCreateUser" :disabled="createSaving"
-                    class="btn-primary px-4 py-2 text-sm">
-              {{ createSaving ? $t('adminView.creating') : $t('adminView.create') }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <!-- ═══════ Edit User Modal ═══════ -->
-    <EditUserModal v-model="showEditUser"
-                   v-model:form="editForm"
-                   v-model:ttl-unit="editTTLUnit"
-                   :error="editError"
-                   :saving="editSaving"
-                   :title="$t('adminView.editUserTitle')"
-                   :quota-header="$t('adminView.quotas')"
-                   :show-quotas="true"
-                   @save="submitEditUser" />
+    <!-- ═══════ User Form ═══════ -->
+    <UserForm v-if="userForm"
+              v-bind="userForm"
+              :quota-header="$t('adminView.quotas')"
+              @close="userForm = null" />
   </div>
 </template>
