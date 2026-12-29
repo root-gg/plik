@@ -119,7 +119,7 @@ func TestRemoveToken(t *testing.T) {
 
 	user, err = ctx.GetMetadataBackend().GetUser(user.ID)
 	require.NoError(t, err, "unable to get user")
-	require.Equal(t, 0, len(user.Tokens), "invalid user token count")
+	require.Equal(t, 0, len(user.Tokens), "invalid token count")
 }
 
 func TestRemoveMissingToken(t *testing.T) {

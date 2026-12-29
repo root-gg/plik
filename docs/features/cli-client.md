@@ -141,7 +141,7 @@ No CLI needed — upload with a single curl command:
 curl --upload-file /path/to/file http://127.0.0.1:8080/
 ```
 
-With authentication token:
+With an API token:
 ```bash
 curl --upload-file /path/to/file \
      --header 'X-PlikToken: plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' \
@@ -241,7 +241,7 @@ Key settings:
 ```toml
 # --- Server ---
 URL = "https://plik.example.com" # URL of the plik server
-Token = ""                      # Authentication token (created via web UI or --login)
+Token = ""                      # API token (created via web UI or --login)
 Insecure = false                # Skip TLS certificate validation
 
 # --- Upload defaults ---

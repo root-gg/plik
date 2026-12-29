@@ -80,7 +80,7 @@ All upload tools accept these optional parameters:
 | `comments` | string | Markdown comment to attach to the upload |
 | `password` | string | Protect the upload with a password |
 | `login` | string | Login to use with the password (default: `plik`) |
-| `token` | string | Authentication token (overrides ~/.plikrc token) |
+| `token` | string | API token (overrides ~/.plikrc token) |
 | `profile` | string | Profile name from `~/.plikrc` (supports composition: `"work,zip"`) |
 
 > [!NOTE]

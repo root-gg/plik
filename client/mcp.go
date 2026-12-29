@@ -345,7 +345,7 @@ All upload tools support these optional parameters:
 - comments: Arbitrary markdown comment to attach to the upload
 - password: Protect the upload with a password
 - login: Login to use with the password (default: plik)
-- token: Authentication token to link the upload to a specific user
+- token: API token to link the upload to a specific user
 
 Note: Some features may or may not be enabled on the server. Use the server_info tool to discover the server configuration.
 

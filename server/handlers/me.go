@@ -76,7 +76,7 @@ func UserInfo(ctx *context.Context, resp http.ResponseWriter, req *http.Request)
 	common.WriteJSONResponse(resp, ctx.GetUser())
 }
 
-// GetUserTokens return user tokens
+// GetUserTokens return the API tokens of the user
 func GetUserTokens(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
 
 	// Check feature flag
@@ -85,10 +85,9 @@ func GetUserTokens(ctx *context.Context, resp http.ResponseWriter, req *http.Req
 		return
 	}
 
-	// Get user tokens
 	tokens, cursor, err := ctx.GetMetadataBackend().GetTokens(ctx.GetUser().ID, ctx.GetPagingQuery())
 	if err != nil {
-		ctx.InternalServerError("unable to get user tokens", err)
+		ctx.InternalServerError("unable to get API tokens", err)
 		return
 	}
 

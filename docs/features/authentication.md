@@ -129,9 +129,9 @@ FeatureLocalLogin = "disabled"
 
 This hides the login/password form and rejects local login attempts.
 
-## CLI Tokens
+## API Tokens
 
-Authenticated users can generate CLI tokens to authenticate the CLI client, linking uploads to the user's account for quota tracking and management.
+Authenticated users can generate API tokens to authenticate the CLI client, linking uploads to the user's account for quota tracking and management.
 
 ### Browser login (recommended)
 

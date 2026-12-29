@@ -249,7 +249,7 @@ Upload listing endpoints (`/me/uploads`, `/uploads`) accept these optional query
 |-----------|------|-------------|
 | `sort` | `string` | `size` to sort by total upload size, `downloads` to sort by total downloads (default: `createdAt`) |
 | `user` | `string` | Filter by user ID (admin only) |
-| `token` | `string` | Filter by the user token that created the upload |
+| `token` | `string` | Filter by the API token that created the upload |
 | `oneShot` | `bool` | Filter one-shot uploads |
 | `removable` | `bool` | Filter removable uploads |
 | `stream` | `bool` | Filter stream uploads |

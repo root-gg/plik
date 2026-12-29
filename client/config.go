@@ -26,7 +26,7 @@ import (
 type CliConfig struct {
 	// --- Server ---
 	URL      string // Plik server URL
-	Token    string // Authentication token (created via web UI or --login)
+	Token    string // API token (created via web UI or --login)
 	Insecure bool   // Skip TLS certificate validation
 
 	// --- Upload defaults ---
@@ -133,7 +133,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	// --- Server ---
 	fmt.Fprintf(w, "# --- Server ---\n")
 	configLine(w, fmt.Sprintf("URL = %q", c.URL), "URL of the plik server")
-	configLine(w, fmt.Sprintf("Token = %q", c.Token), "Authentication token (created via web UI or --login)")
+	configLine(w, fmt.Sprintf("Token = %q", c.Token), "API token (created via web UI or --login)")
 	configLine(w, fmt.Sprintf("Insecure = %t", c.Insecure), "Skip TLS certificate validation")
 	fmt.Fprintln(w)
 
@@ -683,7 +683,7 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 				}
 			}
 			if forced && config.Token == "" {
-				fmt.Fprintln(os.Stderr, "Please enter a valid user token :")
+				fmt.Fprintln(os.Stderr, "Please enter a valid API token :")
 				config.Token, _ = readSecret()
 			}
 		}

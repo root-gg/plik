@@ -24,7 +24,7 @@ type UploadParams struct {
 	E2EE      string `json:"-"` // End-to-end encryption scheme (e.g. age), not for MCP which can't encrypt
 	ShortLink bool   `json:"short_link,omitempty" jsonschema:"Get short links to the upload and its files, easier to copy but also easier to guess"`
 
-	Token string `json:"token,omitempty" jsonschema:"Authentication token to link an upload to a Plik user"`
+	Token string `json:"token,omitempty" jsonschema:"API token to link an upload to a Plik user"`
 
 	Login    string `json:"login,omitempty" jsonschema:"Login to use with the password (default: plik)"`
 	Password string `json:"password,omitempty" jsonschema:"Protect the upload with a password"`
