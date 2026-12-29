@@ -86,6 +86,11 @@ test.describe('Admin view', () => {
         await page.getByRole('button', { name: 'local', exact: true }).click()
         await expect(page).toHaveURL(/admin\/users\?provider=local/) // still allowed here
 
+        // Their own account can't be deleted
+        await page.goto(`/#/admin/users?user=local:${ADMIN_LOGIN}`)
+        await expect(page.getByText('Showing 1 of 1 users')).toBeVisible()
+        await expect(page.locator('main').getByRole('button', { name: 'Delete', exact: true })).toBeDisabled()
+
         await page.goto('/#/home')
         await page.getByRole('button', { name: 'Edit account', exact: true }).click()
         await page.getByPlaceholder('Optional').first().fill('Jane Doe')

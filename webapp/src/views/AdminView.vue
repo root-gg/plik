@@ -166,6 +166,11 @@ async function saveUser(user) {
     if (updated.id === auth.user.id) setUser(updated)
 }
 
+/** The account you logged in with, or the one you act as */
+function isCurrentUser(user) {
+    return [auth.originalUser?.id, auth.user?.id].includes(user.id)
+}
+
 function handleDeleteUser(user) {
     confirm.value = {
         message: $t('adminView.deleteUserConfirm', { login: user.login, provider: user.provider }),
@@ -501,8 +506,8 @@ watch(() => display.value === 'users' && usersFilters.value, shown => { if (show
                     {{ $t('adminView.edit') }}
                   </button>
                   <button @click="handleDeleteUser(user)"
-                          :disabled="user.id === auth.user?.id"
-                          :class="user.id === auth.user?.id ? 'opacity-30 cursor-not-allowed' : 'hover:text-red-300 hover:bg-red-500/10'"
+                          :disabled="isCurrentUser(user)"
+                          :class="isCurrentUser(user) ? 'opacity-30 cursor-not-allowed' : 'hover:text-red-300 hover:bg-red-500/10'"
                           class="text-xs text-red-400 border border-red-500/30
                                  rounded-lg px-3 py-1.5 transition-colors">
                     {{ $t('common.delete') }}
