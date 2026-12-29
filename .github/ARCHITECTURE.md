@@ -38,6 +38,15 @@ Some files of the repository are written by a command. The CI runs the command, 
 - Only somebody who can write to the repository can start a build with a comment. The comment must be exactly `docker build`.
 - The label `preview` only works for a branch of this repository, because GitHub gives no secret to a fork. For a fork, comment `docker build` after each push.
 
+### Versions of the Actions
+
+`workflows/actions.lock` records the commit of each action, and GitHub runs this commit even if the tag moves. If you add an action or change its version in a `uses:` line, update the file and commit it with your change, otherwise the job fails:
+
+```bash
+gh extension install github/gh-actions-lock   # Once
+gh actions-lock
+```
+
 ## The `gh-pages` Branch
 
 The documentation, the APT repository and the Helm index share this branch. `keep_files: true` in `pages.yml` keeps the two others: without it, `apt install` and `helm repo add` stop working. See [releaser/ARCHITECTURE.md](../releaser/ARCHITECTURE.md#the-gh-pages-branch).
