@@ -290,7 +290,7 @@ func TestGetFileMissingFile(t *testing.T) {
 
 // A browser must not run what is in the file
 func TestGetFileUnsafeType(t *testing.T) {
-	for _, fileType := range []string{"html", "image/svg+xml", "text/xml", "application/javascript", ""} {
+	for _, fileType := range []string{"html", "image/svg+xml", "text/xml", "application/javascript", "application/x-shockwave-flash", "application/pdf", ""} {
 		t.Run(strconv.Quote(fileType), func(t *testing.T) {
 			ctx := newTestingContext(common.NewConfiguration())
 
