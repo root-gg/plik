@@ -1,126 +1,61 @@
 # Architecture — Go Library (`plik/`)
 
-> Public Go client library for the Plik API. For system-wide overview, see the root [ARCHITECTURE.md](../ARCHITECTURE.md).
+> How the Go client of the Plik API works inside, and the end-to-end tests of the server that use it. To use the library, see [Go Library](https://root-gg.github.io/plik/reference/go-library). For the whole system, see the root [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ---
 
-## Structure
+## Design
 
-```
-plik/
-├── README.md          ← library usage documentation
-├── client.go          ← Client type — server connection and config
-├── upload.go          ← Upload type — create/manage uploads
-├── file.go            ← File type — upload/download files
-├── internal.go        ← internal HTTP request helpers
-├── setup_test.go      ← test server setup
-├── *_test.go          ← unit tests
-└── z*_e2e_*_test.go   ← end-to-end tests (ordered by z-prefix)
-```
+The library is public: other programs use it. **Don't remove or rename what it exports.** It uses the types of `server/common` for the messages of the API, and no other package of the server.
 
----
+A `Client` creates `Upload`s, an `Upload` has `File`s. Almost all the requests are in `internal.go`.
 
-## Public API
+- **Options**: `UploadParams` is in `Client` and in `Upload`. `client.NewUpload()` copies the ones of the client, then the upload can change them. The MCP server of the command line client also uses `UploadParams` as the description of its tools: a new field appears there, unless it has `json:"-"`. Also add it to `Apply()`, `getParams()` and `newUploadFromMetadata()`, or it's silently ignored.
+- **Order**: `Upload.Upload()` creates the upload if needed, then sends all the files at the same time. Add the files of a stream before `Create()`: sending a stream waits for its download, so its link must be known before.
+- **Once only**: `Create()` and `File.Upload()` do their work once. Another call, even at the same time, waits for the first one and returns the same error. A failed file can't be sent again: its content has already been read.
+- **Which file is which**: the files of the server are matched by `Reference`, a number chosen by the library, not by name.
+- **Links**: `File.GetURL()` uses the `DownloadURL` of the server, else its `DownloadDomain` (servers before 1.4.2), else the address of the client.
 
-### `Client` (`client.go`)
+Three fields look alike:
 
-Factory for creating uploads. Holds server URL, login/password, and upload token.
+| Field | Header | Use |
+|-------|--------|-----|
+| `Token` | `X-PlikToken` | API token of a user |
+| `Login`, `Password` | `Authorization` | Protect the upload, or open a protected one. **Not the account of a user** |
+| `UploadToken`, in the metadata of the upload | `X-UploadToken` | Manage this upload |
 
-```go
-client := plik.NewClient("http://localhost:8080")
-```
-
-### `Upload` (`upload.go`)
-
-Represents an upload with options. Created via `client.NewUpload()`.
-
-```go
-upload := client.NewUpload()
-upload.OneShot = true
-upload.TTL = 3600
-upload.Token = "xxxx-xxxx-xxxx"   // Optional: CLI token to link upload to a user
-
-file := upload.AddFileFromReader("myfile.txt", reader)
-err := upload.Upload()            // POST /upload + upload files
-```
-
-`Login`/`Password` on `UploadParams` are for downloading **password-protected** uploads, not user authentication.
-
-### `File` (`file.go`)
-
-Represents a file within an upload. Supports upload, download, and removal.
+`Upload.GetAdminURL()` returns a link with the upload token: whoever has it controls the upload.
 
 ---
 
 ## E2E Test Suite
 
-The e2e tests are the most comprehensive test layer in Plik. They spin up a **real plikd server** in-process and exercise the full HTTP API through the Go client library. The `z` prefix on filenames ensures Go runs them after unit tests (Go sorts test functions by file name within a package).
+The `z*_e2e_*_test.go` files start a real server in the test process, and use it through the library. They test the whole API as a client sees it. The `z` in their name runs them after the unit tests.
 
-### Test Infrastructure (`setup_test.go`)
-
-#### `TestMain` — Global Bootstrap
-
-`TestMain` runs once before all tests in the package. It sets up the **data backend** and **metadata backend** that all tests share:
-
-1. **Config loading**: If `PLIKD_CONFIG` env var is set, loads a full `plikd.cfg` from that path (used by the Docker-based backend tests in `testing/`). Otherwise, creates a default config.
-2. **Data backend selection**: Based on `testConfig.DataBackend`:
-   - `testing` (default) — in-memory backend, no external deps
-   - `file` — temp directory, cleaned up after all tests
-   - `s3` — real S3/MinIO, configured via `data_backend_config` env var
-   - `swift` — real OpenStack Swift
-3. **Metadata backend**: Defaults to SQLite3 at `/tmp/plik.test.db` with `EraseFirst: true` (wipes DB on startup). Overridden by `PLIKD_CONFIG` for PostgreSQL/MySQL testing.
-
-> ⚠️ **Important**: Backends are NOT automatically cleared between individual tests. Each test creates uploads that persist across the test run. Tests must be written to not depend on a clean state.
-
-#### `newPlikServerAndClient` — Per-Test Server Setup
-
-Each test function calls `newPlikServerAndClient()` to get a fresh server + client pair:
+`newPlikServerAndClient()` gives each test its own server, with its own configuration:
 
 ```go
 ps, pc := newPlikServerAndClient()
 defer shutdown(ps)
+
+ps.GetConfig().MaxFileSize = 10
+
 err := startWithClient(ps, pc)
 ```
 
-This creates:
-- A new `PlikServer` with a fresh config listening on `127.0.0.1` with ephemeral port allocation (port 0 → OS assigns a free port)
-- Injects the shared data + metadata backends
-- A new `Client` whose URL is set by `startWithClient` to the actual listen address after boot
-- Auto-clean is disabled (`config.AutoClean(false)`) so TTL-based cleanup doesn't interfere with tests
+- **The data and the metadata are shared by all the tests, and not deleted between them.** A test must not expect an empty server, nor count all the uploads.
+- The server listens on port 8080, which must be free. `startWithClient()` starts it and gives its address to the client.
+- The cleaning is off, so that it doesn't delete the files of a test.
+- To test what happens during an upload, use `LockedReader`: it blocks until `Unleash()`.
 
-The `start()` helper starts the server and waits until the HTTP port is accepting connections. `startWithClient()` additionally updates the client URL with the actual port. `shutdown()` calls `ShutdownNow()` (immediate, no graceful drain).
-
-Each test gets its own server instance with its own router/middleware stack, but they all share the same underlying data and metadata backends. This means tests can configure the server differently (e.g., enable/disable features, set limits) without affecting other tests' server config, while still sharing the same storage layer.
-
-#### Test Utilities
-
-- **`LockedReader`** — wraps an `io.Reader` with a channel-based lock. `Read()` blocks until `Unleash()` is called. Used to test concurrent upload/download scenarios and verify file status transitions (`missing` → `uploading` → `uploaded`).
-- **`NewSlowReader` / `NewSlowReaderRandom`** — variant that auto-unleashes after a random delay (0–1s). Used in concurrency stress tests to simulate realistic upload timing.
-
-### Test Files
-
-| File | Focus | Key Scenarios |
-|------|-------|---------------|
-| `z1_e2e_test.go` | Core upload/download flows | Upload twice (error), download during upload (status transitions), OneShot (delete after download), Removable, Stream mode, TTL expiration, Quick upload (curl-style multipart), forbidden options sanitization |
-| `z2_e2e_config_test.go` | Server config enforcement | Path prefix, MaxFileSize, MaxFilePerUpload, AnonymousUpload disabled, DefaultTTL, TTL limits, Password/OneShot/Removable disabled, DownloadDomain + aliases, UploadWhitelist, SourceIpHeader, `DownloadURL` metadata (= `DownloadDomain + Path`), path-aware file URL construction, domain path stripping |
-| `z3_e2e_authentication_test.go` | Auth flows & token isolation | CLI token auth, multi-token isolation (user can't control uploads from different token), admin token isolation (admin tokens don't grant extra power — by design, to limit impact of token leak), password-protected uploads |
-| `z4_e2e_client_concurrent_test.go` | Concurrency & race conditions | Multiple uploads in parallel, multiple files per upload in parallel, busy-loop upload (continuous `Upload()` calls with concurrent file adds), parallel download of same file, parallel create + get |
-| `z5_e2e_browser_auth_test.go` | Browser-like authentication | Local login (cookie jar + XSRF flow), invalid password, login disabled, OIDC login via Keycloak (full redirect flow with form parsing), OIDC redirect URL validation. Uses `insecureCookieJar` to strip `Secure` flag for HTTP-only test env. Requires Keycloak for OIDC tests (skipped if unavailable). |
-| `z6_e2e_cli_login_test.go` | CLI device auth flow | CLI login init, poll, and token generation via `/auth/cli/*` endpoints |
-| `z7_e2e_short_link_test.go` | Short links | Upload page and files, both lengths, password, `FeatureShortLink` disabled and forced |
-
-### Running
+By default the files stay in memory, and the metadata goes in SQLite, in `/tmp/plik.test.db`. **Two runs at the same time on a computer break each other**: they share this database and port 8080. To use something else:
 
 ```bash
-# Default (in-memory backends, fast)
-cd plik && go test ./...
+# Files in a temporary folder
+data_backend=file go test ./plik
 
-# With a specific data backend
-data_backend=file go test ./...
-
-# With full backend config (used by testing/ Docker scripts)
-PLIKD_CONFIG=/path/to/test.cfg go test ./...
+# Storage and database of this configuration. The database is erased first
+PLIKD_CONFIG=/path/to/plikd.cfg go test ./plik
 ```
 
-See also [testing/ARCHITECTURE.md](../testing/ARCHITECTURE.md) for Docker-based backend integration tests that drive these e2e tests against real database and storage backends.
-
+[testing/ARCHITECTURE.md](../testing/ARCHITECTURE.md) runs these tests with real databases, storage and login provider. The OIDC tests are skipped without a provider.
