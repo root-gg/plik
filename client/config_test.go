@@ -65,78 +65,36 @@ func makeOpts() docopt.Opts {
 
 // --- TTL parsing ---
 
-func TestUnmarshalArgs_TTL_Minutes(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["--ttl"] = "5m"
+func TestUnmarshalArgs_TTL(t *testing.T) {
+	for ttl, seconds := range map[string]int{"3600": 3600, "5m": 300, "2h": 7200, "1d": 86400} {
+		config := NewUploadConfig()
+		opts := makeOpts()
+		opts["--ttl"] = ttl
 
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.Equal(t, 300, config.TTL) // 5 * 60
-}
+		require.NoError(t, config.UnmarshalArgs(opts), ttl)
+		require.Equal(t, seconds, config.TTL, ttl)
+	}
 
-func TestUnmarshalArgs_TTL_Hours(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["--ttl"] = "2h"
-
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.Equal(t, 7200, config.TTL) // 2 * 3600
-}
-
-func TestUnmarshalArgs_TTL_Days(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["--ttl"] = "1d"
-
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.Equal(t, 86400, config.TTL) // 1 * 86400
-}
-
-func TestUnmarshalArgs_TTL_Seconds(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["--ttl"] = "3600"
-
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.Equal(t, 3600, config.TTL) // raw seconds
-}
-
-func TestUnmarshalArgs_TTL_Invalid(t *testing.T) {
-	config := NewUploadConfig()
 	opts := makeOpts()
 	opts["--ttl"] = "abc"
-
-	err := config.UnmarshalArgs(opts)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "Invalid TTL")
+	require.ErrorContains(t, NewUploadConfig().UnmarshalArgs(opts), "Invalid TTL")
 }
 
 // --- Password parsing ---
 
-func TestUnmarshalArgs_Password_LoginPassword(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["--password"] = "admin:secret"
+func TestUnmarshalArgs_Password(t *testing.T) {
+	for value, expected := range map[string][2]string{
+		"mysecret":       {"plik", "mysecret"},
+		"admin:secret":   {"admin", "secret"},
+		"user:pass:word": {"user", "pass:word"},
+	} {
+		config := NewUploadConfig()
+		opts := makeOpts()
+		opts["--password"] = value
 
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.Equal(t, "admin", config.Login)
-	require.Equal(t, "secret", config.Password)
-}
-
-func TestUnmarshalArgs_Password_DefaultLogin(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["--password"] = "mysecret"
-
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.Equal(t, "plik", config.Login)
-	require.Equal(t, "mysecret", config.Password)
+		require.NoError(t, config.UnmarshalArgs(opts), value)
+		require.Equal(t, expected, [2]string{config.Login, config.Password}, value)
+	}
 }
 
 // The answer must not be the first line of the piped data
@@ -157,17 +115,6 @@ func TestUnmarshalArgs_Password_Prompt(t *testing.T) {
 	require.NoError(t, config.UnmarshalArgs(opts))
 	require.Equal(t, "plik", config.Login)
 	require.Equal(t, "my secret", config.Password)
-}
-
-func TestUnmarshalArgs_Password_ColonInPassword(t *testing.T) {
-	config := NewUploadConfig()
-	opts := makeOpts()
-	opts["--password"] = "user:pass:word"
-
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.Equal(t, "user", config.Login)
-	require.Equal(t, "pass:word", config.Password)
 }
 
 // --- Boolean flags ---
@@ -1191,24 +1138,11 @@ this is not valid toml !!!
 
 // ─── Profile composition tests ──────────────────────────────────────────────
 
-func TestParseProfiles_Basic(t *testing.T) {
-	require.Equal(t, []string{"work", "zip"}, parseProfiles("work,zip"))
-}
-
-func TestParseProfiles_Single(t *testing.T) {
+func TestParseProfiles(t *testing.T) {
 	require.Equal(t, []string{"work"}, parseProfiles("work"))
-}
-
-func TestParseProfiles_Dedup(t *testing.T) {
-	require.Equal(t, []string{"work", "zip"}, parseProfiles("work,work,zip"))
-}
-
-func TestParseProfiles_EmptySegments(t *testing.T) {
-	require.Equal(t, []string{"work", "zip"}, parseProfiles(",work,,zip,"))
-}
-
-func TestParseProfiles_Whitespace(t *testing.T) {
-	require.Equal(t, []string{"work", "zip"}, parseProfiles("work, zip"))
+	for _, names := range []string{"work,zip", "work, zip", "work,work,zip", ",work,,zip,"} {
+		require.Equal(t, []string{"work", "zip"}, parseProfiles(names), names)
+	}
 }
 
 func TestComposition_OverrideOrder(t *testing.T) {

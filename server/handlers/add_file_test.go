@@ -213,84 +213,27 @@ func TestAddFileWithoutUploadInContext(t *testing.T) {
 	})
 }
 
-func TestAddFileStatusUploading(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
+func TestAddFileInvalidStatus(t *testing.T) {
+	for _, status := range []string{common.FileUploading, common.FileUploaded, common.FileRemoved, common.FileDeleted} {
+		t.Run(status, func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
 
-	upload := &common.Upload{IsAdmin: true}
-	file := upload.NewFile()
-	file.Name = "file name"
-	file.Status = common.FileUploading
-	createTestUpload(t, ctx, upload)
+			upload := &common.Upload{IsAdmin: true}
+			file := upload.NewFile()
+			file.Name = "file name"
+			file.Status = status
+			createTestUpload(t, ctx, upload)
 
-	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer([]byte(content)))
-	require.NoError(t, err, "unable get multipart form data")
+			reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBufferString(content))
+			require.NoError(t, err, "unable get multipart form data")
 
-	req := getUploadRequest(t, upload, file, reader, contentType)
+			req := getUploadRequest(t, upload, file, reader, contentType)
+			rr := ctx.NewRecorder(req)
+			AddFile(ctx, rr, req)
 
-	rr := ctx.NewRecorder(req)
-	AddFile(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, fmt.Sprintf("nvalid file status %s, expected missing", common.FileUploading))
-}
-
-func TestAddFileStatusUploaded(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{IsAdmin: true}
-	file := upload.NewFile()
-	file.Name = "file name"
-	file.Status = common.FileUploaded
-	createTestUpload(t, ctx, upload)
-
-	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer([]byte(content)))
-	require.NoError(t, err, "unable get multipart form data")
-
-	req := getUploadRequest(t, upload, file, reader, contentType)
-
-	rr := ctx.NewRecorder(req)
-	AddFile(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, fmt.Sprintf("invalid file status %s, expected missing", common.FileUploaded))
-}
-
-func TestAddFileStatusRemoved(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{IsAdmin: true}
-	file := upload.NewFile()
-	file.Name = "file name"
-	file.Status = common.FileRemoved
-	createTestUpload(t, ctx, upload)
-
-	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer([]byte(content)))
-	require.NoError(t, err, "unable get multipart form data")
-
-	req := getUploadRequest(t, upload, file, reader, contentType)
-
-	rr := ctx.NewRecorder(req)
-	AddFile(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, fmt.Sprintf("invalid file status %s, expected missing", common.FileRemoved))
-}
-
-func TestAddFileStatusDeleted(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{IsAdmin: true}
-	file := upload.NewFile()
-	file.Name = "file name"
-	file.Status = common.FileDeleted
-	createTestUpload(t, ctx, upload)
-
-	reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer([]byte(content)))
-	require.NoError(t, err, "unable get multipart form data")
-
-	req := getUploadRequest(t, upload, file, reader, contentType)
-
-	rr := ctx.NewRecorder(req)
-	AddFile(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, fmt.Sprintf("invalid file status %s, expected missing", common.FileDeleted))
+			context.TestBadRequest(t, rr, fmt.Sprintf("invalid file status %s, expected missing", status))
+		})
+	}
 }
 
 func TestAddFileNotAdmin(t *testing.T) {

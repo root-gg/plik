@@ -2,11 +2,13 @@ package metadata
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
 	"time"
 
 	"gorm.io/gorm"
 
+	"github.com/pilagod/gorm-cursor-paginator/v2/paginator"
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
@@ -89,46 +91,50 @@ func TestBackend_GetUploads(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)
 
+	// The last upload is the smallest one
 	for i := 1; i <= 100; i++ {
-		upload := &common.Upload{Comments: fmt.Sprintf("%d", i), CreatedAt: time.Unix(int64(i), 0)}
-		upload.NewFile()
+		upload := &common.Upload{Comments: strconv.Itoa(i), CreatedAt: time.Unix(int64(i), 0)}
+		file := upload.NewFile()
+		file.Size = int64(1000 - i)
+		file.Status = common.FileUploaded
 		createUpload(t, b, upload)
 	}
 
-	limit := 10
-	uploads, cursor, err := b.GetUploads(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
+	for _, test := range []struct {
+		name  string
+		get   func(UploadFilters, bool, *common.PagingQuery) ([]*common.Upload, *paginator.Cursor, error)
+		order string
+		first int // Number of the first upload
+		step  int // From an upload to the next one
+	}{
+		{"last first", b.GetUploads, "desc", 100, -1},
+		{"oldest first", b.GetUploads, "asc", 1, 1},
+		{"biggest first", b.GetUploadsSortedBySize, "desc", 1, 1},
+		{"smallest first", b.GetUploadsSortedBySize, "asc", 100, -1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			requirePage := func(query *common.PagingQuery, first int) *paginator.Cursor {
+				uploads, cursor, err := test.get(UploadFilters{}, false, query.WithLimit(10).WithOrder(test.order))
+				require.NoError(t, err, "get upload error")
+				require.Len(t, uploads, 10, "invalid upload count")
+				for i, upload := range uploads {
+					require.Equal(t, strconv.Itoa(first+i*test.step), upload.Comments, "invalid upload sequence")
+					require.Empty(t, upload.Files, "files not asked for")
+				}
+				require.NotNil(t, cursor.After, "invalid nil after cursor")
+				return cursor
+			}
 
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", 100-i), uploads[i].Comments, "invalid upload sequence")
-	}
+			cursor := requirePage(common.NewPagingQuery(), test.first)
+			require.Nil(t, cursor.Before, "invalid non nil before cursor")
 
-	//  Test forward cursor
-	uploads, cursor, err = b.GetUploads(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithAfterCursor(*cursor.After))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.NotNil(t, cursor.Before, "invalid nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
+			cursor = requirePage(common.NewPagingQuery().WithAfterCursor(*cursor.After), test.first+10*test.step)
+			cursor = requirePage(common.NewPagingQuery().WithAfterCursor(*cursor.After), test.first+20*test.step)
 
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", 100-limit-i), uploads[i].Comments, "invalid upload sequence")
-	}
-
-	//  Test backward cursor
-	uploads, cursor, err = b.GetUploads(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithBeforeCursor(*cursor.Before))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", 100-i), uploads[i].Comments, "invalid upload sequence")
+			cursor = requirePage(common.NewPagingQuery().WithBeforeCursor(*cursor.Before), test.first+10*test.step)
+			cursor = requirePage(common.NewPagingQuery().WithBeforeCursor(*cursor.Before), test.first)
+			require.Nil(t, cursor.Before, "invalid non nil before cursor")
+		})
 	}
 }
 
@@ -209,105 +215,6 @@ func TestBackend_GetUploads_Token(t *testing.T) {
 	require.Nil(t, cursor.After, "invalid non nil after cursor")
 }
 
-func TestBackend_GetUploadsAsc(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	for i := 1; i <= 100; i++ {
-		upload := &common.Upload{Comments: fmt.Sprintf("%d", i), CreatedAt: time.Unix(int64(i), 0)}
-		f := upload.NewFile()
-		f.Size = int64(i)
-		f.Status = common.FileUploaded
-		createUpload(t, b, upload)
-	}
-
-	limit := 10
-	uploads, cursor, err := b.GetUploads(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithOrder("asc"))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", i+1), uploads[i].Comments, "invalid upload sequence")
-	}
-
-	//  Test forward cursor
-	uploads, cursor, err = b.GetUploads(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithOrder("asc").WithAfterCursor(*cursor.After))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.NotNil(t, cursor.Before, "invalid nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", i+limit+1), uploads[i].Comments, "invalid upload sequence")
-	}
-
-	//  Test backward cursor
-	uploads, cursor, err = b.GetUploads(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithOrder("asc").WithBeforeCursor(*cursor.Before))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", i+1), uploads[i].Comments, "invalid upload sequence")
-	}
-}
-
-func TestBackend_GetUploadsSortedBySize(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	for i := 1; i <= 100; i++ {
-		upload := &common.Upload{Comments: fmt.Sprintf("%d", i)}
-		f := upload.NewFile()
-		f.Size = int64(i)
-		f.Status = common.FileUploaded
-		createUpload(t, b, upload)
-	}
-
-	limit := 10
-	uploads, cursor, err := b.GetUploadsSortedBySize(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.Empty(t, uploads[0].Files, "files not asked for")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", 100-i), uploads[i].Comments, "invalid upload sequence")
-	}
-
-	//  Test forward cursor
-	uploads, cursor, err = b.GetUploadsSortedBySize(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithAfterCursor(*cursor.After))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.NotNil(t, cursor.Before, "invalid nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", 100-limit-i), uploads[i].Comments, "invalid upload sequence")
-	}
-
-	//  Test backward cursor
-	uploads, cursor, err = b.GetUploadsSortedBySize(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithBeforeCursor(*cursor.Before))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", 100-i), uploads[i].Comments, "invalid upload sequence")
-	}
-}
-
 func TestBackend_GetUploadsSortedByDownloads(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)
@@ -368,55 +275,6 @@ func TestBackend_GetUploadsSortedBySize_EmptyUploads(t *testing.T) {
 
 	// Asc order: empty uploads (size 0) first, then smallest to largest
 	require.Equal(t, "with-files-3", uploads[len(uploads)-1].Comments)
-}
-
-func TestBackend_GetUploadsSortedBySizeAsc(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	for i := 1; i <= 100; i++ {
-		upload := &common.Upload{Comments: fmt.Sprintf("%d", i)}
-		f := upload.NewFile()
-		f.Size = int64(i)
-		f.Status = common.FileUploaded
-		createUpload(t, b, upload)
-	}
-
-	limit := 10
-	uploads, cursor, err := b.GetUploadsSortedBySize(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithOrder("asc"))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", i+1), uploads[i].Comments, "invalid upload sequence")
-	}
-
-	//  Test forward cursor
-	uploads, cursor, err = b.GetUploadsSortedBySize(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithOrder("asc").WithAfterCursor(*cursor.After))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.NotNil(t, cursor.Before, "invalid nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", i+limit+1), uploads[i].Comments, "invalid upload sequence")
-	}
-
-	//  Test backward cursor
-	uploads, cursor, err = b.GetUploadsSortedBySize(UploadFilters{}, false, common.NewPagingQuery().WithLimit(limit).WithOrder("asc").WithBeforeCursor(*cursor.Before))
-	require.NoError(t, err, "get upload error")
-	require.Len(t, uploads, limit, "invalid upload count")
-	require.NotNil(t, cursor, "invalid nil cursor")
-	require.Nil(t, cursor.Before, "invalid non nil before cursor")
-	require.NotNil(t, cursor.After, "invalid nil after cursor")
-
-	for i := range limit {
-		require.Equal(t, fmt.Sprintf("%d", i+1), uploads[i].Comments, "invalid upload sequence")
-	}
 }
 
 func TestBackend_GetUploadsSortedBySize_User(t *testing.T) {
