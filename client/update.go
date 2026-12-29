@@ -10,7 +10,6 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/kardianos/osext"
 	"github.com/root-gg/utils"
 	"golang.org/x/term"
 
@@ -35,7 +34,7 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 	}
 
 	// Get client MD5SUM
-	path, err := osext.Executable()
+	path, err := os.Executable()
 	if err != nil {
 		return
 	}

@@ -3,10 +3,8 @@ package age
 import (
 	"bufio"
 	"bytes"
-	"crypto/rand"
 	"fmt"
 	"io"
-	"math/big"
 	"net"
 	"net/http"
 	"os"
@@ -19,8 +17,6 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 )
-
-var randRunes = []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
 // Backend object
 type Backend struct {
@@ -44,7 +40,7 @@ func NewAgeBackend(options map[string]any, yes bool, stderr io.Writer) (ab *Back
 			return nil, fmt.Errorf("unable to resolve recipient: %s", err)
 		}
 	} else if config.Passphrase == "" {
-		config.Passphrase = generatePassphrase(32)
+		config.Passphrase = common.GenerateRandomID(32)
 		fmt.Fprintf(stderr, "Passphrase : %s\n\n", config.Passphrase)
 	}
 
@@ -283,18 +279,4 @@ func (ab *Backend) Comments() string {
 		return "age --decrypt -i <private_key>"
 	}
 	return "age --decrypt"
-}
-
-// generatePassphrase generates a cryptographically secure random passphrase
-func generatePassphrase(length int) string {
-	max := big.NewInt(int64(len(randRunes)))
-	b := make([]rune, length)
-	for i := range b {
-		n, err := rand.Int(rand.Reader, max)
-		if err != nil {
-			panic(fmt.Sprintf("failed to generate random passphrase: %s", err))
-		}
-		b[i] = randRunes[n.Int64()]
-	}
-	return string(b)
 }

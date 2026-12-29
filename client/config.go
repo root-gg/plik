@@ -357,10 +357,7 @@ func configFilePath() string {
 
 	home, err := homedir.Dir()
 	if err != nil {
-		home = os.Getenv("HOME")
-		if home == "" {
-			home = "."
-		}
+		home = "."
 	}
 
 	return home + "/.plikrc"
