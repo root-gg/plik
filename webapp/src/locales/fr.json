@@ -226,9 +226,6 @@
         "files": "Fichiers",
         "noStatsAvailable": "Aucune statistique disponible",
         "loadingStats": "Chargement des statistiques...",
-        "loadingUploads": "Chargement des envois...",
-        "noUploadsYet": "Aucun envoi pour le moment",
-        "loadMoreUploads": "Charger plus d'envois",
         "tokenDescription": "Les jetons authentifient le client CLI. Ajoutez-les à votre fichier {config}.",
         "commentOptional": "Commentaire (optionnel)",
         "createToken": "Créer un jeton",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "Supprimer les envois",
         "showUploadsForToken": "Voir les envois de ce jeton",
         "revokeToken": "Révoquer",
-        "deleteUploadConfirm": "Supprimer l'envoi {id} ?",
         "deleteAllUploadsConfirm": "Supprimer {label} ? Cette action est irréversible.",
         "allYourUploads": "TOUS vos envois",
         "allUploadsForToken": "tous les envois du jeton {token}",
@@ -249,8 +245,6 @@
         "editAccountTitle": "Modifier le compte",
         "adminSettings": "Paramètres admin",
         "failedToLoadStats": "Impossible de charger les statistiques",
-        "failedToLoadUploads": "Impossible de charger les envois",
-        "failedToDeleteUpload": "Impossible de supprimer l'envoi",
         "failedToDeleteUploads": "Impossible de supprimer les envois",
         "failedToLoadTokens": "Impossible de charger les jetons",
         "failedToCreateToken": "Impossible de créer le jeton",
@@ -267,6 +261,16 @@
         "missing": "Manquant — en attente d'envoi",
         "remove": "Supprimer"
     },
+    "uploadList": {
+        "showingUploadsOf": "Affichage de {shown} sur {total} envois",
+        "loadingUploads": "Chargement des envois...",
+        "noUploads": "Aucun envoi",
+        "loadMoreUploads": "Charger plus d'envois",
+        "viewUserInUsersTab": "Voir l'utilisateur dans l'onglet utilisateurs",
+        "deleteUploadConfirm": "Supprimer l'envoi {id} ?",
+        "failedToLoadUploads": "Impossible de charger les envois",
+        "failedToDeleteUpload": "Impossible de supprimer l'envoi"
+    },
     "uploadControls": {
         "sort": "Trier :",
         "date": "Date",
@@ -281,7 +285,7 @@
         "stream": "stream",
         "extendTTL": "prolonger TTL",
         "password": "mot de passe",
-        "encrypted": "chiffré"
+        "e2ee": "chiffré"
     },
     "loginView": {
         "signInToAccount": "Connectez-vous à votre compte",
@@ -320,9 +324,6 @@
         "authorizationFailed": "Échec de l'autorisation",
         "tryAgain": "Réessayer",
         "defaultComment": "Connexion CLI"
-    },
-    "errorView": {
-        "goToUpload": "Aller à l'envoi"
     },
     "editUser": {
         "editUser": "Modifier l'utilisateur",
@@ -385,19 +386,11 @@
         "impersonate": "Usurper l'identité",
         "edit": "Modifier",
         "loadMoreUsers": "Charger plus d'utilisateurs",
-        "showingUploadsOf": "Affichage de {shown} sur {total} envois",
-        "loadingUploads": "Chargement des envois...",
-        "noUploads": "Aucun envoi",
-        "loadMoreUploads": "Charger plus d'envois",
-        "viewUserInUsersTab": "Voir l'utilisateur dans l'onglet utilisateurs",
         "deleteUserConfirm": "Supprimer l'utilisateur « {login} » ({provider}) ? Tous ses envois et fichiers seront supprimés.",
-        "deleteUploadConfirm": "Supprimer l'envoi {id} ?",
         "failedToLoadStats": "Impossible de charger les statistiques du serveur",
         "failedToLoadUsers": "Impossible de charger les utilisateurs",
-        "failedToLoadUploads": "Impossible de charger les envois",
         "failedToLoadVersion": "Impossible de charger les informations de version",
         "failedToDeleteUser": "Impossible de supprimer l'utilisateur",
-        "failedToDeleteUpload": "Impossible de supprimer l'envoi",
         "failedToFindUser": "Impossible de trouver l'utilisateur",
         "failedToCreateUser": "Échec de la création de l'utilisateur",
         "failedToUpdateUser": "Échec de la mise à jour de l'utilisateur",

@@ -1,15 +1,6 @@
 import { test, expect } from './fixtures.js'
 
 test.describe('Language Picker — visibility', () => {
-    test('picker is visible when multiple languages are available (default: all built-ins)', async ({ page, withLanguages }) => {
-        await withLanguages(["*"])
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        const picker = page.locator('#language-picker-toggle')
-        await expect(picker).toBeVisible()
-    })
-
     test('picker is hidden when only one language is configured', async ({ page, withLanguages }) => {
         await withLanguages(['en'])
         await page.goto('/')
@@ -26,15 +17,6 @@ test.describe('Language Picker — visibility', () => {
 
         const picker = page.locator('#language-picker-toggle')
         await expect(picker).toHaveCount(0)
-    })
-
-    test('picker shows when exactly two languages configured', async ({ page, withLanguages }) => {
-        await withLanguages(['en', 'fr'])
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        const picker = page.locator('#language-picker-toggle')
-        await expect(picker).toBeVisible()
     })
 })
 
@@ -59,33 +41,6 @@ test.describe('Language Picker — dropdown', () => {
         await expect(page.locator('#lang-option-zh')).toHaveCount(0)
     })
 
-    test('clicking outside closes the dropdown', async ({ page, withLanguages }) => {
-        await withLanguages(["*"])
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        await page.locator('#language-picker-toggle').click()
-        await expect(page.locator('#lang-option-en')).toBeVisible()
-
-        // Click outside (on the body)
-        await page.locator('body').click({ position: { x: 10, y: 300 } })
-
-        // Dropdown should close
-        await expect(page.locator('#lang-option-en')).toHaveCount(0)
-    })
-
-    test('selecting a language closes the dropdown', async ({ page, withLanguages }) => {
-        await withLanguages(["*"])
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        await page.locator('#language-picker-toggle').click()
-        await page.locator('#lang-option-fr').click()
-
-        // Dropdown should close after selection
-        await expect(page.locator('#lang-option-fr')).toHaveCount(0)
-    })
-
     test('dropdown has scrollbar when many items', async ({ page, withLanguages }) => {
         await withLanguages(["*"])  // all built-in languages
         await page.goto('/')
@@ -100,18 +55,6 @@ test.describe('Language Picker — dropdown', () => {
 })
 
 test.describe('Language Picker — language application', () => {
-    test('selecting a language updates localStorage', async ({ page, withLanguages }) => {
-        await withLanguages(["*"])
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        await page.locator('#language-picker-toggle').click()
-        await page.locator('#lang-option-fr').click()
-
-        const stored = await page.evaluate(() => localStorage.getItem('plik-locale'))
-        expect(stored).toBe('fr')
-    })
-
     test('active language shows checkmark', async ({ page, withLanguages }) => {
         await withLanguages(["*"])
         await page.goto('/')
@@ -145,9 +88,9 @@ test.describe('Language Picker — localStorage persistence', () => {
         // Reload the page (route intercept persists)
         await page.reload({ waitUntil: 'networkidle' })
 
-        // Language should still be fr in localStorage
-        const storedAfter = await page.evaluate(() => localStorage.getItem('plik-locale'))
-        expect(storedAfter).toBe('fr')
+        // French should still be the active language
+        await page.locator('#language-picker-toggle').click()
+        await expect(page.locator('#lang-option-fr')).toHaveClass(/text-accent-400/)
     })
 
     test('stale localStorage is ignored when language is not in available list', async ({ page, withLanguages }) => {

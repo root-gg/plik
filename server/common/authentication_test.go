@@ -30,6 +30,7 @@ func TestSessionAuthenticator(t *testing.T) {
 	require.Equal(t, maxAge, sessionCookie.MaxAge, "invalid session cookie max age")
 	require.Equal(t, path, sessionCookie.Path, "invalid session cookie path")
 	require.True(t, sessionCookie.Secure, "invalid session cookies not secure")
+	require.True(t, sessionCookie.HttpOnly, "session cookie readable by scripts")
 	require.Equal(t, http.SameSiteLaxMode, sessionCookie.SameSite, "invalid session cookie SameSite")
 
 	require.NotNil(t, xsrfCookie, "missing xsrf cookie")

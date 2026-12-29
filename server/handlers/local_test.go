@@ -50,113 +50,45 @@ func TestLocalLogin(t *testing.T) {
 	require.NotEqual(t, "", xsrfCookie, "missing plik xsrf cookie")
 }
 
-func TestLocalLoginFromAnotherSite(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.GetConfig().LocalAuthentication = true
+func TestLocalLoginRefused(t *testing.T) {
+	password, err := common.HashPassword("password")
+	require.NoError(t, err)
 
-	req, err := http.NewRequest("POST", "/auth/local/login", bytes.NewBufferString(`{"login":"user","password":"password"}`))
-	require.NoError(t, err, "unable to create new request")
-	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	for _, test := range []struct {
+		name     string
+		disabled bool
+		site     string // Sec-Fetch-Site header
+		body     string
+		status   int
+		message  string
+	}{
+		{name: "from another site", site: "cross-site", body: `{"login":"user","password":"password"}`, status: http.StatusForbidden, message: "login refused, it comes from another site"},
+		{name: "disabled", disabled: true, body: `{"login":"user","password":"password"}`, status: http.StatusBadRequest, message: "local authentication is disabled"},
+		{name: "invalid JSON", body: "blah", status: http.StatusBadRequest, message: "unable to deserialize request body"},
+		{name: "missing login", body: `{"password":"password"}`, status: http.StatusBadRequest, message: "missing login"},
+		{name: "missing password", body: `{"login":"user"}`, status: http.StatusBadRequest, message: "missing password"},
+		{name: "unknown user", body: `{"login":"nobody","password":"password"}`, status: http.StatusForbidden, message: "invalid credentials"},
+		{name: "wrong password", body: `{"login":"user","password":"invalid"}`, status: http.StatusForbidden, message: "invalid credentials"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
+			ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
+			ctx.GetConfig().LocalAuthentication = !test.disabled
 
-	rr := ctx.NewRecorder(req)
-	LocalLogin(ctx, rr, req)
+			user := common.NewUser(common.ProviderLocal, "user")
+			user.Password = password
+			err := ctx.GetMetadataBackend().CreateUser(user)
+			require.NoError(t, err, "create user error")
 
-	context.TestForbidden(t, rr, "login refused, it comes from another site")
-}
+			req, err := http.NewRequest("POST", "/auth/local/login", bytes.NewBufferString(test.body))
+			require.NoError(t, err, "unable to create new request")
+			req.Header.Set("Sec-Fetch-Site", test.site)
 
-func TestLocalLoginLocalAuthDisabled(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.GetConfig().LocalAuthentication = false
+			rr := ctx.NewRecorder(req)
+			LocalLogin(ctx, rr, req)
 
-	credentials, _ := utils.ToJson(struct{ Login, Password string }{"user", "password"})
-	req, err := http.NewRequest("GET", "/auth/local/login", bytes.NewBuffer(credentials))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	LocalLogin(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "local authentication is disabled")
-}
-
-func TestLocalLoginInvalidJSON(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.GetConfig().LocalAuthentication = true
-
-	req, err := http.NewRequest("GET", "/auth/local/login", bytes.NewBuffer([]byte("blah")))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	LocalLogin(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "unable to deserialize request body")
-}
-
-func TestLocalLoginMissingLogin(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.GetConfig().LocalAuthentication = true
-
-	credentials, _ := utils.ToJson(struct{ Password string }{"password"})
-	req, err := http.NewRequest("GET", "/auth/local/login", bytes.NewBuffer(credentials))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	LocalLogin(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "missing login")
-}
-
-func TestLocalLoginMissingPassword(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.GetConfig().LocalAuthentication = true
-
-	credentials, _ := utils.ToJson(struct{ Login string }{"user"})
-	req, err := http.NewRequest("GET", "/auth/local/login", bytes.NewBuffer(credentials))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	LocalLogin(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "missing password")
-}
-
-func TestLocalLoginMissingUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.GetConfig().LocalAuthentication = true
-
-	credentials, _ := utils.ToJson(struct{ Login, Password string }{"user", "invalid"})
-	req, err := http.NewRequest("GET", "/auth/local/login", bytes.NewBuffer(credentials))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	LocalLogin(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "invalid credentials")
-}
-
-func TestLocalLoginInvalidPassword(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.GetConfig().LocalAuthentication = true
-
-	user := common.NewUser(common.ProviderLocal, "user")
-	user.Name = "user"
-	user.Login = "user"
-	user.Password, _ = common.HashPassword("password")
-	err := ctx.GetMetadataBackend().CreateUser(user)
-	require.NoError(t, err, "create user error")
-
-	credentials, _ := utils.ToJson(struct{ Login, Password string }{"user", "invalid"})
-	req, err := http.NewRequest("GET", "/auth/local/login", bytes.NewBuffer(credentials))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	LocalLogin(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "invalid credentials")
+			context.TestFail(t, rr, test.status, test.message)
+			require.Empty(t, rr.Result().Cookies(), "a refused login must not open a session")
+		})
+	}
 }

@@ -1,6 +1,7 @@
 package context
 
 import (
+	"fmt"
 	"net"
 	"strings"
 	"testing"
@@ -22,7 +23,7 @@ func TestUpload_AuthenticationDisabled(t *testing.T) {
 
 	ctx.user = &common.User{ID: "user"}
 	upload, err = ctx.CreateUpload(&common.Upload{})
-	require.Errorf(t, err, "authentication is disabled")
+	common.RequireError(t, err, "authentication is disabled")
 	require.Nil(t, upload)
 }
 
@@ -48,7 +49,7 @@ func TestUpload_AuthenticationForced(t *testing.T) {
 	ctx.config.FeatureAuthentication = common.FeatureForced
 
 	upload, err := ctx.CreateUpload(&common.Upload{})
-	require.Errorf(t, err, "anonymous uploads are disabled")
+	common.RequireError(t, err, "anonymous uploads are disabled")
 	require.Nil(t, upload)
 
 	ctx.user = &common.User{ID: "user"}
@@ -58,138 +59,49 @@ func TestUpload_AuthenticationForced(t *testing.T) {
 	require.Equal(t, ctx.user.ID, upload.User)
 }
 
-func TestUpload_OneShotDisabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureOneShot = common.FeatureDisabled
+func TestUpload_Options(t *testing.T) {
+	for _, option := range []struct {
+		name     string
+		feature  func(config *common.Configuration) *string
+		value    func(upload *common.Upload) *bool
+		disabled string // Error when a disabled option is asked
+		forced   string // Error when a forced option isn't asked, empty if the server adds it
+	}{
+		{"OneShot", func(c *common.Configuration) *string { return &c.FeatureOneShot }, func(u *common.Upload) *bool { return &u.OneShot }, "one shot uploads are disabled", ""},
+		{"Removable", func(c *common.Configuration) *string { return &c.FeatureRemovable }, func(u *common.Upload) *bool { return &u.Removable }, "removable uploads are disabled", ""},
+		{"Stream", func(c *common.Configuration) *string { return &c.FeatureStream }, func(u *common.Upload) *bool { return &u.Stream }, "streaming uploads are disabled", "streaming uploads are required"},
+		{"ExtendTTL", func(c *common.Configuration) *string { return &c.FeatureExtendTTL }, func(u *common.Upload) *bool { return &u.ExtendTTL }, "extend TTL is disabled", ""},
+	} {
+		for _, test := range []struct {
+			feature  string
+			asked    bool
+			err      string
+			expected bool
+		}{
+			{common.FeatureDisabled, false, "", false},
+			{common.FeatureDisabled, true, option.disabled, false},
+			{common.FeatureEnabled, false, "", false},
+			{common.FeatureEnabled, true, "", true},
+			{common.FeatureForced, false, option.forced, true},
+			{common.FeatureForced, true, "", true},
+		} {
+			t.Run(fmt.Sprintf("%s %s, asked %t", option.name, test.feature, test.asked), func(t *testing.T) {
+				ctx := newTestContext()
+				*option.feature(ctx.config) = test.feature
+				params := &common.Upload{}
+				*option.value(params) = test.asked
 
-	upload, err := ctx.CreateUpload(&common.Upload{OneShot: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.False(t, upload.OneShot)
-
-	upload, err = ctx.CreateUpload(&common.Upload{OneShot: true})
-	require.Errorf(t, err, "one shot uploads are disabled")
-	require.Nil(t, upload)
-}
-
-func TestUpload_OneShotEnabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureOneShot = common.FeatureEnabled
-
-	upload, err := ctx.CreateUpload(&common.Upload{OneShot: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.False(t, upload.OneShot)
-
-	upload, err = ctx.CreateUpload(&common.Upload{OneShot: true})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.OneShot)
-
-}
-
-func TestUpload_OneShotForced(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureOneShot = common.FeatureForced
-
-	upload, err := ctx.CreateUpload(&common.Upload{OneShot: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.OneShot)
-
-	upload, err = ctx.CreateUpload(&common.Upload{OneShot: true})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.OneShot)
-}
-
-func TestUpload_RemovableDisabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureRemovable = common.FeatureDisabled
-
-	upload, err := ctx.CreateUpload(&common.Upload{Removable: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.False(t, upload.Removable)
-
-	upload, err = ctx.CreateUpload(&common.Upload{Removable: true})
-	require.Errorf(t, err, "removable uploads are disabled")
-	require.Nil(t, upload)
-}
-
-func TestUpload_RemovableEnabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureRemovable = common.FeatureEnabled
-
-	upload, err := ctx.CreateUpload(&common.Upload{Removable: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.False(t, upload.Removable)
-
-	upload, err = ctx.CreateUpload(&common.Upload{Removable: true})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.Removable)
-
-}
-
-func TestUpload_RemovableForced(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureRemovable = common.FeatureForced
-
-	upload, err := ctx.CreateUpload(&common.Upload{Removable: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.Removable)
-
-	upload, err = ctx.CreateUpload(&common.Upload{Removable: true})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.Removable)
-}
-
-func TestUpload_StreamDisabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureStream = common.FeatureDisabled
-
-	upload, err := ctx.CreateUpload(&common.Upload{Stream: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.False(t, upload.Stream)
-
-	upload, err = ctx.CreateUpload(&common.Upload{Stream: true})
-	require.Errorf(t, err, "streaming uploads are disabled")
-	require.Nil(t, upload)
-}
-
-func TestUpload_StreamEnabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureStream = common.FeatureEnabled
-
-	upload, err := ctx.CreateUpload(&common.Upload{Stream: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.False(t, upload.Stream)
-
-	upload, err = ctx.CreateUpload(&common.Upload{Stream: true})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.Stream)
-
-}
-
-func TestUpload_StreamForced(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureStream = common.FeatureForced
-
-	upload, err := ctx.CreateUpload(&common.Upload{Stream: false})
-	require.Errorf(t, err, "streaming uploads are required")
-	require.Nil(t, upload)
-
-	upload, err = ctx.CreateUpload(&common.Upload{Stream: true})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.Stream)
+				upload, err := ctx.CreateUpload(params)
+				if test.err != "" {
+					common.RequireError(t, err, test.err)
+					require.Nil(t, upload)
+					return
+				}
+				require.NoError(t, err)
+				require.Equal(t, test.expected, *option.value(upload))
+			})
+		}
+	}
 }
 
 func TestUpload_E2EEDisabled(t *testing.T) {
@@ -213,7 +125,7 @@ func TestUpload_PasswordDisabled(t *testing.T) {
 	require.False(t, upload.ProtectedByPassword)
 
 	upload, err = ctx.CreateUpload(&common.Upload{Password: "password"})
-	require.Errorf(t, err, "upload password protection is disabled")
+	common.RequireError(t, err, "upload password protection is disabled")
 	require.Nil(t, upload)
 }
 
@@ -240,7 +152,7 @@ func TestUpload_PasswordForced(t *testing.T) {
 	ctx.config.FeaturePassword = common.FeatureForced
 
 	upload, err := ctx.CreateUpload(&common.Upload{Password: ""})
-	require.Errorf(t, err, "server only accept uploads protected by password")
+	common.RequireError(t, err, "server only accept uploads protected by password")
 	require.Nil(t, upload)
 
 	upload, err = ctx.CreateUpload(&common.Upload{Password: "password"})
@@ -372,51 +284,6 @@ func TestUpload_CommentsMaxLength(t *testing.T) {
 	require.Nil(t, upload)
 }
 
-func TestUpload_ExtendTTLDisabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureExtendTTL = common.FeatureDisabled
-
-	upload, err := ctx.CreateUpload(&common.Upload{ExtendTTL: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.False(t, upload.ExtendTTL)
-
-	upload, err = ctx.CreateUpload(&common.Upload{ExtendTTL: true})
-	require.Errorf(t, err, "extend TTL is disabled")
-	require.Nil(t, upload)
-}
-
-func TestUpload_ExtendTTLEnabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureExtendTTL = common.FeatureEnabled
-
-	upload, err := ctx.CreateUpload(&common.Upload{ExtendTTL: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.False(t, upload.ExtendTTL)
-
-	upload, err = ctx.CreateUpload(&common.Upload{ExtendTTL: true})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.ExtendTTL)
-
-}
-
-func TestUpload_ExtendTTLForced(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureExtendTTL = common.FeatureForced
-
-	upload, err := ctx.CreateUpload(&common.Upload{ExtendTTL: false})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.ExtendTTL)
-
-	upload, err = ctx.CreateUpload(&common.Upload{ExtendTTL: true})
-	require.NoError(t, err)
-	require.NotNil(t, upload)
-	require.True(t, upload.ExtendTTL)
-}
-
 func TestCreateUpload(t *testing.T) {
 	ctx := newTestContext()
 	ctx.sourceIP = net.ParseIP("4.2.4.2")
@@ -503,112 +370,56 @@ func TestUpload_TooManyFiles(t *testing.T) {
 	params.NewFile()
 
 	upload, err := ctx.CreateUpload(params)
-	require.Errorf(t, err, "too many files")
+	common.RequireError(t, err, "too many files")
 	require.Nil(t, upload)
 }
 
 func TestSetTTL(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.MaxTTL = 0
-	upload, err := ctx.CreateUpload(&common.Upload{TTL: 60})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, 60, upload.TTL, "invalid TTL")
+	for _, test := range []struct {
+		name       string
+		disabled   bool
+		defaultTTL int
+		maxTTL     int
+		user       *common.User
+		ttl        int
+		expected   int
+		err        string
+	}{
+		{name: "no limit", ttl: 60, expected: 60},
+		{name: "over the limit", maxTTL: 10, ttl: 60, err: "invalid TTL"},
+		{name: "disabled", disabled: true, defaultTTL: 10, ttl: 60, expected: 10},
+		{name: "disabled without default", disabled: true, ttl: 60, expected: 0},
+		{name: "default", defaultTTL: 60, maxTTL: 100, ttl: 0, expected: 60},
+		{name: "no default", ttl: 0, expected: 0},
+		{name: "infinite", ttl: -1, expected: -1},
+		{name: "infinite, no limit", maxTTL: -1, ttl: -1, expected: -1},
+		{name: "infinite, over the limit", maxTTL: 10, ttl: -1, err: "infinite TTL"},
+		{name: "user, no limit", user: &common.User{}, ttl: 60, expected: 60},
+		{name: "user, over the limit of the server", maxTTL: 10, user: &common.User{}, ttl: 60, err: "invalid TTL"},
+		{name: "user with a higher limit", maxTTL: 10, user: &common.User{MaxTTL: 100}, ttl: 60, expected: 60},
+		{name: "user without limit", maxTTL: 10, user: &common.User{MaxTTL: -1}, ttl: 60, expected: 60},
+		{name: "user with a lower limit", maxTTL: -1, user: &common.User{MaxTTL: 10}, ttl: 60, err: "invalid TTL"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := newTestContext()
+			ctx.config.FeatureAuthentication = common.FeatureEnabled
+			if test.disabled {
+				ctx.config.FeatureSetTTL = common.FeatureDisabled
+			}
+			ctx.config.DefaultTTL = test.defaultTTL
+			ctx.config.MaxTTL = test.maxTTL
+			ctx.user = test.user
 
-	ctx = newTestContext()
-	ctx.config.MaxTTL = 10
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: 60})
-	common.RequireError(t, err, "invalid TTL")
-	require.Nil(t, upload)
-}
-
-func TestSetTTLDisabled(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.FeatureSetTTL = common.FeatureDisabled
-	ctx.config.DefaultTTL = 10
-	upload, err := ctx.CreateUpload(&common.Upload{TTL: 60})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, 10, upload.TTL, "invalid TTL")
-
-	ctx = newTestContext()
-	ctx.config.FeatureSetTTL = common.FeatureDisabled
-	ctx.config.DefaultTTL = 0
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: 60})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, 0, upload.TTL, "invalid TTL")
-}
-
-func TestSetDefaultTTL(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.DefaultTTL = 60
-	upload, err := ctx.CreateUpload(&common.Upload{TTL: 0})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, 60, upload.TTL, "invalid TTL")
-
-	ctx = newTestContext()
-	ctx.config.MaxTTL = 0
-	ctx.config.DefaultTTL = 0
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: 0})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, 0, upload.TTL, "invalid TTL")
-}
-
-func TestSetTTLInfinite(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.MaxTTL = 0
-	upload, err := ctx.CreateUpload(&common.Upload{TTL: -1})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, -1, upload.TTL, "invalid TTL")
-
-	ctx = newTestContext()
-	ctx.config.MaxTTL = -1
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: -1})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, -1, upload.TTL, "invalid TTL")
-
-	ctx = newTestContext()
-	ctx.config.MaxTTL = 10
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: -1})
-	common.RequireError(t, err, "infinite TTL")
-}
-
-func TestSetTTLUser(t *testing.T) {
-	ctx := newTestContext()
-	ctx.config.MaxTTL = 0
-	ctx.config.FeatureAuthentication = common.FeatureEnabled
-	ctx.user = &common.User{MaxTTL: 0}
-	upload, err := ctx.CreateUpload(&common.Upload{TTL: 60})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, 60, upload.TTL, "invalid TTL")
-
-	ctx = newTestContext()
-	ctx.config.MaxTTL = 10
-	ctx.config.FeatureAuthentication = common.FeatureEnabled
-	ctx.user = &common.User{MaxTTL: 0}
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: 60})
-	common.RequireError(t, err, "invalid TTL")
-
-	ctx = newTestContext()
-	ctx.config.MaxTTL = 10
-	ctx.config.FeatureAuthentication = common.FeatureEnabled
-	ctx.user = &common.User{MaxTTL: 100}
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: 60})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, 60, upload.TTL, "invalid TTL")
-
-	ctx = newTestContext()
-	ctx.config.MaxTTL = 10
-	ctx.config.FeatureAuthentication = common.FeatureEnabled
-	ctx.user = &common.User{MaxTTL: -1}
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: 60})
-	require.NoError(t, err, "unable to set ttl")
-	require.Equal(t, 60, upload.TTL, "invalid TTL")
-
-	ctx = newTestContext()
-	ctx.config.MaxTTL = -1
-	ctx.config.FeatureAuthentication = common.FeatureEnabled
-	ctx.user = &common.User{MaxTTL: 10}
-	upload, err = ctx.CreateUpload(&common.Upload{TTL: 60})
-	common.RequireError(t, err, "invalid TTL")
+			upload, err := ctx.CreateUpload(&common.Upload{TTL: test.ttl})
+			if test.err != "" {
+				common.RequireError(t, err, test.err)
+				require.Nil(t, upload)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, test.expected, upload.TTL)
+		})
+	}
 }
 
 func TestCreateMissingFilename(t *testing.T) {
@@ -824,41 +635,24 @@ func testUserTotalSize(t *testing.T, ok bool) {
 	}
 }
 
-func TestGetUserMaxSizeNoUser(t *testing.T) {
-	ctx := newTestContext()
-	ctx.GetConfig().MaxUserSize = 10000
-	maxUserSize := ctx.GetUserMaxSize()
-	require.Equal(t, int64(-1), maxUserSize)
-}
-
-func TestGetUserMaxSizeUserUnlimited(t *testing.T) {
-	ctx := newTestContext()
-	ctx.GetConfig().MaxUserSize = 10000
-	ctx.SetUser(&common.User{MaxUserSize: -1})
-	maxUserSize := ctx.GetUserMaxSize()
-	require.Equal(t, int64(-1), maxUserSize)
-}
-
-func TestGetUserMaxSizeUserLimited(t *testing.T) {
-	ctx := newTestContext()
-	ctx.GetConfig().MaxUserSize = 10000
-	ctx.SetUser(&common.User{MaxUserSize: 1000})
-	maxUserSize := ctx.GetUserMaxSize()
-	require.Equal(t, int64(1000), maxUserSize)
-}
-
-func TestGetUserMaxSizeUserServerDefault(t *testing.T) {
-	ctx := newTestContext()
-	ctx.GetConfig().MaxUserSize = 10000
-	ctx.SetUser(&common.User{MaxUserSize: 0})
-	maxUserSize := ctx.GetUserMaxSize()
-	require.Equal(t, int64(10000), maxUserSize)
-}
-
-func TestGetUserMaxSizeUserServerDefaultUnlimited(t *testing.T) {
-	ctx := newTestContext()
-	ctx.GetConfig().MaxUserSize = -1
-	ctx.SetUser(&common.User{MaxUserSize: 0})
-	maxUserSize := ctx.GetUserMaxSize()
-	require.Equal(t, int64(-1), maxUserSize)
+func TestGetUserMaxSize(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		server   int64
+		user     *common.User
+		expected int64
+	}{
+		{"no user", 10000, nil, -1},
+		{"user without limit", 10000, &common.User{MaxUserSize: -1}, -1},
+		{"limit of the user", 10000, &common.User{MaxUserSize: 1000}, 1000},
+		{"limit of the server", 10000, &common.User{}, 10000},
+		{"server without limit", -1, &common.User{}, -1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := newTestContext()
+			ctx.config.MaxUserSize = test.server
+			ctx.user = test.user
+			require.Equal(t, test.expected, ctx.GetUserMaxSize())
+		})
+	}
 }

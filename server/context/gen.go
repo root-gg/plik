@@ -59,7 +59,6 @@ var fields = []field{
 	{"originalUser", "*common.User", false, true},
 	{"token", "*common.Token", false, false},
 	{"isWhitelisted", "*bool", false, true},
-	{"isRedirectOnFailure", "bool", false, false},
 	{"isQuick", "bool", false, false},
 	{"req", "*http.Request", false, false},
 	{"resp", "http.ResponseWriter", false, false},

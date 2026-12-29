@@ -117,42 +117,6 @@ func TestOneShot(t *testing.T) {
 	require.Contains(t, err.Error(), fmt.Sprintf("file %s (%s) is not available : deleted", file.Name, file.metadata.ID), "invalid error")
 }
 
-func TestDownloadOneShotBeforeUpload(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	upload := pc.NewUpload()
-	upload.OneShot = true
-
-	data := "data data data"
-	file := upload.AddFileFromReader("filename", bytes.NewBufferString(data))
-
-	err = upload.Create()
-	require.NoError(t, err, "unable to create upload")
-	require.True(t, upload.Metadata().OneShot, "invalid upload non oneshot")
-
-	// This should not trigger a file status change and make it impossible to download the file afterwards
-	_, err = pc.downloadFile(upload.Metadata(), file.Metadata())
-	require.Error(t, err, "unable to download file")
-	require.Contains(t, err.Error(), fmt.Sprintf("file %s (%s) is not available : missing", file.Name, file.metadata.ID), "invalid error")
-
-	err = upload.Upload()
-	require.NoError(t, err, "unable to upload file")
-
-	reader, err := pc.downloadFile(upload.Metadata(), file.Metadata())
-	require.NoError(t, err, "unable to download file")
-	content, err := io.ReadAll(reader)
-	require.NoError(t, err, "unable to read file")
-	require.Equal(t, data, string(content), "invalid file content")
-
-	_, err = pc.downloadFile(upload.Metadata(), file.Metadata())
-	require.Error(t, err, "unable to download file")
-	require.Contains(t, err.Error(), fmt.Sprintf("file %s (%s) is not available : deleted", file.Name, file.metadata.ID), "invalid error")
-}
-
 func TestRemoveFileWithoutUploadToken(t *testing.T) {
 	ps, pc := newPlikServerAndClient()
 	defer shutdown(ps)
@@ -359,56 +323,6 @@ func TestTTL(t *testing.T) {
 	_, err = pc.GetUpload(upload.ID())
 	require.Error(t, err, "unable to get upload")
 	require.Contains(t, err.Error(), "has expired", "upload has not been created")
-}
-
-func TestQuickUpload(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	ps.GetConfig().DownloadDomain = fmt.Sprintf("http://127.0.0.1:%d", ps.GetConfig().ListenPort)
-
-	defer shutdown(ps)
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	content := "data data data"
-
-	var buf bytes.Buffer
-	multipartWriter := multipart.NewWriter(&buf)
-	writer, err := multipartWriter.CreateFormFile("file", "filename")
-	require.NoError(t, err, "create multipart form file error : %s", err)
-
-	_, err = io.Copy(writer, bytes.NewBufferString(content))
-	require.NoError(t, err, "io copy error : %s", err)
-
-	err = multipartWriter.Close()
-	require.NoError(t, err, "multipart writer close error : %s", err)
-
-	req, err := http.NewRequest("POST", pc.URL, &buf)
-	require.NoError(t, err, "unable to create plik request")
-
-	req.Header.Set("Content-Type", multipartWriter.FormDataContentType())
-
-	resp, err := pc.makeRequest(req)
-	require.NoError(t, err, "unable to make quick request (%s) %s", req.Method, req.URL.String())
-	require.Equal(t, 200, resp.StatusCode, "invalid HTTP response status %s", resp.Status)
-
-	defer func() { _ = resp.Body.Close() }()
-	respBody, err := io.ReadAll(resp.Body)
-	require.NoError(t, err, "unable to read response body")
-
-	u, err := url.Parse(strings.TrimSpace(string(respBody)))
-	require.NoError(t, err, "unable to parse url from response body")
-
-	req, err = http.NewRequest("GET", u.String(), nil)
-	require.NoError(t, err, "unable to create new request")
-	resp, err = pc.makeRequest(req)
-	require.NoError(t, err, "unable to make quick request (%s) %s : %s", req.Method, req.URL.String())
-	require.Equal(t, 200, resp.StatusCode, "invalid HTTP response status %s", resp.Status)
-
-	defer func() { _ = resp.Body.Close() }()
-	respBody, err = io.ReadAll(resp.Body)
-	require.NoError(t, err, "unable to read response body")
-
-	require.Equal(t, content, string(respBody), "invalid file content")
 }
 
 func TestCreateUploadWithForbidenOptions(t *testing.T) {

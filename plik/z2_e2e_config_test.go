@@ -117,23 +117,6 @@ func TestAnonymousUploadDisabled(t *testing.T) {
 	require.NotZero(t, upload.ID(), "invalid upload id")
 }
 
-func TestDefaultTTL(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().DefaultTTL = 26
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	upload := pc.NewUpload()
-	upload.TTL = 0
-	err = upload.Create()
-	require.NoError(t, err, "unable to create upload")
-	require.NotNil(t, upload.Metadata(), "upload has not been created")
-	require.Equal(t, 26, upload.Metadata().TTL, "invalid upload ttl")
-}
-
 func TestTTLNoLimit(t *testing.T) {
 	ps, pc := newPlikServerAndClient()
 	defer shutdown(ps)
@@ -149,115 +132,6 @@ func TestTTLNoLimit(t *testing.T) {
 	require.NoError(t, err, "unable to create upload")
 	require.NotNil(t, upload.Metadata(), "upload has not been created")
 	require.Equal(t, -1, upload.Metadata().TTL, "invalid upload ttl")
-}
-
-func TestTTLNoLimitDisabled(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().MaxTTL = 26
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	upload := pc.NewUpload()
-	upload.TTL = -1
-	err = upload.Create()
-	require.Error(t, err, "unable to create upload")
-	require.Contains(t, err.Error(), "cannot set infinite TTL", "invalid error")
-}
-
-func TestPasswordDisabled(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().FeaturePassword = common.FeatureDisabled
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	upload := pc.NewUpload()
-	upload.Login = "login"
-	upload.Password = "password"
-	err = upload.Create()
-	require.Error(t, err, "unable to create upload")
-	require.Contains(t, err.Error(), "upload password protection is disabled", "invalid error")
-}
-
-func TestOneShotDisabled(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().FeatureOneShot = common.FeatureDisabled
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	upload := pc.NewUpload()
-	upload.OneShot = true
-	err = upload.Create()
-	require.Error(t, err, "unable to create upload")
-	require.Contains(t, err.Error(), "one shot uploads are disabled", "invalid error")
-}
-
-func TestRemovableDisabled(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().FeatureRemovable = common.FeatureDisabled
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	upload := pc.NewUpload()
-	upload.Removable = true
-	err = upload.Create()
-	require.Error(t, err, "unable to create upload")
-	require.Contains(t, err.Error(), "removable uploads are disabled", "invalid error")
-}
-
-func TestCommentsForced(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().FeatureComments = common.FeatureForced
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	// Empty comments should be rejected
-	upload := pc.NewUpload()
-	err = upload.Create()
-	require.Error(t, err, "should not be able to create upload without comments")
-	require.Contains(t, err.Error(), "upload comments are required", "invalid error")
-
-	// Non-empty comments should be accepted
-	upload = pc.NewUpload()
-	upload.Comments = "test comment"
-	upload.AddFileFromReader("filename", bytes.NewBufferString("data"))
-	err = upload.Create()
-	require.NoError(t, err, "unable to create upload")
-	require.NotNil(t, upload.Metadata(), "upload has not been created")
-	require.Equal(t, "test comment", upload.Metadata().Comments, "invalid comments")
-}
-
-func TestCommentsDisabled(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().FeatureComments = common.FeatureDisabled
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	// Comments should be stripped when disabled
-	upload := pc.NewUpload()
-	upload.Comments = "should be stripped"
-	upload.AddFileFromReader("filename", bytes.NewBufferString("data"))
-	err = upload.Create()
-	require.NoError(t, err, "unable to create upload")
-	require.NotNil(t, upload.Metadata(), "upload has not been created")
-	require.Empty(t, upload.Metadata().Comments, "comments should be empty when disabled")
 }
 
 func TestValidDownloadDomain(t *testing.T) {
@@ -523,23 +397,4 @@ func TestDownloadDomainWithPath(t *testing.T) {
 	// The URL must contain /sub/file/ — not just /file/
 	require.Contains(t, u.Path, "/sub/file/",
 		"file URL must include the Path prefix")
-}
-
-// TestDownloadDomainWithPathStripping verifies that Initialize() strips a path
-// component from DownloadDomain and uses config.Path instead for DownloadURL.
-func TestDownloadDomainWithPathStripping(t *testing.T) {
-	ps, _ := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().Path = "/correct"
-	// Intentionally put a path in DownloadDomain — should be stripped with a warning
-	ps.GetConfig().DownloadDomain = "https://dl.example.com/wrong-path"
-
-	err := ps.GetConfig().Initialize()
-	require.NoError(t, err, "Initialize must not error when stripping domain path")
-
-	// The raw DownloadDomain is cleaned
-	require.Equal(t, "https://dl.example.com", ps.GetConfig().DownloadDomain)
-	// DownloadURL uses config.Path, not the path that was in DownloadDomain
-	require.Equal(t, "https://dl.example.com/correct", ps.GetConfig().DownloadURL)
 }

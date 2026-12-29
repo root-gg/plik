@@ -43,7 +43,7 @@ plik/
 ├── README.md               ← project README (concise)
 ├── Makefile                ← build orchestration
 ├── Dockerfile
-├── .agent/                 ← agentic workflows (/review-changes, /prepare-pr, /cut-release)
+├── .agents/                ← agentic workflows (/review-changes, /prepare-pr, /cut-release)
 ├── server/                 ← Go server (see server/ARCHITECTURE.md)
 │   ├── main.go             ← entry point
 │   ├── plikd.cfg           ← default config
@@ -110,7 +110,7 @@ make vuln                   # govulncheck (report only)
 | `server/common/token.go` | Token model + prefixed opaque token generation (`plik_` + Base62 + CRC32 checksum) |
 | `server/metadata/upload.go` | Upload queries, `UploadFilters` struct for filtering by user/token/badge settings |
 | `server/handlers/misc.go` | Shared helpers: `parseBoolFilter`, `parseBadgeFilters` (badge filter struct from request), `writeUploads` (upload listings), `countDownload`, `addDailyStats` |
-| `webapp/src/components/UploadControls.vue` | Shared sort/order/badge-filter control bar used by AdminView and HomeView |
+| `webapp/src/components/UploadList.vue` | Shared list of uploads (loading, sort, filters, pages) used by AdminView and HomeView |
 | `server/common/feature_flags.go` | Feature flag types (`disabled`/`enabled`/`default`/`forced`) |
 | `server/server/server.go` | `ensureDefaultAdmin()` — idempotent bootstrap of `DefaultAdminLogin`/`DefaultAdminPassword` on startup |
 
@@ -129,7 +129,7 @@ make vuln                   # govulncheck (report only)
 
 ## Best Practices
 
-- **Always update docs**: When changing code, update the relevant `ARCHITECTURE.md` and VitePress docs
+- **Always update docs**: When changing code, update the relevant VitePress docs. Update an `ARCHITECTURE.md` file when a sentence becomes wrong or when there is a new trap. No lists of files, functions or settings.
 - **Keep Helm chart in sync with plikd config**: When adding, removing, or renaming configuration fields in `server/common/config.go` or `server/plikd.cfg`, you **must** also update the Helm chart:
   - `charts/plik/values.yaml` — add/update the field under `plikd:` (non-sensitive) or `secrets:` (sensitive)
   - `charts/plik/templates/configmap.yaml` — add/update the explicit key in the template (non-sensitive config only; never put secrets here)
@@ -138,7 +138,6 @@ make vuln                   # govulncheck (report only)
 - **BYO Secret (existingSecret)**: Set `secrets.existingSecret: "my-secret-name"` to skip Secret creation and reference an external secret (e.g., Vault, Sealed Secrets, ESO). Use the `plik.secretName` helper in templates to resolve the correct name.
 - **Helm persistence**: the chart has two independent PVCs — `persistence` for uploaded files (`/home/plik/server/files`) and `dbPersistence` for the SQLite database (`/home/plik/server/db`). Both default to `emptyDir` when disabled. The default `MetadataBackendConfig.ConnectionString` is `/home/plik/server/db/plik.db`.
 - **Run tests before committing**: `make lint && make test`
-- **Keep ARCHITECTURE.md files in sync**: Each root folder has its own — update the one closest to your change
 - **Release process**: Before creating a GitHub release, update the version in `README.md` and move `charts/plik/CHANGELOG.md` entries from `[Unreleased]` to the new version heading
 
 ## Documentation
@@ -160,15 +159,4 @@ make docs                    # Build docs (builds client, injects help+plikrc, b
 
 ## Scoped Architecture Docs
 
-| File | Scope |
-|------|-------|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | System-wide: package layering, data flow, API, auth, config |
-| [server/ARCHITECTURE.md](server/ARCHITECTURE.md) | Server internals: packages, middleware chain, handlers |
-| [client/ARCHITECTURE.md](client/ARCHITECTURE.md) | CLI client: commands, config, archive/crypto |
-| [plik/ARCHITECTURE.md](plik/ARCHITECTURE.md) | Go library: public API, types, test harness |
-| [webapp/ARCHITECTURE.md](webapp/ARCHITECTURE.md) | Vue 3 SPA: components, routing, API layer, state |
-| [testing/ARCHITECTURE.md](testing/ARCHITECTURE.md) | Backend integration tests: docker-based test scripts |
-| [releaser/ARCHITECTURE.md](releaser/ARCHITECTURE.md) | Release tooling: build pipeline, Docker stages, client/server compilation |
-| [charts/plik/ARCHITECTURE.md](charts/plik/ARCHITECTURE.md) | Helm chart: structure, config/secrets separation, persistence, versioning |
-| [.github/ARCHITECTURE.md](.github/ARCHITECTURE.md) | GitHub Actions workflows, CI/CD, Helm chart release flow |
-
+Start with [ARCHITECTURE.md](ARCHITECTURE.md): "Where to Look" says which file to read.

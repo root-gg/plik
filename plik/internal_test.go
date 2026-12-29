@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/root-gg/plik/server/context"
@@ -14,20 +15,6 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 )
-
-func TestCreateUpload(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	upload := &common.Upload{}
-	uploadParams, err := pc.create(upload)
-	require.NoError(t, err, "unable to create upload")
-	require.NotNil(t, uploadParams, "invalid nil uploads params")
-	require.NotZero(t, uploadParams.ID, "invalid nil error params")
-}
 
 func TestCreateUploadInvalidParams(t *testing.T) {
 	_, pc := newPlikServerAndClient()
@@ -38,7 +25,7 @@ func TestCreateUploadInvalidParams(t *testing.T) {
 	pc.URL = string([]byte{0})
 
 	_, err = pc.create(&common.Upload{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "invalid control character in URL")
 }
 
 func TestCreateUploadAPIFail(t *testing.T) {
@@ -53,7 +40,7 @@ func TestCreateUploadAPIFail(t *testing.T) {
 	defer shutdown()
 
 	_, err = pc.create(&common.Upload{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "unexpected end of JSON input")
 }
 
 func TestCreateUploadInvalidJSON(t *testing.T) {
@@ -122,7 +109,7 @@ func TestUploadFileInvalidParams(t *testing.T) {
 	pc.URL = string([]byte{0})
 
 	_, err = pc.uploadFile(&common.Upload{}, common.NewFile(), &bytes.Buffer{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "invalid control character in URL")
 }
 
 func TestUploadFileAPIFail(t *testing.T) {
@@ -137,7 +124,7 @@ func TestUploadFileAPIFail(t *testing.T) {
 	require.NoError(t, err, "unable to start HTTP server server")
 
 	_, err = pc.uploadFile(&common.Upload{}, common.NewFile(), &bytes.Buffer{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "unexpected end of JSON input")
 }
 
 func TestUploadFileInvalidJSON(t *testing.T) {
@@ -156,244 +143,54 @@ func TestUploadFileInvalidJSON(t *testing.T) {
 	require.NoError(t, err, "unable to start HTTP server server")
 
 	_, err = pc.uploadFile(&common.Upload{}, common.NewFile(), &bytes.Buffer{})
-	common.RequireError(t, err, "")
+	common.RequireError(t, err, "invalid character 'i' looking for beginning of value")
 }
 
+// The content of the files isn't displayed
 func TestMakeRequestDebug(t *testing.T) {
-	_, pc := newPlikServerAndClient()
-	pc.Debug = true
+	for _, test := range []struct {
+		method       string
+		path         string
+		showRequest  bool
+		showResponse bool
+	}{
+		{"GET", "/", true, true},
+		{"POST", "/file", false, true},
+		{"POST", "/stream", false, true},
+		{"GET", "/file", true, false},
+		{"GET", "/archive", true, false},
+	} {
+		t.Run(test.method+" "+test.path, func(t *testing.T) {
+			_, pc := newPlikServerAndClient()
+			pc.Debug = true
 
-	handler := http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		resp.Write([]byte("display this response"))
-	})
+			port, shutdown, err := common.StartAPIMockServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+				resp.Write([]byte("display this response"))
+			}))
+			require.NoError(t, err, "unable to start HTTP server server")
+			defer shutdown()
 
-	port, shutdown, err := common.StartAPIMockServer(handler)
-	pc.URL = fmt.Sprintf("http://127.0.0.1:%d", port)
-	defer shutdown()
-	require.NoError(t, err, "unable to start HTTP server server")
+			req, err := http.NewRequest(test.method, fmt.Sprintf("http://127.0.0.1:%d%s", port, test.path), bytes.NewBufferString("display this request"))
+			require.NoError(t, err, "unable to create request")
 
-	// Temporarily hijack stdout and stderr
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		panic(err)
+			// Temporarily hijack stderr
+			reader, writer, err := os.Pipe()
+			require.NoError(t, err)
+			stderr := os.Stderr
+			os.Stderr = writer
+			_, err = pc.makeRequest(req)
+			os.Stderr = stderr
+			require.NoError(t, err)
+			require.NoError(t, writer.Close())
+
+			output, err := io.ReadAll(reader)
+			require.NoError(t, err, "unable to read output")
+			require.Contains(t, string(output), "X-Clientapp")
+			require.Contains(t, string(output), "X-Clientversion")
+			require.Equal(t, test.showRequest, strings.Contains(string(output), "display this request"), "request displayed")
+			require.Equal(t, test.showResponse, strings.Contains(string(output), "display this response"), "response displayed")
+		})
 	}
-	stdout := os.Stdout
-	stderr := os.Stderr
-	os.Stdout = writer
-	os.Stderr = writer
-	defer func() {
-		os.Stdout = stdout
-		os.Stderr = stderr
-	}()
-
-	req, err := http.NewRequest("GET", pc.URL+"/", bytes.NewBufferString("display this request"))
-	require.NoError(t, err, "unable to create request")
-
-	_, err = pc.makeRequest(req)
-	require.NoError(t, err, "missing error")
-
-	os.Stdout = stdout
-	os.Stderr = stderr
-
-	err = writer.Close()
-	require.NoError(t, err, "unable to close writer")
-
-	printed, err := io.ReadAll(reader)
-	require.NoError(t, err, "unable to read output")
-
-	require.Contains(t, string(printed), "X-Clientapp", "invalid output")
-	require.Contains(t, string(printed), "X-Clientversion", "invalid output")
-	require.Contains(t, string(printed), "display this request", "invalid output")
-	require.Contains(t, string(printed), "display this response", "invalid output")
-}
-
-func TestMakeRequestDebugFile(t *testing.T) {
-	_, pc := newPlikServerAndClient()
-	pc.Debug = true
-
-	handler := http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		resp.Write([]byte("display this response"))
-	})
-
-	port, shutdown, err := common.StartAPIMockServer(handler)
-	pc.URL = fmt.Sprintf("http://127.0.0.1:%d", port)
-	defer shutdown()
-	require.NoError(t, err, "unable to start HTTP server server")
-
-	// Temporarily hijack stdout and stderr
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		panic(err)
-	}
-	stdout := os.Stdout
-	stderr := os.Stderr
-	os.Stdout = writer
-	os.Stderr = writer
-	defer func() {
-		os.Stdout = stdout
-		os.Stderr = stderr
-	}()
-
-	req, err := http.NewRequest("POST", pc.URL+"/file", bytes.NewBufferString("display this request"))
-	require.NoError(t, err, "unable to create request")
-
-	_, err = pc.makeRequest(req)
-	require.NoError(t, err, "missing error")
-
-	os.Stdout = stdout
-	os.Stderr = stderr
-
-	err = writer.Close()
-	require.NoError(t, err, "unable to close writer")
-
-	printed, err := io.ReadAll(reader)
-	require.NoError(t, err, "unable to read output")
-	require.Contains(t, string(printed), "X-Clientapp", "invalid output")
-	require.Contains(t, string(printed), "X-Clientversion", "invalid output")
-	require.NotContains(t, string(printed), "display this request", "invalid output")
-	require.Contains(t, string(printed), "display this response", "invalid output")
-
-}
-
-func TestMakeRequestDebugStream(t *testing.T) {
-	_, pc := newPlikServerAndClient()
-	pc.Debug = true
-
-	handler := http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		resp.Write([]byte("display this response"))
-	})
-
-	port, shutdown, err := common.StartAPIMockServer(handler)
-	pc.URL = fmt.Sprintf("http://127.0.0.1:%d", port)
-	defer shutdown()
-	require.NoError(t, err, "unable to start HTTP server server")
-
-	// Temporarily hijack stdout and stderr
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		panic(err)
-	}
-	stdout := os.Stdout
-	stderr := os.Stderr
-	os.Stdout = writer
-	os.Stderr = writer
-	defer func() {
-		os.Stdout = stdout
-		os.Stderr = stderr
-	}()
-
-	req, err := http.NewRequest("POST", pc.URL+"/stream", bytes.NewBufferString("display this request"))
-	require.NoError(t, err, "unable to create request")
-
-	_, err = pc.makeRequest(req)
-	require.NoError(t, err, "missing error")
-
-	os.Stdout = stdout
-	os.Stderr = stderr
-
-	err = writer.Close()
-	require.NoError(t, err, "unable to close writer")
-
-	printed, err := io.ReadAll(reader)
-	require.NoError(t, err, "unable to read output")
-	require.Contains(t, string(printed), "X-Clientapp", "invalid output")
-	require.Contains(t, string(printed), "X-Clientversion", "invalid output")
-	require.NotContains(t, string(printed), "display this request", "invalid output")
-	require.Contains(t, string(printed), "display this response", "invalid output")
-}
-
-func TestMakeRequestDebugGetFile(t *testing.T) {
-	_, pc := newPlikServerAndClient()
-	pc.Debug = true
-
-	handler := http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		resp.Write([]byte("display this response"))
-	})
-
-	port, shutdown, err := common.StartAPIMockServer(handler)
-	pc.URL = fmt.Sprintf("http://127.0.0.1:%d", port)
-	defer shutdown()
-	require.NoError(t, err, "unable to start HTTP server server")
-
-	// Temporarily hijack stdout and stderr
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		panic(err)
-	}
-	stdout := os.Stdout
-	stderr := os.Stderr
-	os.Stdout = writer
-	os.Stderr = writer
-	defer func() {
-		os.Stdout = stdout
-		os.Stderr = stderr
-	}()
-
-	req, err := http.NewRequest("GET", pc.URL+"/file", bytes.NewBufferString("display this request"))
-	require.NoError(t, err, "unable to create request")
-
-	_, err = pc.makeRequest(req)
-	require.NoError(t, err, "missing error")
-
-	os.Stdout = stdout
-	os.Stderr = stderr
-
-	err = writer.Close()
-	require.NoError(t, err, "unable to close writer")
-
-	printed, err := io.ReadAll(reader)
-	require.NoError(t, err, "unable to read output")
-	require.Contains(t, string(printed), "X-Clientapp", "invalid output")
-	require.Contains(t, string(printed), "X-Clientversion", "invalid output")
-	require.Contains(t, string(printed), "display this request", "invalid output")
-	require.NotContains(t, string(printed), "display this response", "invalid output")
-}
-
-func TestMakeRequestDebugGetArchive(t *testing.T) {
-	_, pc := newPlikServerAndClient()
-	pc.Debug = true
-
-	handler := http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		resp.Write([]byte("display this response"))
-	})
-
-	port, shutdown, err := common.StartAPIMockServer(handler)
-	pc.URL = fmt.Sprintf("http://127.0.0.1:%d", port)
-	defer shutdown()
-	require.NoError(t, err, "unable to start HTTP server server")
-
-	// Temporarily hijack stdout and stderr
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		panic(err)
-	}
-	stdout := os.Stdout
-	stderr := os.Stderr
-	os.Stdout = writer
-	os.Stderr = writer
-	defer func() {
-		os.Stdout = stdout
-		os.Stderr = stderr
-	}()
-
-	req, err := http.NewRequest("GET", pc.URL+"/file", bytes.NewBufferString("display this request"))
-	require.NoError(t, err, "unable to create request")
-
-	_, err = pc.makeRequest(req)
-	require.NoError(t, err, "missing error")
-
-	os.Stdout = stdout
-	os.Stderr = stderr
-
-	err = writer.Close()
-	require.NoError(t, err, "unable to close writer")
-
-	printed, err := io.ReadAll(reader)
-	require.NoError(t, err, "unable to read output")
-	require.Contains(t, string(printed), "X-Clientapp", "invalid output")
-	require.Contains(t, string(printed), "X-Clientversion", "invalid output")
-	require.Contains(t, string(printed), "display this request", "invalid output")
-	require.NotContains(t, string(printed), "display this response", "invalid output")
 }
 
 func TestMakeRequestErrorParsing(t *testing.T) {

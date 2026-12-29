@@ -61,7 +61,7 @@ func TestFail(t *testing.T, resp *httptest.ResponseRecorder, status int, message
 
 	respBody, err := io.ReadAll(resp.Body)
 	require.NoError(t, err, "unable to read response body")
-	require.NotEqual(t, err, 0, len(respBody), "empty response body")
+	require.NotEmpty(t, respBody, "empty response body")
 
 	if message != "" {
 		require.Contains(t, string(respBody), message, "invalid response error message")
@@ -74,16 +74,6 @@ func TestOK(t *testing.T, resp *httptest.ResponseRecorder) {
 		respBody, _ := io.ReadAll(resp.Body)
 		require.Equal(t, http.StatusOK, resp.Code, fmt.Sprintf("handler error %s", string(respBody)))
 	}
-}
-
-// TestPanic is a helper to test a httptest.ResponseRecorder status
-func TestPanic(t *testing.T, resp *httptest.ResponseRecorder, message string, handler func()) {
-	defer func() {
-		if r := recover(); r == nil {
-			t.Errorf("the code did not panic")
-		}
-	}()
-	handler()
 }
 
 // Setup metadata backend

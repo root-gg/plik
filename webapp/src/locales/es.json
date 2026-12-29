@@ -226,9 +226,6 @@
         "files": "Archivos",
         "noStatsAvailable": "No hay estadísticas disponibles",
         "loadingStats": "Cargando estadísticas...",
-        "loadingUploads": "Cargando subidas...",
-        "noUploadsYet": "Aún no hay subidas",
-        "loadMoreUploads": "Cargar más subidas",
         "tokenDescription": "Los tokens autentican al cliente CLI. Añádalos a su archivo {config}.",
         "commentOptional": "Comentario (opcional)",
         "createToken": "Crear token",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "Eliminar subidas",
         "showUploadsForToken": "Mostrar subidas de este token",
         "revokeToken": "Revocar",
-        "deleteUploadConfirm": "¿Eliminar subida {id}?",
         "deleteAllUploadsConfirm": "¿Eliminar {label}? Esta acción no se puede deshacer.",
         "allYourUploads": "TODAS sus subidas",
         "allUploadsForToken": "todas las subidas del token {token}",
@@ -249,8 +245,6 @@
         "editAccountTitle": "Editar cuenta",
         "adminSettings": "Ajustes de administración",
         "failedToLoadStats": "No se pudieron cargar las estadísticas de usuario",
-        "failedToLoadUploads": "No se pudieron cargar las subidas",
-        "failedToDeleteUpload": "No se pudo eliminar la subida",
         "failedToDeleteUploads": "No se pudieron eliminar las subidas",
         "failedToLoadTokens": "No se pudieron cargar los tokens",
         "failedToCreateToken": "No se pudo crear el token",
@@ -267,6 +261,16 @@
         "missing": "Faltan archivos — esperando la subida",
         "remove": "Quitar"
     },
+    "uploadList": {
+        "showingUploadsOf": "Mostrando {shown} de {total} subidas",
+        "loadingUploads": "Cargando subidas...",
+        "noUploads": "Sin subidas",
+        "loadMoreUploads": "Cargar más subidas",
+        "viewUserInUsersTab": "Ver usuario en la pestaña de usuarios",
+        "deleteUploadConfirm": "¿Eliminar subida {id}?",
+        "failedToLoadUploads": "No se pudieron cargar las subidas",
+        "failedToDeleteUpload": "No se pudo eliminar la subida"
+    },
     "uploadControls": {
         "sort": "Ordenar:",
         "date": "Fecha",
@@ -281,7 +285,7 @@
         "stream": "stream",
         "extendTTL": "extender TTL",
         "password": "contraseña",
-        "encrypted": "cifrado"
+        "e2ee": "cifrado"
     },
     "loginView": {
         "signInToAccount": "Iniciar sesión en su cuenta",
@@ -320,9 +324,6 @@
         "authorizationFailed": "Autorización fallida",
         "tryAgain": "Intentar de nuevo",
         "defaultComment": "Inicio de sesión CLI"
-    },
-    "errorView": {
-        "goToUpload": "Ir a Subir"
     },
     "editUser": {
         "editUser": "Editar usuario",
@@ -385,19 +386,11 @@
         "impersonate": "Suplantar",
         "edit": "Editar",
         "loadMoreUsers": "Cargar más usuarios",
-        "showingUploadsOf": "Mostrando {shown} de {total} subidas",
-        "loadingUploads": "Cargando subidas...",
-        "noUploads": "Sin subidas",
-        "loadMoreUploads": "Cargar más subidas",
-        "viewUserInUsersTab": "Ver usuario en la pestaña de usuarios",
         "deleteUserConfirm": "¿Eliminar usuario \"{login}\" ({provider})? Todas sus subidas y archivos serán eliminados.",
-        "deleteUploadConfirm": "¿Eliminar subida {id}?",
         "failedToLoadStats": "No se pudieron cargar las estadísticas del servidor",
         "failedToLoadUsers": "No se pudieron cargar los usuarios",
-        "failedToLoadUploads": "No se pudieron cargar las subidas",
         "failedToLoadVersion": "No se pudo cargar la información de versión",
         "failedToDeleteUser": "No se pudo eliminar el usuario",
-        "failedToDeleteUpload": "No se pudo eliminar la subida",
         "failedToFindUser": "No se pudo encontrar el usuario",
         "failedToCreateUser": "No se pudo crear el usuario",
         "failedToUpdateUser": "No se pudo actualizar el usuario",

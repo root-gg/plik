@@ -49,13 +49,6 @@ func (chain *Chain) Append(cms ...Middleware) (newChain *Chain) {
 	return newChain
 }
 
-// Adapt add context to a middleware so it can be added to the chain.
-func Adapt(fn func(http.Handler) http.Handler) Middleware {
-	return func(ctx *Context, h http.Handler) http.Handler {
-		return fn(h)
-	}
-}
-
 // head returns the top/first middleware of the Chain.
 func (chain *Chain) head() (head *Chain) {
 	// Find the head of the chain
@@ -91,20 +84,6 @@ func (chain *Chain) AppendChain(tail *Chain) (newChain *Chain) {
 // and returns a http.Handler compliant Handler
 func (chain *Chain) Then(fn HandlerFunc) (ch *ChainHandler) {
 	ch = newHandler(chain, adaptContextHandlerFunc(fn))
-	return
-}
-
-// ThenHandler add a http.Handler to the end of the chain
-// and returns a http.Handler compliant Handler
-func (chain *Chain) ThenHandler(handler http.Handler) (ch *ChainHandler) {
-	ch = newHandler(chain, adaptHandler(handler))
-	return
-}
-
-// ThenHandlerFunc add a http.HandlerFunc to the end of the chain
-// and returns a http.Handler compliant Handler
-func (chain *Chain) ThenHandlerFunc(fn http.HandlerFunc) (ch *ChainHandler) {
-	ch = newHandler(chain, adaptHandlerFunc(fn))
 	return
 }
 
@@ -148,16 +127,4 @@ func adaptContextHandlerFunc(fn HandlerFunc) Handler {
 			fn(ctx, w, r)
 		})
 	}
-}
-
-// Adapt a http.Handler into a Handler.
-func adaptHandler(h http.Handler) Handler {
-	return func(ctx *Context) http.Handler {
-		return h
-	}
-}
-
-// Adapt a http.HandlerFunc into a Handler.
-func adaptHandlerFunc(fn func(w http.ResponseWriter, r *http.Request)) Handler {
-	return adaptHandler(http.HandlerFunc(fn))
 }

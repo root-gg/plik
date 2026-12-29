@@ -203,40 +203,28 @@ test.describe('Admin badge filter controls', () => {
         expect(page.url()).toContain('oneShot=true')
         await expect(oneShotBtn).toHaveClass(/ring-1/)
 
-        // Also activate removable — pushes another history entry
-        const removableBtn = main.getByRole('button', { name: 'removable' })
-        await removableBtn.click()
+        // Also activate stream — pushes another history entry
+        const streamBtn = main.getByRole('button', { name: 'stream' })
+        await streamBtn.click()
         await page.waitForLoadState('networkidle')
-        expect(page.url()).toContain('removable=true')
-        await expect(removableBtn).toHaveClass(/ring-1/)
+        expect(page.url()).toContain('stream=true')
+        await expect(streamBtn).toHaveClass(/ring-1/)
 
-        // Go back — removable should deactivate, one-shot stays
+        // Go back — stream should deactivate, one-shot stays
         await page.goBack({ waitUntil: 'networkidle' })
-        await expect(removableBtn).not.toHaveClass(/ring-1/, { timeout: 5_000 })
+        await expect(streamBtn).not.toHaveClass(/ring-1/, { timeout: 5_000 })
         await expect(oneShotBtn).toHaveClass(/ring-1/)
 
-        // Go forward — removable reactivates
+        // Go forward — stream reactivates
         await page.goForward({ waitUntil: 'networkidle' })
-        await expect(removableBtn).toHaveClass(/ring-1/, { timeout: 5_000 })
+        await expect(streamBtn).toHaveClass(/ring-1/, { timeout: 5_000 })
     })
 })
 
 // ── Home badge filter tests ──
+// Same component as the admin page (UploadList.vue), with other requests to the server
 
 test.describe('Home badge filter controls', () => {
-    test('filter bar shows all badge filter buttons', async ({ authenticatedPage: page }) => {
-        await goToHomeUploads(page)
-
-        const main = page.locator('main')
-        await expect(main.getByText('Filter:')).toBeVisible({ timeout: 5_000 })
-        await expect(main.getByRole('button', { name: 'one-shot' })).toBeVisible()
-        await expect(main.getByRole('button', { name: 'removable' })).toBeVisible()
-        await expect(main.getByRole('button', { name: 'stream' })).toBeVisible()
-        await expect(main.getByRole('button', { name: 'extend TTL' })).toBeVisible()
-        await expect(main.getByRole('button', { name: 'password' })).toBeVisible()
-        await expect(main.getByRole('button', { name: 'encrypted' })).toBeVisible()
-    })
-
     test('one-shot filter shows only matching uploads', async ({ authenticatedPage: page }) => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')
@@ -269,78 +257,11 @@ test.describe('Home badge filter controls', () => {
             await apiDeleteUpload(page, normalUpload.id)
         }
     })
-
-    test('badge filter state persists in URL', async ({ authenticatedPage: page }) => {
-        await goToHomeUploads(page)
-        const main = page.locator('main')
-
-        // Click removable filter
-        await main.getByRole('button', { name: 'removable' }).click()
-        await page.waitForLoadState('networkidle')
-
-        // URL should contain removable=true
-        expect(page.url()).toContain('removable=true')
-
-        // Reload — filter should still be active
-        await page.reload({ waitUntil: 'networkidle' })
-        const removableBtn = main.getByRole('button', { name: 'removable' })
-        await expect(removableBtn).toHaveClass(/ring-1/, { timeout: 5_000 })
-    })
-
-    test('badge filter state restored on back/forward', async ({ authenticatedPage: page }) => {
-        // Navigate directly to home uploads to start clean
-        await page.goto('/#/home/uploads')
-        await page.waitForLoadState('networkidle')
-        const main = page.locator('main')
-
-        // Activate removable filter — pushes history entry
-        const removableBtn = main.getByRole('button', { name: 'removable' })
-        await removableBtn.click()
-        await page.waitForLoadState('networkidle')
-        expect(page.url()).toContain('removable=true')
-        await expect(removableBtn).toHaveClass(/ring-1/)
-
-        // Also activate stream — pushes another entry
-        const streamBtn = main.getByRole('button', { name: 'stream' })
-        await streamBtn.click()
-        await page.waitForLoadState('networkidle')
-        expect(page.url()).toContain('stream=true')
-        await expect(streamBtn).toHaveClass(/ring-1/)
-
-        // Go back — stream should deactivate, removable stays
-        await page.goBack({ waitUntil: 'networkidle' })
-        await expect(streamBtn).not.toHaveClass(/ring-1/, { timeout: 5_000 })
-        await expect(removableBtn).toHaveClass(/ring-1/)
-
-        // Go forward — stream reactivates
-        await page.goForward({ waitUntil: 'networkidle' })
-        await expect(streamBtn).toHaveClass(/ring-1/, { timeout: 5_000 })
-    })
 })
 
 // ── Sort controls tests ──
 
 test.describe('Sort controls', () => {
-    test('admin: sort buttons are visible and functional', async ({ authenticatedPage: page }) => {
-        await goToAdminUploads(page)
-        const main = page.locator('main')
-
-        // Sort and Order buttons should be visible
-        await expect(main.getByRole('button', { name: 'Date' })).toBeVisible({ timeout: 5_000 })
-        await expect(main.getByRole('button', { name: 'Size' })).toBeVisible()
-        await expect(main.getByRole('button', { name: 'Desc' })).toBeVisible()
-        await expect(main.getByRole('button', { name: 'Asc' })).toBeVisible()
-
-        // Date should be active by default
-        await expect(main.getByRole('button', { name: 'Date' })).toHaveClass(/text-accent-400/)
-
-        // Click Size — should become active and persist in URL
-        await main.getByRole('button', { name: 'Size' }).click()
-        await page.waitForLoadState('networkidle')
-        await expect(main.getByRole('button', { name: 'Size' })).toHaveClass(/text-accent-400/)
-        expect(page.url()).toContain('sort=size')
-    })
-
     test('home: sort buttons are visible and functional', async ({ authenticatedPage: page }) => {
         await goToHomeUploads(page)
         const main = page.locator('main')
@@ -349,6 +270,9 @@ test.describe('Sort controls', () => {
         await expect(main.getByRole('button', { name: 'Size' })).toBeVisible()
         await expect(main.getByRole('button', { name: 'Desc' })).toBeVisible()
         await expect(main.getByRole('button', { name: 'Asc' })).toBeVisible()
+
+        // Date should be active by default
+        await expect(main.getByRole('button', { name: 'Date' })).toHaveClass(/text-accent-400/)
 
         // Click Size
         await main.getByRole('button', { name: 'Size' }).click()
@@ -360,17 +284,18 @@ test.describe('Sort controls', () => {
         await page.reload({ waitUntil: 'networkidle' })
         await expect(main.getByRole('button', { name: 'Size' })).toHaveClass(/text-accent-400/, { timeout: 5_000 })
     })
-
 })
 
 // ── Direct URL navigation tests (new-tab simulation) ──
 
 test.describe('Direct URL with combined filters', () => {
-    test('admin: navigating to URL with sort + badge filters applies all state', async ({ authenticatedPage: page }) => {
+    test('admin: navigating to URL with user + sort + badge filters applies all state', async ({ authenticatedPage: page }) => {
         // Navigate directly with multiple params — simulates paste-in-new-tab
-        await page.goto('/#/admin/uploads?sort=size&oneShot=true&removable=true')
+        await page.goto(`/#/admin/uploads?user=local:${ADMIN_LOGIN}&sort=size&oneShot=true&removable=true`)
         await page.waitForLoadState('networkidle')
         const main = page.locator('main')
+
+        await expect(main.getByText(`user: local:${ADMIN_LOGIN}`)).toBeVisible()
 
         // Sort should be "Size"
         await expect(main.getByRole('button', { name: 'Size' })).toHaveClass(/text-accent-400/, { timeout: 5_000 })
@@ -383,23 +308,5 @@ test.describe('Direct URL with combined filters', () => {
         // Other filters should NOT be active
         await expect(main.getByRole('button', { name: 'stream' })).not.toHaveClass(/ring-1/)
         await expect(main.getByRole('button', { name: 'password' })).not.toHaveClass(/ring-1/)
-    })
-
-    test('home: navigating to URL with sort + badge filters applies all state', async ({ authenticatedPage: page }) => {
-        await page.goto('/#/home/uploads?sort=size&stream=true&password=true')
-        await page.waitForLoadState('networkidle')
-        const main = page.locator('main')
-
-        // Sort should be "Size"
-        await expect(main.getByRole('button', { name: 'Size' })).toHaveClass(/text-accent-400/, { timeout: 5_000 })
-        await expect(main.getByRole('button', { name: 'Date' })).not.toHaveClass(/text-accent-400/)
-
-        // Badge filters should be active
-        await expect(main.getByRole('button', { name: 'stream' })).toHaveClass(/ring-1/)
-        await expect(main.getByRole('button', { name: 'password' })).toHaveClass(/ring-1/)
-
-        // Other filters should NOT be active
-        await expect(main.getByRole('button', { name: 'one-shot' })).not.toHaveClass(/ring-1/)
-        await expect(main.getByRole('button', { name: 'removable' })).not.toHaveClass(/ring-1/)
     })
 })

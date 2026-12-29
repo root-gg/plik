@@ -226,9 +226,6 @@
         "files": "ファイル",
         "noStatsAvailable": "統計情報はありません",
         "loadingStats": "統計を読み込み中…",
-        "loadingUploads": "アップロードを読み込み中…",
-        "noUploadsYet": "まだアップロードはありません",
-        "loadMoreUploads": "アップロードをさらに読み込む",
         "tokenDescription": "トークンは CLI クライアントの認証に使用します。{config} ファイルに追加してください。",
         "commentOptional": "コメント（任意）",
         "createToken": "トークンを作成",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "アップロードを削除",
         "showUploadsForToken": "このトークンのアップロードを表示",
         "revokeToken": "失効",
-        "deleteUploadConfirm": "アップロード {id} を削除しますか？",
         "deleteAllUploadsConfirm": "{label}を削除しますか？この操作は元に戻せません。",
         "allYourUploads": "あなたのすべてのアップロード",
         "allUploadsForToken": "トークン {token} のすべてのアップロード",
@@ -249,8 +245,6 @@
         "editAccountTitle": "アカウントを編集",
         "adminSettings": "管理者設定",
         "failedToLoadStats": "ユーザー統計の読み込みに失敗しました",
-        "failedToLoadUploads": "アップロードを読み込めませんでした",
-        "failedToDeleteUpload": "アップロードを削除できませんでした",
         "failedToDeleteUploads": "アップロードを削除できませんでした",
         "failedToLoadTokens": "トークンを読み込めませんでした",
         "failedToCreateToken": "トークンを作成できませんでした",
@@ -267,6 +261,16 @@
         "missing": "未アップロード — アップロード待ち",
         "remove": "削除"
     },
+    "uploadList": {
+        "showingUploadsOf": "{total}件中 {shown}件のアップロードを表示",
+        "loadingUploads": "アップロードを読み込み中…",
+        "noUploads": "アップロードはありません",
+        "loadMoreUploads": "アップロードをさらに読み込む",
+        "viewUserInUsersTab": "ユーザータブでこのユーザーを表示",
+        "deleteUploadConfirm": "アップロード {id} を削除しますか？",
+        "failedToLoadUploads": "アップロードを読み込めませんでした",
+        "failedToDeleteUpload": "アップロードを削除できませんでした"
+    },
     "uploadControls": {
         "sort": "並び替え：",
         "date": "日付",
@@ -281,7 +285,7 @@
         "stream": "ストリーミング",
         "extendTTL": "TTL 延長",
         "password": "パスワード",
-        "encrypted": "暗号化"
+        "e2ee": "暗号化"
     },
     "loginView": {
         "signInToAccount": "アカウントにログイン",
@@ -320,9 +324,6 @@
         "authorizationFailed": "許可に失敗しました",
         "tryAgain": "再試行",
         "defaultComment": "CLI クライアントから作成"
-    },
-    "errorView": {
-        "goToUpload": "アップロードへ移動"
     },
     "editUser": {
         "editUser": "ユーザーを編集",
@@ -385,19 +386,11 @@
         "impersonate": "代理ログイン",
         "edit": "編集",
         "loadMoreUsers": "ユーザーをさらに読み込む",
-        "showingUploadsOf": "{total}件中 {shown}件のアップロードを表示",
-        "loadingUploads": "アップロードを読み込み中…",
-        "noUploads": "アップロードはありません",
-        "loadMoreUploads": "アップロードをさらに読み込む",
-        "viewUserInUsersTab": "ユーザータブでこのユーザーを表示",
         "deleteUserConfirm": "ユーザー「{login}」（{provider}）を削除しますか？このユーザーのすべてのアップロードとファイルも削除されます。",
-        "deleteUploadConfirm": "アップロード {id} を削除しますか？",
         "failedToLoadStats": "サーバー統計を読み込めませんでした",
         "failedToLoadUsers": "ユーザーを読み込めませんでした",
-        "failedToLoadUploads": "アップロードを読み込めませんでした",
         "failedToLoadVersion": "バージョン情報を読み込めませんでした",
         "failedToDeleteUser": "ユーザーを削除できませんでした",
-        "failedToDeleteUpload": "アップロードを削除できませんでした",
         "failedToFindUser": "ユーザーが見つかりませんでした",
         "failedToCreateUser": "ユーザーの作成に失敗しました",
         "failedToUpdateUser": "ユーザーの更新に失敗しました",

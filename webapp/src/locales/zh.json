@@ -226,9 +226,6 @@
         "files": "文件",
         "noStatsAvailable": "暂无统计数据",
         "loadingStats": "正在加载统计...",
-        "loadingUploads": "正在加载上传记录...",
-        "noUploadsYet": "还没有上传记录",
-        "loadMoreUploads": "加载更多上传记录",
         "tokenDescription": "令牌用于 CLI 客户端认证。将它们添加到您的 {config} 文件中。",
         "commentOptional": "备注（可选）",
         "createToken": "创建令牌",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "删除上传记录",
         "showUploadsForToken": "显示此令牌的上传记录",
         "revokeToken": "撤销",
-        "deleteUploadConfirm": "删除上传 {id}？",
         "deleteAllUploadsConfirm": "删除 {label}？此操作无法撤销。",
         "allYourUploads": "您的所有上传记录",
         "allUploadsForToken": "令牌 {token} 的所有上传记录",
@@ -249,8 +245,6 @@
         "editAccountTitle": "编辑账户",
         "adminSettings": "管理员设置",
         "failedToLoadStats": "加载用户统计失败",
-        "failedToLoadUploads": "加载上传记录失败",
-        "failedToDeleteUpload": "删除上传失败",
         "failedToDeleteUploads": "删除上传记录失败",
         "failedToLoadTokens": "加载令牌失败",
         "failedToCreateToken": "创建令牌失败",
@@ -267,6 +261,16 @@
         "missing": "缺失——等待上传",
         "remove": "移除"
     },
+    "uploadList": {
+        "showingUploadsOf": "显示 {shown}/{total} 条上传记录",
+        "loadingUploads": "正在加载上传记录...",
+        "noUploads": "暂无上传记录",
+        "loadMoreUploads": "加载更多上传记录",
+        "viewUserInUsersTab": "在用户标签中查看",
+        "deleteUploadConfirm": "删除上传 {id}？",
+        "failedToLoadUploads": "加载上传记录失败",
+        "failedToDeleteUpload": "删除上传失败"
+    },
     "uploadControls": {
         "sort": "排序：",
         "date": "日期",
@@ -281,7 +285,7 @@
         "stream": "流式",
         "extendTTL": "延长 TTL",
         "password": "密码",
-        "encrypted": "已加密"
+        "e2ee": "已加密"
     },
     "loginView": {
         "signInToAccount": "登录您的账户",
@@ -320,9 +324,6 @@
         "authorizationFailed": "授权失败",
         "tryAgain": "重试",
         "defaultComment": "CLI 登录"
-    },
-    "errorView": {
-        "goToUpload": "前往上传"
     },
     "editUser": {
         "editUser": "编辑用户",
@@ -385,19 +386,11 @@
         "impersonate": "模拟身份",
         "edit": "编辑",
         "loadMoreUsers": "加载更多用户",
-        "showingUploadsOf": "显示 {shown}/{total} 条上传记录",
-        "loadingUploads": "正在加载上传记录...",
-        "noUploads": "暂无上传记录",
-        "loadMoreUploads": "加载更多上传记录",
-        "viewUserInUsersTab": "在用户标签中查看",
         "deleteUserConfirm": "删除用户 \"{login}\"（{provider}）？其所有上传和文件将被删除。",
-        "deleteUploadConfirm": "删除上传 {id}？",
         "failedToLoadStats": "加载服务器统计失败",
         "failedToLoadUsers": "加载用户失败",
-        "failedToLoadUploads": "加载上传记录失败",
         "failedToLoadVersion": "加载版本信息失败",
         "failedToDeleteUser": "删除用户失败",
-        "failedToDeleteUpload": "删除上传失败",
         "failedToFindUser": "查找用户失败",
         "failedToCreateUser": "创建用户失败",
         "failedToUpdateUser": "更新用户失败",

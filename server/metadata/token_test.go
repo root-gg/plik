@@ -61,6 +61,14 @@ func TestBackend_GetTokens(t *testing.T) {
 	require.NoError(t, err, "get tokens error")
 	require.Len(t, tokens, 5, "invalid token count")
 	require.NotNil(t, cursor, "invalid nil cursor")
+
+	other := common.NewUser(common.ProviderLocal, "other")
+	other.NewToken()
+	createUser(t, b, other)
+
+	tokens, _, err = b.GetTokens(other.ID, common.NewPagingQuery())
+	require.NoError(t, err, "get tokens error")
+	require.Len(t, tokens, 1, "tokens of another user")
 }
 
 func TestBackend_DeleteToken(t *testing.T) {
@@ -126,5 +134,5 @@ func TestBackend_ForEachToken(t *testing.T) {
 		return fmt.Errorf("expected")
 	}
 	err = b.ForEachToken(f)
-	require.Errorf(t, err, "expected")
+	common.RequireError(t, err, "expected")
 }

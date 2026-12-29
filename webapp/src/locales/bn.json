@@ -226,9 +226,6 @@
         "files": "ফাইল",
         "noStatsAvailable": "কোনো পরিসংখ্যান নেই",
         "loadingStats": "পরিসংখ্যান লোড হচ্ছে...",
-        "loadingUploads": "আপলোড লোড হচ্ছে...",
-        "noUploadsYet": "এখনো কোনো আপলোড নেই",
-        "loadMoreUploads": "আরও আপলোড দেখুন",
         "tokenDescription": "টোকেন দিয়ে CLI ক্লায়েন্টের পরিচয় যাচাই হয়। টোকেন আপনার {config} ফাইলে যোগ করুন।",
         "commentOptional": "মন্তব্য (ঐচ্ছিক)",
         "createToken": "টোকেন তৈরি করুন",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "আপলোডগুলো মুছুন",
         "showUploadsForToken": "এই টোকেনের আপলোডগুলো দেখুন",
         "revokeToken": "প্রত্যাহার করুন",
-        "deleteUploadConfirm": "{id} আপলোডটি মুছবেন?",
         "deleteAllUploadsConfirm": "{label} মুছবেন? এটি আর ফেরানো যাবে না।",
         "allYourUploads": "আপনার সব আপলোড",
         "allUploadsForToken": "{token} টোকেনের সব আপলোড",
@@ -249,8 +245,6 @@
         "editAccountTitle": "অ্যাকাউন্ট সম্পাদনা করুন",
         "adminSettings": "অ্যাডমিন সেটিংস",
         "failedToLoadStats": "ব্যবহারকারীর পরিসংখ্যান লোড করা যায়নি",
-        "failedToLoadUploads": "আপলোড লোড করা যায়নি",
-        "failedToDeleteUpload": "আপলোড মোছা যায়নি",
         "failedToDeleteUploads": "আপলোডগুলো মোছা যায়নি",
         "failedToLoadTokens": "টোকেন লোড করা যায়নি",
         "failedToCreateToken": "টোকেন তৈরি করা যায়নি",
@@ -267,6 +261,16 @@
         "missing": "ফাইল নেই — আপলোডের অপেক্ষায়",
         "remove": "সরান"
     },
+    "uploadList": {
+        "showingUploadsOf": "{total}টির মধ্যে {shown}টি আপলোড দেখানো হচ্ছে",
+        "loadingUploads": "আপলোড লোড হচ্ছে...",
+        "noUploads": "কোনো আপলোড নেই",
+        "loadMoreUploads": "আরও আপলোড দেখুন",
+        "viewUserInUsersTab": "ব্যবহারকারী ট্যাবে এই ব্যবহারকারীকে দেখুন",
+        "deleteUploadConfirm": "{id} আপলোডটি মুছবেন?",
+        "failedToLoadUploads": "আপলোড লোড করা যায়নি",
+        "failedToDeleteUpload": "আপলোড মোছা যায়নি"
+    },
     "uploadControls": {
         "sort": "সাজান:",
         "date": "তারিখ",
@@ -281,7 +285,7 @@
         "stream": "স্ট্রিম",
         "extendTTL": "TTL বাড়ে",
         "password": "পাসওয়ার্ড",
-        "encrypted": "এনক্রিপ্টেড"
+        "e2ee": "এনক্রিপ্টেড"
     },
     "loginView": {
         "signInToAccount": "আপনার অ্যাকাউন্টে সাইন ইন করুন",
@@ -320,9 +324,6 @@
         "authorizationFailed": "অনুমতি দেওয়া যায়নি",
         "tryAgain": "আবার চেষ্টা করুন",
         "defaultComment": "CLI ক্লায়েন্ট থেকে তৈরি"
-    },
-    "errorView": {
-        "goToUpload": "আপলোডে যান"
     },
     "editUser": {
         "editUser": "ব্যবহারকারী সম্পাদনা করুন",
@@ -385,19 +386,11 @@
         "impersonate": "এই ব্যবহারকারী হিসেবে দেখুন",
         "edit": "সম্পাদনা করুন",
         "loadMoreUsers": "আরও ব্যবহারকারী দেখুন",
-        "showingUploadsOf": "{total}টির মধ্যে {shown}টি আপলোড দেখানো হচ্ছে",
-        "loadingUploads": "আপলোড লোড হচ্ছে...",
-        "noUploads": "কোনো আপলোড নেই",
-        "loadMoreUploads": "আরও আপলোড দেখুন",
-        "viewUserInUsersTab": "ব্যবহারকারী ট্যাবে এই ব্যবহারকারীকে দেখুন",
         "deleteUserConfirm": "\"{login}\" ({provider}) ব্যবহারকারীকে মুছবেন? তাঁর সব আপলোড ও ফাইল মুছে যাবে।",
-        "deleteUploadConfirm": "{id} আপলোডটি মুছবেন?",
         "failedToLoadStats": "সার্ভারের পরিসংখ্যান লোড করা যায়নি",
         "failedToLoadUsers": "ব্যবহারকারী লোড করা যায়নি",
-        "failedToLoadUploads": "আপলোড লোড করা যায়নি",
         "failedToLoadVersion": "ভার্সনের তথ্য লোড করা যায়নি",
         "failedToDeleteUser": "ব্যবহারকারী মোছা যায়নি",
-        "failedToDeleteUpload": "আপলোড মোছা যায়নি",
         "failedToFindUser": "ব্যবহারকারী খুঁজে পাওয়া যায়নি",
         "failedToCreateUser": "ব্যবহারকারী তৈরি করা যায়নি",
         "failedToUpdateUser": "ব্যবহারকারীর তথ্য বদলানো যায়নি",

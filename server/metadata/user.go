@@ -121,27 +121,7 @@ func (b *Backend) SearchUsers(query string, provider string, admin *bool, limit 
 
 // ForEachUserUploads execute f for all upload matching the user and token filters
 func (b *Backend) ForEachUserUploads(userID string, tokenStr string, f func(upload *common.Upload) error) (err error) {
-	stmt := b.db.Model(&common.Upload{}).Where(&common.Upload{User: userID, Token: tokenStr})
-
-	rows, err := stmt.Rows()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		upload := &common.Upload{}
-		err = b.db.ScanRows(rows, upload)
-		if err != nil {
-			return err
-		}
-		err = f(upload)
-		if err != nil {
-			return err
-		}
-	}
-
-	return rows.Err()
+	return forEach(b.db.Where(&common.Upload{User: userID, Token: tokenStr}), f)
 }
 
 // RemoveUserUploads soft-deletes all uploads matching the user and token filters
@@ -235,23 +215,5 @@ func (b *Backend) CountUsers(provider string, admin *bool) (count int64, err err
 
 // ForEachUsers execute f for every user in the database
 func (b *Backend) ForEachUsers(f func(user *common.User) error) (err error) {
-	rows, err := b.db.Model(&common.User{}).Rows()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		user := &common.User{}
-		err = b.db.ScanRows(rows, user)
-		if err != nil {
-			return err
-		}
-		err = f(user)
-		if err != nil {
-			return err
-		}
-	}
-
-	return rows.Err()
+	return forEach(b.db, f)
 }

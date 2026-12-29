@@ -226,9 +226,6 @@
         "files": "Dateien",
         "noStatsAvailable": "Keine Statistiken verfügbar",
         "loadingStats": "Statistiken werden geladen...",
-        "loadingUploads": "Uploads werden geladen...",
-        "noUploadsYet": "Noch keine Uploads",
-        "loadMoreUploads": "Mehr Uploads laden",
         "tokenDescription": "Tokens authentifizieren den CLI-Client. Fügen Sie sie Ihrer {config}-Datei hinzu.",
         "commentOptional": "Kommentar (optional)",
         "createToken": "Token erstellen",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "Uploads löschen",
         "showUploadsForToken": "Uploads für dieses Token anzeigen",
         "revokeToken": "Widerrufen",
-        "deleteUploadConfirm": "Upload {id} löschen?",
         "deleteAllUploadsConfirm": "{label} löschen? Dies kann nicht rückgängig gemacht werden.",
         "allYourUploads": "ALLE Ihre Uploads",
         "allUploadsForToken": "alle Uploads für Token {token}",
@@ -249,8 +245,6 @@
         "editAccountTitle": "Konto bearbeiten",
         "adminSettings": "Admin-Einstellungen",
         "failedToLoadStats": "Benutzerstatistiken konnten nicht geladen werden",
-        "failedToLoadUploads": "Uploads konnten nicht geladen werden",
-        "failedToDeleteUpload": "Upload konnte nicht gelöscht werden",
         "failedToDeleteUploads": "Uploads konnten nicht gelöscht werden",
         "failedToLoadTokens": "Tokens konnten nicht geladen werden",
         "failedToCreateToken": "Token konnte nicht erstellt werden",
@@ -267,6 +261,16 @@
         "missing": "Fehlend — warten auf Upload",
         "remove": "Entfernen"
     },
+    "uploadList": {
+        "showingUploadsOf": "{shown} von {total} Uploads angezeigt",
+        "loadingUploads": "Uploads werden geladen...",
+        "noUploads": "Keine Uploads",
+        "loadMoreUploads": "Mehr Uploads laden",
+        "viewUserInUsersTab": "Benutzer im Benutzer-Tab anzeigen",
+        "deleteUploadConfirm": "Upload {id} löschen?",
+        "failedToLoadUploads": "Uploads konnten nicht geladen werden",
+        "failedToDeleteUpload": "Upload konnte nicht gelöscht werden"
+    },
     "uploadControls": {
         "sort": "Sortierung:",
         "date": "Datum",
@@ -281,7 +285,7 @@
         "stream": "Stream",
         "extendTTL": "TTL verlängern",
         "password": "Passwort",
-        "encrypted": "verschlüsselt"
+        "e2ee": "verschlüsselt"
     },
     "loginView": {
         "signInToAccount": "Bei Ihrem Konto anmelden",
@@ -320,9 +324,6 @@
         "authorizationFailed": "Autorisierung fehlgeschlagen",
         "tryAgain": "Erneut versuchen",
         "defaultComment": "CLI-Anmeldung"
-    },
-    "errorView": {
-        "goToUpload": "Zum Upload"
     },
     "editUser": {
         "editUser": "Benutzer bearbeiten",
@@ -385,19 +386,11 @@
         "impersonate": "Identität wechseln",
         "edit": "Bearbeiten",
         "loadMoreUsers": "Mehr Benutzer laden",
-        "showingUploadsOf": "{shown} von {total} Uploads angezeigt",
-        "loadingUploads": "Uploads werden geladen...",
-        "noUploads": "Keine Uploads",
-        "loadMoreUploads": "Mehr Uploads laden",
-        "viewUserInUsersTab": "Benutzer im Benutzer-Tab anzeigen",
         "deleteUserConfirm": "Benutzer \"{login}\" ({provider}) löschen? Alle ihre Uploads und Dateien werden gelöscht.",
-        "deleteUploadConfirm": "Upload {id} löschen?",
         "failedToLoadStats": "Serverstatistiken konnten nicht geladen werden",
         "failedToLoadUsers": "Benutzer konnten nicht geladen werden",
-        "failedToLoadUploads": "Uploads konnten nicht geladen werden",
         "failedToLoadVersion": "Versionsinformationen konnten nicht geladen werden",
         "failedToDeleteUser": "Benutzer konnte nicht gelöscht werden",
-        "failedToDeleteUpload": "Upload konnte nicht gelöscht werden",
         "failedToFindUser": "Benutzer konnte nicht gefunden werden",
         "failedToCreateUser": "Benutzer konnte nicht erstellt werden",
         "failedToUpdateUser": "Benutzer konnte nicht aktualisiert werden",

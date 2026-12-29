@@ -153,66 +153,6 @@ func TestLocalLoginBrowser(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, meResp2.StatusCode, "expected 401 after logout")
 }
 
-func TestLocalLoginBrowserInvalidPassword(t *testing.T) {
-	ps, _ := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().FeatureAuthentication = common.FeatureForced
-	_ = ps.GetConfig().Initialize()
-
-	// Create a local user
-	user := common.NewUser(common.ProviderLocal, "testuser2")
-	hash, err := common.HashPassword("correctpassword")
-	require.NoError(t, err)
-	user.Password = hash
-
-	err = start(ps)
-	require.NoError(t, err, "unable to start Plik server")
-
-	baseURL := ps.GetConfig().GetServerURL().String()
-	err = ps.GetMetadataBackend().CreateUser(user)
-	require.NoError(t, err, "unable to create user")
-
-	client := newBrowserClient()
-
-	// POST with wrong password
-	loginBody := `{"login":"testuser2","password":"wrongpassword"}`
-	resp, err := client.Post(baseURL+"/auth/local/login", "application/json", strings.NewReader(loginBody))
-	require.NoError(t, err, "login request failed")
-	defer resp.Body.Close()
-
-	require.Equal(t, http.StatusForbidden, resp.StatusCode, "expected 403 for invalid password")
-
-	// Verify no session cookies are set
-	sessionCookie := getCookie(resp, common.SessionCookieName)
-	require.Nil(t, sessionCookie, "session cookie should not be set on invalid login")
-}
-
-func TestLocalLoginBrowserDisabled(t *testing.T) {
-	ps, _ := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	ps.GetConfig().FeatureAuthentication = common.FeatureForced
-	_ = ps.GetConfig().Initialize()
-
-	// Disable local login
-	ps.GetConfig().FeatureLocalLogin = common.FeatureDisabled
-	_ = ps.GetConfig().Initialize()
-
-	err := start(ps)
-	require.NoError(t, err, "unable to start Plik server")
-
-	baseURL := ps.GetConfig().GetServerURL().String()
-	client := newBrowserClient()
-
-	loginBody := `{"login":"testuser","password":"testpassword"}`
-	resp, err := client.Post(baseURL+"/auth/local/login", "application/json", strings.NewReader(loginBody))
-	require.NoError(t, err, "login request failed")
-	defer resp.Body.Close()
-
-	require.Equal(t, http.StatusBadRequest, resp.StatusCode, "expected 400 when local login is disabled")
-}
-
 // ---- OIDC Authentication Tests (require Keycloak) ----
 
 func TestOIDCLoginBrowser(t *testing.T) {

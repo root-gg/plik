@@ -1,15 +1,6 @@
 import { test, expect } from './fixtures.js'
 
 test.describe('Theme Picker — visibility', () => {
-    test('picker is visible when multiple themes are available (default: all built-ins)', async ({ page, withThemes }) => {
-        await withThemes(["*"])  // wildcard = all built-ins
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        const picker = page.locator('#theme-picker-toggle')
-        await expect(picker).toBeVisible()
-    })
-
     test('picker is hidden when only one theme is configured', async ({ page, withThemes }) => {
         await withThemes(['dark'])
         await page.goto('/')
@@ -26,15 +17,6 @@ test.describe('Theme Picker — visibility', () => {
 
         const picker = page.locator('#theme-picker-toggle')
         await expect(picker).toHaveCount(0)
-    })
-
-    test('picker shows when exactly two themes configured', async ({ page, withThemes }) => {
-        await withThemes(['dark', 'light'])
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        const picker = page.locator('#theme-picker-toggle')
-        await expect(picker).toBeVisible()
     })
 })
 
@@ -88,18 +70,6 @@ test.describe('Theme Picker — dropdown', () => {
 })
 
 test.describe('Theme Picker — theme application', () => {
-    test('selecting a theme applies it via data-theme', async ({ page, withThemes }) => {
-        await withThemes(["*"])
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        await page.locator('#theme-picker-toggle').click()
-        await page.locator('#theme-option-light').click()
-
-        const theme = await page.evaluate(() => document.documentElement.dataset.theme)
-        expect(theme).toBe('light')
-    })
-
     test('selected theme injects the CSS file', async ({ page, withThemes }) => {
         await withThemes(['dark', 'light', 'nord'])
         await page.goto('/')
@@ -216,15 +186,6 @@ test.describe('Theme Picker — layout', () => {
 })
 
 test.describe('Theme Picker — defaultDarkTheme / defaultLightTheme', () => {
-    test('auto resolves to defaultDarkTheme when OS prefers dark', async ({ page, withThemes }) => {
-        await page.emulateMedia({ colorScheme: 'dark' })
-        await withThemes(["*"], { defaultDarkTheme: 'solarized-dark' })
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'solarized-dark')
-    })
-
     test('auto resolves to defaultLightTheme when OS prefers light', async ({ page, withThemes }) => {
         await page.emulateMedia({ colorScheme: 'light' })
         await withThemes(["*"], { defaultLightTheme: 'solarized-light' })

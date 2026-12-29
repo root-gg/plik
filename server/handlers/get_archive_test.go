@@ -77,73 +77,32 @@ func TestGetArchive(t *testing.T) {
 	require.Equal(t, int64(1), f.Downloads, "invalid file downloads")
 }
 
-func TestGetArchiveStreaming(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
+func TestGetArchiveRefused(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		stream   bool
+		fileName string
+		message  string
+	}{
+		{"stream", true, "archive.zip", "archive feature is not available in stream mode"},
+		{"no file", false, "archive.zip", "nothing to archive"},
+		{"name too long", false, strings.Repeat("x", 1024) + ".zip", "archive name too long"},
+		{"no name", false, "", "missing archive name"},
+		{"not a .zip", false, "archive.tar", "invalid archive name, missing .zip extension"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
+			ctx.SetUpload(&common.Upload{Stream: test.stream})
 
-	upload := &common.Upload{Stream: true}
-	ctx.SetUpload(upload)
+			req, err := http.NewRequest("GET", "/archive/", nil)
+			require.NoError(t, err, "unable to create new request")
+			req = mux.SetURLVars(req, map[string]string{"filename": test.fileName})
 
-	req, err := http.NewRequest("GET", "/archive/"+upload.ID+"/"+"archive.zip", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	// Fake gorilla/mux vars
-	vars := map[string]string{
-		"filename": "archive.zip",
+			rr := ctx.NewRecorder(req)
+			GetArchive(ctx, rr, req)
+			context.TestBadRequest(t, rr, test.message)
+		})
 	}
-	req = mux.SetURLVars(req, vars)
-
-	rr := ctx.NewRecorder(req)
-	GetArchive(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "archive feature is not available in stream mode")
-}
-
-func TestGetArchiveNoFile(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{}
-	ctx.SetUpload(upload)
-
-	req, err := http.NewRequest("GET", "/archive/"+upload.ID+"/"+"archive.zip", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	// Fake gorilla/mux vars
-	vars := map[string]string{
-		"filename": "archive.zip",
-	}
-	req = mux.SetURLVars(req, vars)
-
-	rr := ctx.NewRecorder(req)
-	GetArchive(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "nothing to archive")
-}
-
-func TestGetArchiveFileNameTooLong(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{}
-	ctx.SetUpload(upload)
-
-	var archiveName strings.Builder
-	for range 10240 {
-		archiveName.WriteString("x")
-	}
-	archiveName.WriteString(".zip")
-
-	req, err := http.NewRequest("GET", "/archive/"+upload.ID+"/"+archiveName.String(), bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	// Fake gorilla/mux vars
-	vars := map[string]string{
-		"filename": archiveName.String(),
-	}
-	req = mux.SetURLVars(req, vars)
-
-	rr := ctx.NewRecorder(req)
-	GetArchive(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "archive name too long")
 }
 
 func TestGetArchiveInvalidDownloadDomain(t *testing.T) {
@@ -171,7 +130,7 @@ func TestGetArchiveMissingUpload(t *testing.T) {
 	require.NoError(t, err, "unable to create new request")
 
 	rr := ctx.NewRecorder(req)
-	context.TestPanic(t, rr, "missing upload from context", func() {
+	require.PanicsWithValue(t, "missing upload from context", func() {
 		GetArchive(ctx, rr, req)
 	})
 }
@@ -281,60 +240,6 @@ func TestGetArchiveNoCompression(t *testing.T) {
 	content, err := io.ReadAll(fileReader)
 	require.NoError(t, err, "unable to read archived file")
 	require.Equal(t, data, string(content), "invalid archived file content")
-}
-
-func TestGetArchiveNoArchiveName(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	data := "data"
-	upload := &common.Upload{}
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = "uploaded"
-	createTestUpload(t, ctx, upload)
-
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte(data)))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-
-	req, err := http.NewRequest("GET", "/archive/"+upload.ID+"/"+"archive.zip", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetArchive(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "missing archive name")
-}
-
-func TestGetArchiveInvalidArchiveName(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	data := "data"
-	upload := &common.Upload{}
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = "uploaded"
-	createTestUpload(t, ctx, upload)
-
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte(data)))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-
-	req, err := http.NewRequest("GET", "/archive/"+upload.ID+"/"+"archive.zip", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	// Fake gorilla/mux vars
-	vars := map[string]string{
-		"filename": "archive.tar",
-	}
-	req = mux.SetURLVars(req, vars)
-
-	rr := ctx.NewRecorder(req)
-	GetArchive(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "invalid archive name, missing .zip extension")
 }
 
 func TestGetArchiveDataBackendError(t *testing.T) {

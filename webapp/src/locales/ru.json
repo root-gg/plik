@@ -226,9 +226,6 @@
         "files": "Файлы",
         "noStatsAvailable": "Нет данных статистики",
         "loadingStats": "Загрузка статистики...",
-        "loadingUploads": "Загрузка списка...",
-        "noUploadsYet": "Загрузок пока нет",
-        "loadMoreUploads": "Загрузить ещё",
         "tokenDescription": "Токены используются для аутентификации CLI-клиента. Добавьте их в файл {config}.",
         "commentOptional": "Комментарий (необязательно)",
         "createToken": "Создать токен",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "Удалить загрузки",
         "showUploadsForToken": "Показать загрузки этого токена",
         "revokeToken": "Отозвать",
-        "deleteUploadConfirm": "Удалить загрузку {id}?",
         "deleteAllUploadsConfirm": "Удалить {label}? Это действие нельзя отменить.",
         "allYourUploads": "ВСЕ ваши загрузки",
         "allUploadsForToken": "все загрузки токена {token}",
@@ -249,8 +245,6 @@
         "editAccountTitle": "Редактировать аккаунт",
         "adminSettings": "Настройки администратора",
         "failedToLoadStats": "Не удалось загрузить статистику пользователя",
-        "failedToLoadUploads": "Не удалось загрузить список загрузок",
-        "failedToDeleteUpload": "Не удалось удалить загрузку",
         "failedToDeleteUploads": "Не удалось удалить загрузки",
         "failedToLoadTokens": "Не удалось загрузить токены",
         "failedToCreateToken": "Не удалось создать токен",
@@ -267,6 +261,16 @@
         "missing": "Отсутствует — ожидание загрузки",
         "remove": "Убрать"
     },
+    "uploadList": {
+        "showingUploadsOf": "Показано {shown} из {total} загрузок",
+        "loadingUploads": "Загрузка списка...",
+        "noUploads": "Нет загрузок",
+        "loadMoreUploads": "Загрузить ещё",
+        "viewUserInUsersTab": "Найти в списке пользователей",
+        "deleteUploadConfirm": "Удалить загрузку {id}?",
+        "failedToLoadUploads": "Не удалось загрузить список загрузок",
+        "failedToDeleteUpload": "Не удалось удалить загрузку"
+    },
     "uploadControls": {
         "sort": "Сортировка:",
         "date": "Дата",
@@ -281,7 +285,7 @@
         "stream": "поток",
         "extendTTL": "продление TTL",
         "password": "пароль",
-        "encrypted": "зашифровано"
+        "e2ee": "зашифровано"
     },
     "loginView": {
         "signInToAccount": "Войдите в свой аккаунт",
@@ -320,9 +324,6 @@
         "authorizationFailed": "Ошибка авторизации",
         "tryAgain": "Попробовать снова",
         "defaultComment": "Вход CLI"
-    },
-    "errorView": {
-        "goToUpload": "Перейти к загрузке"
     },
     "editUser": {
         "editUser": "Редактировать пользователя",
@@ -385,19 +386,11 @@
         "impersonate": "Подменить",
         "edit": "Редактировать",
         "loadMoreUsers": "Загрузить ещё",
-        "showingUploadsOf": "Показано {shown} из {total} загрузок",
-        "loadingUploads": "Загрузка списка...",
-        "noUploads": "Нет загрузок",
-        "loadMoreUploads": "Загрузить ещё",
-        "viewUserInUsersTab": "Найти в списке пользователей",
         "deleteUserConfirm": "Удалить пользователя \"{login}\" ({provider})? Все загрузки и файлы будут удалены.",
-        "deleteUploadConfirm": "Удалить загрузку {id}?",
         "failedToLoadStats": "Не удалось загрузить статистику сервера",
         "failedToLoadUsers": "Не удалось загрузить пользователей",
-        "failedToLoadUploads": "Не удалось загрузить загрузки",
         "failedToLoadVersion": "Не удалось загрузить информацию о версии",
         "failedToDeleteUser": "Не удалось удалить пользователя",
-        "failedToDeleteUpload": "Не удалось удалить загрузку",
         "failedToFindUser": "Не удалось найти пользователя",
         "failedToCreateUser": "Не удалось создать пользователя",
         "failedToUpdateUser": "Не удалось обновить пользователя",

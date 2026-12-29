@@ -97,71 +97,15 @@ func (b *Backend) RemoveFile(file *common.File) error {
 
 // ForEachUploadFiles execute f for each file of the upload
 func (b *Backend) ForEachUploadFiles(uploadID string, f func(file *common.File) error) (err error) {
-	rows, err := b.db.Model(&common.File{}).Where(&common.File{UploadID: uploadID}).Rows()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		file := &common.File{}
-		err = b.db.ScanRows(rows, file)
-		if err != nil {
-			return err
-		}
-		err = f(file)
-		if err != nil {
-			return err
-		}
-	}
-
-	return rows.Err()
+	return forEach(b.db.Where(&common.File{UploadID: uploadID}), f)
 }
 
 // ForEachRemovedFile execute f for each file with the status "removed"
 func (b *Backend) ForEachRemovedFile(f func(file *common.File) error) (err error) {
-	rows, err := b.db.Model(&common.File{}).Where(&common.File{Status: common.FileRemoved}).Rows()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		file := &common.File{}
-		err = b.db.ScanRows(rows, file)
-		if err != nil {
-			return err
-		}
-		err = f(file)
-		if err != nil {
-			return err
-		}
-	}
-
-	return rows.Err()
+	return forEach(b.db.Where(&common.File{Status: common.FileRemoved}), f)
 }
 
 // ForEachFile execute f for every file in the database
 func (b *Backend) ForEachFile(f func(file *common.File) error) (err error) {
-	stmt := b.db.Model(&common.File{})
-
-	rows, err := stmt.Rows()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		file := &common.File{}
-		err = b.db.ScanRows(rows, file)
-		if err != nil {
-			return err
-		}
-		err = f(file)
-		if err != nil {
-			return err
-		}
-	}
-
-	return rows.Err()
+	return forEach(b.db, f)
 }

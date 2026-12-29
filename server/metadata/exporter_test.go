@@ -49,6 +49,14 @@ func TestBackend_Export(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []*common.DailyStats{{Day: "2026-01-01", Downloads: 3}}, stats, "invalid daily statistics")
 
+	tokens, err := b.CountUserTokens("local:user")
+	require.NoError(t, err)
+	require.Equal(t, 1, tokens, "invalid token count")
+
+	setting, err := b.GetSetting("foo")
+	require.NoError(t, err)
+	require.NotNil(t, setting, "missing setting")
+
 	err = b.ForEachFile(func(file *common.File) error {
 		require.Equal(t, int64(3), file.Downloads, "invalid file downloads")
 		return nil
@@ -105,4 +113,8 @@ func TestBackend_ExportRemovedFiles(t *testing.T) {
 
 	err = b.Import(path, &ImportOptions{})
 	require.NoError(t, err, "import error %s", err)
+
+	upload, err = b.GetUpload(upload.ID)
+	require.NoError(t, err)
+	require.Nil(t, upload, "a removed upload must stay removed")
 }

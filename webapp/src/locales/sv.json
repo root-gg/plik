@@ -226,9 +226,6 @@
         "files": "Filer",
         "noStatsAvailable": "Ingen statistik tillgänglig",
         "loadingStats": "Laddar statistik…",
-        "loadingUploads": "Laddar uppladdningar…",
-        "noUploadsYet": "Inga uppladdningar ännu",
-        "loadMoreUploads": "Ladda fler uppladdningar",
         "tokenDescription": "Tokens autentiserar CLI-klienten. Lägg till dem i din {config}-fil.",
         "commentOptional": "Kommentar (valfritt)",
         "createToken": "Skapa token",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "Radera uppladdningar",
         "showUploadsForToken": "Visa uppladdningar för denna token",
         "revokeToken": "Återkalla",
-        "deleteUploadConfirm": "Radera uppladdning {id}?",
         "deleteAllUploadsConfirm": "Radera {label}? Detta kan inte ångras.",
         "allYourUploads": "ALLA dina uppladdningar",
         "allUploadsForToken": "alla uppladdningar för token {token}",
@@ -249,8 +245,6 @@
         "editAccountTitle": "Redigera konto",
         "adminSettings": "Admininställningar",
         "failedToLoadStats": "Kunde inte ladda användarstatistik",
-        "failedToLoadUploads": "Kunde inte ladda uppladdningar",
-        "failedToDeleteUpload": "Kunde inte radera uppladdning",
         "failedToDeleteUploads": "Kunde inte radera uppladdningar",
         "failedToLoadTokens": "Kunde inte ladda tokens",
         "failedToCreateToken": "Kunde inte skapa token",
@@ -267,6 +261,16 @@
         "missing": "Saknas — väntar på uppladdning",
         "remove": "Ta bort"
     },
+    "uploadList": {
+        "showingUploadsOf": "Visar {shown} av {total} uppladdningar",
+        "loadingUploads": "Laddar uppladdningar…",
+        "noUploads": "Inga uppladdningar",
+        "loadMoreUploads": "Ladda fler uppladdningar",
+        "viewUserInUsersTab": "Visa användare i användarfliken",
+        "deleteUploadConfirm": "Radera uppladdning {id}?",
+        "failedToLoadUploads": "Kunde inte ladda uppladdningar",
+        "failedToDeleteUpload": "Kunde inte radera uppladdning"
+    },
     "uploadControls": {
         "sort": "Sortera:",
         "date": "Datum",
@@ -281,7 +285,7 @@
         "stream": "ström",
         "extendTTL": "förläng TTL",
         "password": "lösenord",
-        "encrypted": "krypterad"
+        "e2ee": "krypterad"
     },
     "loginView": {
         "signInToAccount": "Logga in på ditt konto",
@@ -320,9 +324,6 @@
         "authorizationFailed": "Auktorisering misslyckades",
         "tryAgain": "Försök igen",
         "defaultComment": "Skapad från CLI-klient"
-    },
-    "errorView": {
-        "goToUpload": "Gå till uppladdning"
     },
     "editUser": {
         "editUser": "Redigera användare",
@@ -385,19 +386,11 @@
         "impersonate": "Agera som",
         "edit": "Redigera",
         "loadMoreUsers": "Ladda fler användare",
-        "showingUploadsOf": "Visar {shown} av {total} uppladdningar",
-        "loadingUploads": "Laddar uppladdningar…",
-        "noUploads": "Inga uppladdningar",
-        "loadMoreUploads": "Ladda fler uppladdningar",
-        "viewUserInUsersTab": "Visa användare i användarfliken",
         "deleteUserConfirm": "Radera användare \"{login}\" ({provider})? Alla deras uppladdningar och filer kommer att raderas.",
-        "deleteUploadConfirm": "Radera uppladdning {id}?",
         "failedToLoadStats": "Kunde inte ladda serverstatistik",
         "failedToLoadUsers": "Kunde inte ladda användare",
-        "failedToLoadUploads": "Kunde inte ladda uppladdningar",
         "failedToLoadVersion": "Kunde inte ladda versionsinformation",
         "failedToDeleteUser": "Kunde inte radera användare",
-        "failedToDeleteUpload": "Kunde inte radera uppladdning",
         "failedToFindUser": "Kunde inte hitta användare",
         "failedToCreateUser": "Kunde inte skapa användare",
         "failedToUpdateUser": "Kunde inte uppdatera användare",

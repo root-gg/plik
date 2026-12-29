@@ -5,11 +5,10 @@ import { useI18n } from 'vue-i18n'
 import { auth, impersonate as doImpersonate, clearImpersonate } from '../authStore.js'
 import { config } from '../config.js'
 import ErrorBanner from '../components/ErrorBanner.vue'
-import UploadControls from '../components/UploadControls.vue'
 import {
     getServerStats, getDailyStats, getAdminUsers, getAdminUploads, searchUsers,
     createUser as apiCreateUser, deleteUser as apiDeleteUser,
-    updateUser, removeUpload, getVersion
+    updateUser, getVersion
 } from '../api.js'
 import { getUploadRoute } from '../address.js'
 import {
@@ -19,7 +18,7 @@ import {
 } from '../utils.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EditUserModal from '../components/EditUserModal.vue'
-import UploadCard from '../components/UploadCard.vue'
+import UploadList from '../components/UploadList.vue'
 import DailyStats from '../components/DailyStats.vue'
 import DownloadCount from '../components/DownloadCount.vue'
 
@@ -56,25 +55,7 @@ const usersSearchOpen = ref(false)
 let usersSearchTimer = null
 
 // ── Uploads ──
-const uploads = ref([])
-const uploadsCursor = ref(null)
-const uploadsTotal = ref(null)
-const uploadsLoading = ref(false)
-const uploadsUserFilter = ref('')
-const uploadsTokenFilter = ref('')
-const uploadsSortBy = ref('date') // 'date' | 'size' | 'downloads'
-const uploadsSortOrder = ref('desc') // 'desc' | 'asc'
-
-// Badge filters — false = no filter, true = only matching
-const badgeFilters = ref({
-    oneShot: false,
-    removable: false,
-    stream: false,
-    extendTTL: false,
-    password: false,
-    e2ee: false,
-})
-const BADGE_FILTER_KEYS = ['oneShot', 'removable', 'stream', 'extendTTL', 'password', 'e2ee']
+const tokenFilter = ref('') // show only the uploads of this token
 
 // ── Create user modal ──
 const showCreateUser = ref(false)
@@ -222,48 +203,6 @@ function closeSearch() {
     usersSearchOpen.value = false
 }
 
-// ── Uploads API ──
-async function loadUploads(more = false) {
-    uploadsLoading.value = true
-    try {
-        const opts = {
-            limit: 50,
-            sort: uploadsSortBy.value,
-            order: uploadsSortOrder.value,
-        }
-        if (uploadsUserFilter.value) opts.user = uploadsUserFilter.value
-        if (uploadsTokenFilter.value) opts.token = uploadsTokenFilter.value
-        if (more && uploadsCursor.value) opts.after = uploadsCursor.value
-        // Badge filters
-        for (const key of BADGE_FILTER_KEYS) {
-            if (badgeFilters.value[key]) opts[key] = true
-        }
-        const data = await getAdminUploads(opts)
-        if (more) {
-            uploads.value = [...uploads.value, ...data.results]
-        } else {
-            uploads.value = data.results || []
-        }
-        uploadsCursor.value = data.after || null
-        uploadsTotal.value = data.total ?? null
-    } catch (err) {
-        error.value = $t('adminView.failedToLoadUploads')
-    } finally {
-        uploadsLoading.value = false
-    }
-}
-
-function filterUploadsByUser(userId) {
-    uploadsUserFilter.value = userId
-    uploadsTokenFilter.value = ''
-    uploads.value = []
-    uploadsCursor.value = null
-    internalNav = true
-    router.push({ path: '/admin/uploads', query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads()
-}
-
 async function viewUserInUsersTab(userId) {
     try {
         const results = await searchUsers({ q: userId, limit: 1 })
@@ -277,65 +216,6 @@ async function viewUserInUsersTab(userId) {
     } catch {
         error.value = $t('adminView.failedToFindUser')
     }
-}
-
-function filterUploadsByToken(token) {
-    uploadsTokenFilter.value = token
-    uploads.value = []
-    uploadsCursor.value = null
-    // Token NOT in URL for security — only update tab and keep user filter if set
-    internalNav = true
-    router.push({ path: '/admin/uploads', query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads()
-}
-
-function clearUserFilter() {
-    uploadsUserFilter.value = ''
-    uploads.value = []
-    uploadsCursor.value = null
-    internalNav = true
-    router.replace({ query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads()
-}
-
-function clearTokenFilter() {
-    uploadsTokenFilter.value = ''
-    uploads.value = []
-    uploadsCursor.value = null
-    // Token was never in URL, so just reload
-    loadUploads()
-}
-
-function changeSortBy(val) {
-    uploadsSortBy.value = val
-    uploads.value = []
-    uploadsCursor.value = null
-    internalNav = true
-    router.replace({ query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads()
-}
-
-function changeSortOrder(val) {
-    uploadsSortOrder.value = val
-    uploads.value = []
-    uploadsCursor.value = null
-    internalNav = true
-    router.replace({ query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads()
-}
-
-function toggleBadgeFilter(key) {
-    badgeFilters.value[key] = !badgeFilters.value[key]
-    uploads.value = []
-    uploadsCursor.value = null
-    internalNav = true
-    router.push({ query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads() // Intentional: reads from badgeFilters.value, not URL, so safe before push resolves
 }
 
 // ── User management ──
@@ -400,21 +280,6 @@ function handleDeleteUser(user) {
     }
 }
 
-function handleDeleteUpload(upload) {
-    confirm.value = {
-        message: $t('adminView.deleteUploadConfirm', { id: upload.id }),
-        action: async () => {
-            try {
-                await removeUpload(upload.id, upload.uploadToken)
-                uploads.value = uploads.value.filter(u => u.id !== upload.id)
-            } catch (err) {
-                error.value = $t('adminView.failedToDeleteUpload')
-            }
-            confirm.value = null
-        }
-    }
-}
-
 // ── Display switching (via route path) ──
 function showStatsView() {
     router.push('/admin/stats')
@@ -424,8 +289,10 @@ function showUsersView() {
     router.push('/admin/users')
 }
 
-function showUploadsView() {
-    router.push('/admin/uploads')
+/** Uploads of a user, or of all of them */
+function showUploadsView(userId) {
+    tokenFilter.value = ''
+    router.push({ path: '/admin/uploads', query: { user: userId } })
 }
 
 // ── Route helpers ──
@@ -438,19 +305,6 @@ function currentUsersQuery() {
         sort: usersSortBy.value !== 'date' ? usersSortBy.value : undefined,
         order: usersSortOrder.value !== 'desc' ? usersSortOrder.value : undefined,
     }
-}
-
-// Build query params from current uploads tab filter state (omits defaults, excludes token)
-function currentUploadsQuery() {
-    const q = {
-        user: uploadsUserFilter.value || undefined,
-        sort: uploadsSortBy.value !== 'date' ? uploadsSortBy.value : undefined,
-        order: uploadsSortOrder.value !== 'desc' ? uploadsSortOrder.value : undefined,
-    }
-    for (const key of BADGE_FILTER_KEYS) {
-        if (badgeFilters.value[key]) q[key] = 'true'
-    }
-    return q
 }
 
 // ── Route → state sync ──
@@ -473,57 +327,24 @@ watch(display, (tab, prevTab) => {
         users.value = []
         usersCursor.value = null
         loadUsers()
-    } else if (tab === 'uploads') {
-        uploadsUserFilter.value = route.query.user || ''
-        uploadsTokenFilter.value = ''  // never from URL
-        uploadsSortBy.value = route.query.sort || 'date'
-        uploadsSortOrder.value = route.query.order || 'desc'
-        for (const key of BADGE_FILTER_KEYS) {
-            badgeFilters.value[key] = route.query[key] === 'true'
-        }
-        uploads.value = []
-        uploadsCursor.value = null
-        loadUploads()
     }
 })
 
-// Filter changes within same tab (query-based) — triggers on back/forward within a tab
+// Filter changes within the users tab (query-based) — triggers on back/forward
 watch(() => route.query, (query, oldQuery) => {
-    // Only react if still on the same tab (path didn't change)
-    if (internalNav || !route.params.tab) return
-    const tab = route.params.tab
-
-    if (tab === 'users') {
-        const changed = query.provider !== oldQuery?.provider ||
-                        query.admin !== oldQuery?.admin ||
-                        query.sort !== oldQuery?.sort ||
-                        query.order !== oldQuery?.order
-        if (changed) {
-            usersProviderFilter.value = query.provider || ''
-            usersAdminFilter.value = query.admin || ''
-            usersSortBy.value = query.sort || 'date'
-            usersSortOrder.value = query.order || 'desc'
-            users.value = []
-            usersCursor.value = null
-            loadUsers()
-        }
-    } else if (tab === 'uploads') {
-        const changed = query.user !== oldQuery?.user ||
-                        query.sort !== oldQuery?.sort ||
-                        query.order !== oldQuery?.order ||
-                        BADGE_FILTER_KEYS.some(k => query[k] !== oldQuery?.[k])
-        if (changed) {
-            uploadsUserFilter.value = query.user || ''
-            uploadsTokenFilter.value = ''  // never from URL
-            uploadsSortBy.value = query.sort || 'date'
-            uploadsSortOrder.value = query.order || 'desc'
-            for (const key of BADGE_FILTER_KEYS) {
-                badgeFilters.value[key] = query[key] === 'true'
-            }
-            uploads.value = []
-            uploadsCursor.value = null
-            loadUploads()
-        }
+    if (internalNav || route.params.tab !== 'users') return
+    const changed = query.provider !== oldQuery?.provider ||
+                    query.admin !== oldQuery?.admin ||
+                    query.sort !== oldQuery?.sort ||
+                    query.order !== oldQuery?.order
+    if (changed) {
+        usersProviderFilter.value = query.provider || ''
+        usersAdminFilter.value = query.admin || ''
+        usersSortBy.value = query.sort || 'date'
+        usersSortOrder.value = query.order || 'desc'
+        users.value = []
+        usersCursor.value = null
+        loadUsers()
     }
 })
 
@@ -544,16 +365,7 @@ onMounted(async () => {
         usersSortBy.value = route.query.sort || 'date'
         usersSortOrder.value = route.query.order || 'desc'
         loadUsers()
-    } else if (tab === 'uploads') {
-        uploadsUserFilter.value = route.query.user || ''
-        uploadsSortBy.value = route.query.sort || 'date'
-        uploadsSortOrder.value = route.query.order || 'desc'
-        // Restore badge filters from URL
-        for (const key of BADGE_FILTER_KEYS) {
-            badgeFilters.value[key] = route.query[key] === 'true'
-        }
-        loadUploads()
-    } else {
+    } else if (tab === 'stats') {
         loadStats()
     }
 })
@@ -601,7 +413,7 @@ onMounted(async () => {
             {{ $t('adminView.stats') }}
           </button>
 
-          <button @click="showUploadsView"
+          <button @click="showUploadsView()"
                   :class="display === 'uploads'
                     ? 'bg-accent-500/10 text-accent-400 border-l-2 border-accent-400'
                     : 'text-surface-300 hover:text-surface-100 hover:bg-surface-700/50 border-l-2 border-transparent'"
@@ -850,7 +662,7 @@ onMounted(async () => {
 
                 <!-- Actions -->
                 <div class="sm:w-1/4 flex flex-wrap items-center justify-end gap-2">
-                  <button @click="filterUploadsByUser(user.id)"
+                  <button @click="showUploadsView(user.id)"
                           class="text-xs text-surface-400 hover:text-surface-200 border border-surface-600/50
                                  rounded-lg px-3 py-1.5 hover:bg-surface-700/50 transition-colors"
                           :title="$t('adminView.viewUploads')">
@@ -893,73 +705,11 @@ onMounted(async () => {
         </template>
 
         <!-- ─── Uploads View ─── -->
-        <template v-if="display === 'uploads'">
-
-          <UploadControls
-            :sort-by="uploadsSortBy"
-            :sort-order="uploadsSortOrder"
-            :badge-filters="badgeFilters"
-            :show-extend-t-t-l="true"
-            @update:sort-by="changeSortBy"
-            @update:sort-order="changeSortOrder"
-            @toggle-filter="toggleBadgeFilter"
-          >
-            <template #active-filters v-if="uploadsUserFilter || uploadsTokenFilter">
-              <div class="flex flex-wrap items-center gap-3">
-                <div v-if="uploadsUserFilter" class="flex items-center gap-1.5 text-surface-300">
-                  <svg class="w-3.5 h-3.5 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                  </svg>
-                  user: <span class="font-mono text-accent-400">{{ uploadsUserFilter }}</span>
-                  <button @click="viewUserInUsersTab(uploadsUserFilter)"
-                          class="text-surface-400 hover:text-accent-400 transition-colors"
-                          :title="$t('adminView.viewUserInUsersTab')">🔍</button>
-                  <button @click="clearUserFilter" class="text-surface-500 hover:text-surface-100">×</button>
-                </div>
-                <div v-if="uploadsTokenFilter" class="flex items-center gap-1.5 text-surface-300">
-                  <svg class="w-3.5 h-3.5 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                  </svg>
-                  token: <span class="font-mono text-accent-400 truncate max-w-[20ch] inline-block align-bottom" :title="uploadsTokenFilter">{{ uploadsTokenFilter }}</span>
-                  <button @click="clearTokenFilter" class="text-surface-500 hover:text-surface-100">×</button>
-                </div>
-              </div>
-            </template>
-          </UploadControls>
-
-          <p v-if="uploadsTotal !== null" class="text-xs text-surface-500 mb-2">
-            {{ $t('adminView.showingUploadsOf', { shown: uploads.length, total: uploadsTotal }) }}
-          </p>
-
-          <div v-if="uploadsLoading && uploads.length === 0" class="text-center py-12 text-surface-500">
-            {{ $t('adminView.loadingUploads') }}
-          </div>
-
-          <div v-else-if="uploads.length === 0" class="text-center py-12 text-surface-500">
-            {{ $t('adminView.noUploads') }}
-          </div>
-
-          <div class="space-y-3">
-            <UploadCard v-for="upload in uploads" :key="upload.id"
-                        :upload="upload"
-                        :show-user="true"
-                        @delete="handleDeleteUpload"
-                        @filter-token="filterUploadsByToken"
-                        @filter-user="filterUploadsByUser" />
-          </div>
-
-          <!-- Load more -->
-          <div v-if="uploadsCursor" class="mt-4">
-            <button @click="loadUploads(true)"
-                    class="w-full glass-card p-3 text-sm text-surface-400 hover:text-surface-100
-                           hover:bg-surface-700/30 transition-colors text-center"
-                    :disabled="uploadsLoading">
-              {{ uploadsLoading ? $t('common.loading') : $t('adminView.loadMoreUploads') }}
-            </button>
-          </div>
-        </template>
+        <UploadList v-if="display === 'uploads'"
+                    all-users
+                    v-model:token="tokenFilter"
+                    @error="error = $event"
+                    @view-user="viewUserInUsersTab" />
       </main>
     </div>
 

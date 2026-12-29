@@ -161,7 +161,7 @@ func NewConfiguration() (config *Configuration) {
 	config.MaxTTL = 2592000     // 30 days
 
 	// Deprecated feature flags default values to ensure backward compatibility <1.3.6
-	// New FeatureFlags default values are defined in feature_flags.go initialization functions
+	// The default values of the new ones are in feature_flags.go
 	config.OneShot = true
 	config.Removable = true
 	config.Stream = true

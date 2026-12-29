@@ -284,3 +284,26 @@ func (b *Backend) GetMetricsCollectors() []prometheus.Collector {
 	}
 	return nil
 }
+
+// forEach runs f on each row of the query, and stops at the first error
+func forEach[T any](query *gorm.DB, f func(row *T) error) error {
+	rows, err := query.Model(new(T)).Rows()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		row := new(T)
+		err = query.ScanRows(rows, row)
+		if err != nil {
+			return err
+		}
+		err = f(row)
+		if err != nil {
+			return err
+		}
+	}
+
+	return rows.Err()
+}

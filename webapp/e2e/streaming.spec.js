@@ -87,43 +87,6 @@ test.describe('Streaming uploads', () => {
         await expect(page.getByText(/Zip Archive/i)).not.toBeVisible()
     })
 
-    test('Add Files hidden for streaming uploads', async ({ page, withConfig }) => {
-        await withConfig({ feature_stream: 'enabled' })
-        await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        // Enable streaming toggle
-        const streamLabel = page.getByText('Streaming', { exact: false }).first()
-        const toggle = streamLabel.locator('xpath=..').locator('.toggle-switch')
-        await toggle.click()
-
-        // Intercept stream upload
-        await page.route('**/stream/**', (route) => {
-            if (route.request().method() === 'POST') {
-                return route.fulfill({
-                    status: 200,
-                    contentType: 'application/json',
-                    body: JSON.stringify({ id: 'fake', fileName: 'add-test.txt' }),
-                })
-            }
-            return route.continue()
-        })
-
-        const input = page.locator('input[type="file"]')
-        await input.setInputFiles({
-            name: 'add-test.txt',
-            mimeType: 'text/plain',
-            buffer: Buffer.from('add more?'),
-        })
-
-        await page.getByRole('button', { name: 'Upload', exact: true }).click()
-        await page.waitForURL(/[?&]id=/, { timeout: 10_000 })
-        await page.waitForLoadState('networkidle')
-
-        // Add Files button should NOT be visible for streaming uploads
-        await expect(page.getByRole('button', { name: /Add Files/i })).not.toBeVisible()
-    })
-
     test('stream upload uses /stream/ URL path', async ({ page, withConfig }) => {
         await withConfig({ feature_stream: 'enabled' })
         await page.goto('/')

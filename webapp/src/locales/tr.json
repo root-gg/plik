@@ -226,9 +226,6 @@
         "files": "Dosya",
         "noStatsAvailable": "İstatistik yok",
         "loadingStats": "İstatistikler yükleniyor...",
-        "loadingUploads": "Yüklemeler getiriliyor...",
-        "noUploadsYet": "Henüz yükleme yok",
-        "loadMoreUploads": "Daha fazla yükleme göster",
         "tokenDescription": "Tokenlar CLI istemcisinin kimliğini doğrular. Bunları {config} dosyanıza ekleyin.",
         "commentOptional": "Yorum (isteğe bağlı)",
         "createToken": "Token oluştur",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "Yüklemeleri sil",
         "showUploadsForToken": "Bu tokena ait yüklemeleri göster",
         "revokeToken": "İptal et",
-        "deleteUploadConfirm": "{id} yüklemesi silinsin mi?",
         "deleteAllUploadsConfirm": "{label} silinsin mi? Bu işlem geri alınamaz.",
         "allYourUploads": "TÜM yüklemeleriniz",
         "allUploadsForToken": "{token} tokenına ait tüm yüklemeler",
@@ -249,8 +245,6 @@
         "editAccountTitle": "Hesabı düzenle",
         "adminSettings": "Yönetici ayarları",
         "failedToLoadStats": "Kullanıcı istatistikleri yüklenemedi",
-        "failedToLoadUploads": "Yüklemeler getirilemedi",
-        "failedToDeleteUpload": "Yükleme silinemedi",
         "failedToDeleteUploads": "Yüklemeler silinemedi",
         "failedToLoadTokens": "Tokenlar yüklenemedi",
         "failedToCreateToken": "Token oluşturulamadı",
@@ -267,6 +261,16 @@
         "missing": "Eksik — yüklenmeyi bekliyor",
         "remove": "Kaldır"
     },
+    "uploadList": {
+        "showingUploadsOf": "{total} yüklemeden {shown} tanesi gösteriliyor",
+        "loadingUploads": "Yüklemeler getiriliyor...",
+        "noUploads": "Yükleme yok",
+        "loadMoreUploads": "Daha fazla yükleme göster",
+        "viewUserInUsersTab": "Kullanıcıyı kullanıcılar sekmesinde görüntüle",
+        "deleteUploadConfirm": "{id} yüklemesi silinsin mi?",
+        "failedToLoadUploads": "Yüklemeler getirilemedi",
+        "failedToDeleteUpload": "Yükleme silinemedi"
+    },
     "uploadControls": {
         "sort": "Sırala:",
         "date": "Tarih",
@@ -281,7 +285,7 @@
         "stream": "akış",
         "extendTTL": "TTL uzatma",
         "password": "parola",
-        "encrypted": "şifreli"
+        "e2ee": "şifreli"
     },
     "loginView": {
         "signInToAccount": "Hesabınıza giriş yapın",
@@ -320,9 +324,6 @@
         "authorizationFailed": "Yetkilendirme başarısız",
         "tryAgain": "Tekrar dene",
         "defaultComment": "CLI istemcisinden oluşturuldu"
-    },
-    "errorView": {
-        "goToUpload": "Yükleme sayfasına git"
     },
     "editUser": {
         "editUser": "Kullanıcıyı düzenle",
@@ -385,19 +386,11 @@
         "impersonate": "Yerine geç",
         "edit": "Düzenle",
         "loadMoreUsers": "Daha fazla kullanıcı göster",
-        "showingUploadsOf": "{total} yüklemeden {shown} tanesi gösteriliyor",
-        "loadingUploads": "Yüklemeler getiriliyor...",
-        "noUploads": "Yükleme yok",
-        "loadMoreUploads": "Daha fazla yükleme göster",
-        "viewUserInUsersTab": "Kullanıcıyı kullanıcılar sekmesinde görüntüle",
         "deleteUserConfirm": "\"{login}\" ({provider}) kullanıcısı silinsin mi? Tüm yüklemeleri ve dosyaları silinecek.",
-        "deleteUploadConfirm": "{id} yüklemesi silinsin mi?",
         "failedToLoadStats": "Sunucu istatistikleri yüklenemedi",
         "failedToLoadUsers": "Kullanıcılar yüklenemedi",
-        "failedToLoadUploads": "Yüklemeler getirilemedi",
         "failedToLoadVersion": "Sürüm bilgisi yüklenemedi",
         "failedToDeleteUser": "Kullanıcı silinemedi",
-        "failedToDeleteUpload": "Yükleme silinemedi",
         "failedToFindUser": "Kullanıcı bulunamadı",
         "failedToCreateUser": "Kullanıcı oluşturulamadı",
         "failedToUpdateUser": "Kullanıcı güncellenemedi",

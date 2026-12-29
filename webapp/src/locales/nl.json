@@ -226,9 +226,6 @@
         "files": "Bestanden",
         "noStatsAvailable": "Geen statistieken beschikbaar",
         "loadingStats": "Statistieken laden...",
-        "loadingUploads": "Uploads laden...",
-        "noUploadsYet": "Nog geen uploads",
-        "loadMoreUploads": "Meer uploads laden",
         "tokenDescription": "Tokens authenticeren de CLI-client. Voeg ze toe aan uw {config}-bestand.",
         "commentOptional": "Opmerking (optioneel)",
         "createToken": "Token aanmaken",
@@ -238,7 +235,6 @@
         "deleteTokenUploads": "Uploads verwijderen",
         "showUploadsForToken": "Uploads voor dit token tonen",
         "revokeToken": "Intrekken",
-        "deleteUploadConfirm": "Upload {id} verwijderen?",
         "deleteAllUploadsConfirm": "{label} verwijderen? Dit kan niet ongedaan worden gemaakt.",
         "allYourUploads": "AL uw uploads",
         "allUploadsForToken": "alle uploads voor token {token}",
@@ -249,8 +245,6 @@
         "editAccountTitle": "Account bewerken",
         "adminSettings": "Admin-instellingen",
         "failedToLoadStats": "Kon gebruikersstatistieken niet laden",
-        "failedToLoadUploads": "Kon uploads niet laden",
-        "failedToDeleteUpload": "Kon upload niet verwijderen",
         "failedToDeleteUploads": "Kon uploads niet verwijderen",
         "failedToLoadTokens": "Kon tokens niet laden",
         "failedToCreateToken": "Kon token niet aanmaken",
@@ -267,6 +261,16 @@
         "missing": "Ontbrekend — wachten op upload",
         "remove": "Verwijderen"
     },
+    "uploadList": {
+        "showingUploadsOf": "{shown} van {total} uploads weergegeven",
+        "loadingUploads": "Uploads laden...",
+        "noUploads": "Geen uploads",
+        "loadMoreUploads": "Meer uploads laden",
+        "viewUserInUsersTab": "Gebruiker bekijken in gebruikerstab",
+        "deleteUploadConfirm": "Upload {id} verwijderen?",
+        "failedToLoadUploads": "Kon uploads niet laden",
+        "failedToDeleteUpload": "Kon upload niet verwijderen"
+    },
     "uploadControls": {
         "sort": "Sorteer:",
         "date": "Datum",
@@ -281,7 +285,7 @@
         "stream": "stream",
         "extendTTL": "TTL verlengen",
         "password": "wachtwoord",
-        "encrypted": "versleuteld"
+        "e2ee": "versleuteld"
     },
     "loginView": {
         "signInToAccount": "Log in op uw account",
@@ -320,9 +324,6 @@
         "authorizationFailed": "Autorisatie mislukt",
         "tryAgain": "Opnieuw proberen",
         "defaultComment": "CLI-login"
-    },
-    "errorView": {
-        "goToUpload": "Naar uploaden"
     },
     "editUser": {
         "editUser": "Gebruiker bewerken",
@@ -385,19 +386,11 @@
         "impersonate": "Nadoen als",
         "edit": "Bewerken",
         "loadMoreUsers": "Meer gebruikers laden",
-        "showingUploadsOf": "{shown} van {total} uploads weergegeven",
-        "loadingUploads": "Uploads laden...",
-        "noUploads": "Geen uploads",
-        "loadMoreUploads": "Meer uploads laden",
-        "viewUserInUsersTab": "Gebruiker bekijken in gebruikerstab",
         "deleteUserConfirm": "Gebruiker \"{login}\" ({provider}) verwijderen? Alle uploads en bestanden worden verwijderd.",
-        "deleteUploadConfirm": "Upload {id} verwijderen?",
         "failedToLoadStats": "Kon serverstatistieken niet laden",
         "failedToLoadUsers": "Kon gebruikers niet laden",
-        "failedToLoadUploads": "Kon uploads niet laden",
         "failedToLoadVersion": "Kon versie-informatie niet laden",
         "failedToDeleteUser": "Kon gebruiker niet verwijderen",
-        "failedToDeleteUpload": "Kon upload niet verwijderen",
         "failedToFindUser": "Kon gebruiker niet vinden",
         "failedToCreateUser": "Kon gebruiker niet aanmaken",
         "failedToUpdateUser": "Kon gebruiker niet bijwerken",

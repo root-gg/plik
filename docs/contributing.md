@@ -109,17 +109,13 @@ This is all still very exploratory/experimental, and subject to change as the co
 | File | Purpose |
 |------|---------|
 | `AGENTS.md` | Entry point for AI agents — tech stack, repo layout, build/test commands, conventions |
-| `ARCHITECTURE.md` | System-wide architecture overview |
-| `server/ARCHITECTURE.md` | Server internals (handlers, middleware, backends) |
-| `client/ARCHITECTURE.md` | CLI client (commands, config, crypto, archive, MCP) |
-| `webapp/ARCHITECTURE.md` | Vue 3 SPA (components, routing, state) |
-| `plik/ARCHITECTURE.md` | Go client library (public API, types) |
+| `ARCHITECTURE.md` | How the parts fit together, why, and the traps. Most folders have their own |
 
 Your agent should read `AGENTS.md` first, then follow pointers to scoped `ARCHITECTURE.md` files for the area being worked on.
 
 ### Agentic Workflows
 
-Pre-built workflows live in `.agent/workflows/` and can be invoked as slash commands:
+Pre-built workflows live in `.agents/workflows/` and can be invoked as slash commands:
 
 | Command | What it does |
 |---------|-------------|

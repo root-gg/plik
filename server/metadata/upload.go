@@ -244,32 +244,23 @@ func (b *Backend) RemoveUpload(uploadID string) (err error) {
 
 // RemoveExpiredUploads soft delete all expired uploads and remove all their files
 func (b *Backend) RemoveExpiredUploads() (removed int, err error) {
-	rows, err := b.db.Model(&common.Upload{}).Where("expire_at < ?", time.Now()).Rows()
-	if err != nil {
-		return 0, fmt.Errorf("unable to fetch expired uploads : %s", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	var errors []error
-	for rows.Next() {
-		upload := &common.Upload{}
-		err = b.db.ScanRows(rows, upload)
-		if err != nil {
-			return 0, fmt.Errorf("unable to fetch next expired upload : %s", err)
-		}
-
+	errors := 0
+	err = forEach(b.db.Where("expire_at < ?", time.Now()), func(upload *common.Upload) error {
 		err := b.RemoveUpload(upload.ID)
 		if err != nil {
+			errors++
 			b.log.Warningf("unable to remove expired upload %s : %s", upload.ID, err)
-			errors = append(errors, err)
-			continue
+		} else {
+			removed++
 		}
-
-		removed++
+		return nil
+	})
+	if err != nil {
+		return removed, fmt.Errorf("unable to fetch expired uploads : %s", err)
 	}
 
-	if len(errors) > 0 {
-		return removed, fmt.Errorf("unable to remove %d expired uploads", len(errors))
+	if errors > 0 {
+		return removed, fmt.Errorf("unable to remove %d expired uploads", errors)
 	}
 
 	return removed, nil
@@ -281,25 +272,13 @@ func (b *Backend) RemoveExpiredUploads() (removed int, err error) {
 func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
 	b.log.Infof("Purging deleted uploads")
 
-	rows, err := b.db.Model(&common.Upload{}).Unscoped().Where("deleted_at IS NOT NULL").Rows()
-	if err != nil {
-		return 0, fmt.Errorf("unable to fetch deleted uploads : %s", err)
-	}
-	defer func() { _ = rows.Close() }()
-
 	errors := 0
-	fixups := 0
-	for rows.Next() {
-		upload := &common.Upload{}
-		err = b.db.ScanRows(rows, upload)
-		if err != nil {
-			return removed, fmt.Errorf("unable to fetch next expired upload : %s", err)
-		}
-
+	err = forEach(b.db.Unscoped().Where("deleted_at IS NOT NULL"), func(upload *common.Upload) error {
 		b.log.Debugf("Purging upload %s", upload.ID)
 
 		// One transaction per upload
-		err = b.db.Transaction(func(tx *gorm.DB) (err error) {
+		purged := false
+		err := b.db.Transaction(func(tx *gorm.DB) (err error) {
 
 			// Ensure all files have been deleted from the data backend
 			var count int64
@@ -315,16 +294,7 @@ func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
 				// for upload to be removed without having all their files removed.
 				// In this case simply remove the files again and stop here.
 				// The files will be deleted from the data backend during the next cleaning cycle
-				err = b.removeUploadFiles(tx, upload.ID)
-				if err != nil {
-					return err
-				}
-
-				// This upload needs another cleaning cycle, don't count it as removed or as an error
-				fixups++
-
-				// We have to return nil to let the transaction commit to update the files status
-				return nil
+				return b.removeUploadFiles(tx, upload.ID)
 			}
 
 			// Delete the upload files from the database
@@ -339,19 +309,20 @@ func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
 				return fmt.Errorf("Unable to delete upload %s : %s", upload.ID, err)
 			}
 
+			purged = true
 			return nil
 		})
 		if err != nil {
 			errors++
 			b.log.Warningf("%s", err.Error())
-		} else {
+		} else if purged {
 			removed++
 		}
+		return nil
+	})
+	if err != nil {
+		return removed, fmt.Errorf("unable to fetch deleted uploads : %s", err)
 	}
-
-	// Fixup transactions return nil to commit, so they increment removed.
-	// Subtract them to get the actual purged count.
-	removed -= fixups
 
 	if errors > 0 {
 		return removed, fmt.Errorf("unable to purge %d deleted uploads", errors)
@@ -361,41 +332,8 @@ func (b *Backend) DeleteRemovedUploads() (removed int, err error) {
 }
 
 // ForEachUpload execute f for every upload in the database
-func (b *Backend) forEachUpload(f func(upload *common.Upload) error, unscoped bool) (err error) {
-	stmt := b.db.Model(&common.Upload{})
-	if unscoped {
-		stmt = stmt.Unscoped()
-	}
-
-	rows, err := stmt.Rows()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		upload := &common.Upload{}
-		err = b.db.ScanRows(rows, upload)
-		if err != nil {
-			return err
-		}
-		err = f(upload)
-		if err != nil {
-			return err
-		}
-	}
-
-	return rows.Err()
-}
-
-// ForEachUpload execute f for every upload in the database
 func (b *Backend) ForEachUpload(f func(upload *common.Upload) error) (err error) {
-	return b.forEachUpload(f, false)
-}
-
-// ForEachUploadUnscoped execute f for every upload in the database even soft deleted ones
-func (b *Backend) ForEachUploadUnscoped(f func(upload *common.Upload) error) (err error) {
-	return b.forEachUpload(f, true)
+	return forEach(b.db, f)
 }
 
 // Deleted upload files can only have two status :

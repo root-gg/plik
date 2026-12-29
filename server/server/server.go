@@ -413,10 +413,6 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	// A chain that only allows authenticated admin users
 	adminChain := stdChain.Append(middleware.Authenticate(false), middleware.AdminOnly)
 
-	// Chains that redirect on error for webapp
-	stdChainWithRedirect := context.NewChain(middleware.RedirectOnFailure).AppendChain(stdChain)
-	tokenChainWithRedirect := context.NewChain(middleware.RedirectOnFailure).AppendChain(tokenChain)
-
 	// Chain that fetches the requested upload and file metadata
 	getFileChain := context.NewChain(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload, middleware.File)
 	userChain := authenticatedChain.Append(middleware.User)
@@ -440,21 +436,21 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	router.Handle("/file/{uploadID}", tokenChain.Append(middleware.Upload).Then(handlers.AddFile)).Methods("POST")
 	router.Handle("/file/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.AddFile)).Methods("POST")
 	router.Handle("/file/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.RemoveFile)).Methods("DELETE")
-	router.Handle("/file/{uploadID}/{fileID}/{filename}", tokenChainWithRedirect.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
+	router.Handle("/file/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.AddFile)).Methods("POST")
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.RemoveFile)).Methods("DELETE")
-	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChainWithRedirect.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
-	router.Handle("/{uploadID:"+common.ShortIDPattern+"}/{filename}", tokenChainWithRedirect.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
-	router.Handle("/archive/{uploadID}/{filename}", tokenChainWithRedirect.Append(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload).Then(handlers.GetArchive)).Methods("HEAD", "GET", "OPTIONS")
+	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
+	router.Handle("/{uploadID:"+common.ShortIDPattern+"}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
+	router.Handle("/archive/{uploadID}/{filename}", tokenChain.Append(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload).Then(handlers.GetArchive)).Methods("HEAD", "GET", "OPTIONS")
 
 	router.Handle("/auth/google/login", authChain.Then(handlers.GoogleLogin)).Methods("GET")
-	router.Handle("/auth/google/callback", stdChainWithRedirect.Then(handlers.GoogleCallback)).Methods("GET")
+	router.Handle("/auth/google/callback", stdChain.Then(handlers.GoogleCallback)).Methods("GET")
 	router.Handle("/auth/ovh/login", authChain.Then(handlers.OvhLogin)).Methods("GET")
-	router.Handle("/auth/ovh/callback", stdChainWithRedirect.Then(handlers.OvhCallback)).Methods("GET")
+	router.Handle("/auth/ovh/callback", stdChain.Then(handlers.OvhCallback)).Methods("GET")
 	router.Handle("/auth/oidc/login", authChain.Then(handlers.OIDCLogin)).Methods("GET")
-	router.Handle("/auth/oidc/callback", stdChainWithRedirect.Then(handlers.OIDCCallback)).Methods("GET")
+	router.Handle("/auth/oidc/callback", stdChain.Then(handlers.OIDCCallback)).Methods("GET")
 	router.Handle("/auth/github/login", authChain.Then(handlers.GitHubLogin)).Methods("GET")
-	router.Handle("/auth/github/callback", stdChainWithRedirect.Then(handlers.GitHubCallback)).Methods("GET")
+	router.Handle("/auth/github/callback", stdChain.Then(handlers.GitHubCallback)).Methods("GET")
 	router.Handle("/auth/local/login", authChain.Then(handlers.LocalLogin)).Methods("POST")
 	router.Handle("/auth/cli/init", stdChain.Then(handlers.CLIAuthInit)).Methods("POST")
 	router.Handle("/auth/cli/approve", authenticatedChain.Then(handlers.CLIAuthApprove)).Methods("POST")

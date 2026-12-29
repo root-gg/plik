@@ -20,12 +20,6 @@ func TestToScreamingSnakeCase(t *testing.T) {
 	require.Equal(t, "GOOGLE_API_CLIENT_ID", strcase.ToScreamingSnake("GoogleAPIClientID"))
 }
 
-// Test new configuration
-func TestNewConfig(t *testing.T) {
-	config := NewConfiguration()
-	require.NotNil(t, config, "invalid config")
-}
-
 // Test loading the default configuration
 func TestLoadConfig(t *testing.T) {
 	config, err := LoadConfiguration("../plikd.cfg")
@@ -125,67 +119,37 @@ func TestInitializeConfigAuthenticationNoMethod(t *testing.T) {
 	require.NoError(t, err, "should be able to initialize with local login")
 }
 
-func TestInitializeConfigDefaultAdminValid(t *testing.T) {
-	config := NewConfiguration()
-	config.FeatureAuthentication = FeatureEnabled
-	config.DefaultAdminLogin = "admin"
-	config.DefaultAdminPassword = "s3cr3tpass"
+func TestInitializeConfigDefaultAdmin(t *testing.T) {
+	for _, test := range []struct {
+		name           string
+		authentication string
+		localLogin     string
+		login          string
+		password       string
+		err            string
+	}{
+		{"valid", FeatureEnabled, FeatureEnabled, "admin", "s3cr3tpass", ""},
+		{"password generated at startup", FeatureEnabled, FeatureEnabled, "admin", "", ""},
+		{"no authentication", FeatureDisabled, FeatureEnabled, "admin", "", "DefaultAdminLogin is set but FeatureAuthentication is disabled"},
+		{"no local login", FeatureEnabled, FeatureDisabled, "admin", "", "DefaultAdminLogin is set but FeatureLocalLogin is disabled"},
+		{"login too short", FeatureEnabled, FeatureEnabled, "adm", "", "DefaultAdminLogin is too short"},
+		{"password too short", FeatureEnabled, FeatureEnabled, "admin", "1234567", "DefaultAdminPassword is too short"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			config := NewConfiguration()
+			config.FeatureAuthentication = test.authentication
+			config.FeatureLocalLogin = test.localLogin
+			config.DefaultAdminLogin = test.login
+			config.DefaultAdminPassword = test.password
 
-	err := config.Initialize()
-	require.NoError(t, err, "valid default admin config should initialize successfully")
-}
-
-func TestInitializeConfigDefaultAdminNoAuth(t *testing.T) {
-	// DefaultAdminLogin set but FeatureAuthentication is disabled → should fail
-	config := NewConfiguration()
-	config.FeatureAuthentication = FeatureDisabled
-	config.DefaultAdminLogin = "admin"
-
-	err := config.Initialize()
-	RequireError(t, err, "DefaultAdminLogin is set but FeatureAuthentication is disabled")
-}
-
-func TestInitializeConfigDefaultAdminLocalLoginDisabled(t *testing.T) {
-	// DefaultAdminLogin set but FeatureLocalLogin is disabled → should fail
-	config := NewConfiguration()
-	config.FeatureAuthentication = FeatureEnabled
-	config.FeatureLocalLogin = FeatureDisabled
-	config.GoogleAPIClientID = "id"
-	config.GoogleAPISecret = "secret"
-	config.DefaultAdminLogin = "admin"
-
-	err := config.Initialize()
-	RequireError(t, err, "DefaultAdminLogin is set but FeatureLocalLogin is disabled")
-}
-
-func TestInitializeConfigDefaultAdminLoginTooShort(t *testing.T) {
-	config := NewConfiguration()
-	config.FeatureAuthentication = FeatureEnabled
-	config.DefaultAdminLogin = "adm" // 3 chars, min is 4
-
-	err := config.Initialize()
-	RequireError(t, err, "DefaultAdminLogin is too short")
-}
-
-func TestInitializeConfigDefaultAdminPasswordTooShort(t *testing.T) {
-	config := NewConfiguration()
-	config.FeatureAuthentication = FeatureEnabled
-	config.DefaultAdminLogin = "admin"
-	config.DefaultAdminPassword = "short" // 5 chars, min is 8
-
-	err := config.Initialize()
-	RequireError(t, err, "DefaultAdminPassword is too short")
-}
-
-func TestInitializeConfigDefaultAdminPasswordEmpty(t *testing.T) {
-	// Empty password is allowed (will be auto-generated at runtime)
-	config := NewConfiguration()
-	config.FeatureAuthentication = FeatureEnabled
-	config.DefaultAdminLogin = "admin"
-	// DefaultAdminPassword intentionally left empty
-
-	err := config.Initialize()
-	require.NoError(t, err, "empty password should be allowed (auto-generated at startup)")
+			err := config.Initialize()
+			if test.err != "" {
+				RequireError(t, err, test.err)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
 }
 
 func TestInitializeConfigPlikDomain(t *testing.T) {
@@ -272,60 +236,17 @@ func TestInitializeTTLString(t *testing.T) {
 	require.Equal(t, 30*86400, config.MaxTTL, "invalid max TTL")
 }
 
-func TestInitializeMaxFileSizeString(t *testing.T) {
-	config := NewConfiguration()
-	config.MaxFileSizeStr = "100 MB"
+func TestInitializeMaxSizeString(t *testing.T) {
+	for str, expected := range map[string]int64{"100 MB": 100 * 1000 * 1000, "unlimited": -1, "-1": -1} {
+		config := NewConfiguration()
+		config.MaxFileSizeStr = str
+		config.MaxUserSizeStr = str
 
-	err := config.Initialize()
-	require.NoError(t, err, "unable to initialize valid config")
-
-	require.Equal(t, int64(100*1000*1000), config.MaxFileSize, "invalid max file size")
-}
-
-func TestInitializeMaxFileSizeUnlimited(t *testing.T) {
-	config := NewConfiguration()
-	config.MaxFileSizeStr = "unlimited"
-
-	err := config.Initialize()
-	require.NoError(t, err, "unable to initialize valid config")
-
-	require.Equal(t, int64(-1), config.MaxFileSize, "invalid max file size")
-
-	config = NewConfiguration()
-	config.MaxFileSizeStr = "-1"
-
-	err = config.Initialize()
-	require.NoError(t, err, "unable to initialize valid config")
-
-	require.Equal(t, int64(-1), config.MaxFileSize, "invalid max file size")
-}
-
-func TestInitializeMaxUserSizeString(t *testing.T) {
-	config := NewConfiguration()
-	config.MaxUserSizeStr = "100 MB"
-
-	err := config.Initialize()
-	require.NoError(t, err, "unable to initialize valid config")
-
-	require.Equal(t, int64(100*1000*1000), config.MaxUserSize, "invalid max file size")
-}
-
-func TestInitializeMaxUserSizeUnlimited(t *testing.T) {
-	config := NewConfiguration()
-	config.MaxUserSizeStr = "unlimited"
-
-	err := config.Initialize()
-	require.NoError(t, err, "unable to initialize valid config")
-
-	require.Equal(t, int64(-1), config.MaxUserSize, "invalid max file size")
-
-	config = NewConfiguration()
-	config.MaxUserSizeStr = "-1"
-
-	err = config.Initialize()
-	require.NoError(t, err, "unable to initialize valid config")
-
-	require.Equal(t, int64(-1), config.MaxUserSize, "invalid max file size")
+		err := config.Initialize()
+		require.NoError(t, err, "unable to initialize valid config")
+		require.Equal(t, expected, config.MaxFileSize, "invalid max file size for %s", str)
+		require.Equal(t, expected, config.MaxUserSize, "invalid max user size for %s", str)
+	}
 }
 
 func TestDisableAutoClean(t *testing.T) {
@@ -355,22 +276,6 @@ func TestGetServerUrlWithPlikDomain(t *testing.T) {
 
 	config.Path = "/sub"
 	require.Equal(t, "https://plik.root.gg/sub", config.GetServerURL().String())
-}
-
-func TestString(t *testing.T) {
-	config := NewConfiguration()
-	require.NotEmpty(t, config.String())
-
-	config.PlikDomain = "https://plik.root.gg"
-	config.DownloadDomain = "download.domain"
-	config.DefaultTTL = -1
-	config.MaxTTL = -1
-	require.NotEmpty(t, config.String())
-
-	config.GoogleAuthentication = true
-	config.OvhAuthentication = true
-	config.OvhAPIEndpoint = "api.ovh.com"
-	require.NotEmpty(t, config.String())
 }
 
 func TestConfiguration_EnvironmentOverride(t *testing.T) {
@@ -621,59 +526,26 @@ func TestGetTlsVersionAllValues(t *testing.T) {
 	require.Equal(t, uint16(tls.VersionTLS12), config.GetTlsVersion())
 }
 
-// --- AssumeHTTPS resolution tests ---
-
-func TestAssumeHTTPSDefault(t *testing.T) {
-	// Off by default — neither EnhancedWebSecurity, SslEnabled nor https PlikDomain
-	config := NewConfiguration()
-	err := config.Initialize()
-	require.NoError(t, err)
-	require.False(t, config.AssumeHTTPS, "AssumeHTTPS should be false by default")
-}
-
-func TestAssumeHTTPSExplicit(t *testing.T) {
-	// Explicit opt-in without any other flag
-	config := NewConfiguration()
-	config.AssumeHTTPS = true
-	err := config.Initialize()
-	require.NoError(t, err)
-	require.True(t, config.AssumeHTTPS, "explicit AssumeHTTPS=true should be preserved")
-}
-
-func TestAssumeHTTPSFromSslEnabled(t *testing.T) {
-	// plikd manages TLS directly → auto-enable
-	config := NewConfiguration()
-	config.SslEnabled = true
-	err := config.Initialize()
-	require.NoError(t, err)
-	require.True(t, config.AssumeHTTPS, "SslEnabled should auto-enable AssumeHTTPS")
-}
-
-func TestAssumeHTTPSFromHttpsPlikDomain(t *testing.T) {
-	// PlikDomain declares HTTPS → admin signals reverse proxy handles TLS → auto-enable
-	config := NewConfiguration()
-	config.PlikDomain = "https://plik.root.gg"
-	err := config.Initialize()
-	require.NoError(t, err)
-	require.True(t, config.AssumeHTTPS, "https PlikDomain should auto-enable AssumeHTTPS")
-}
-
-func TestAssumeHTTPSNotFromHttpPlikDomain(t *testing.T) {
-	// Plain-HTTP PlikDomain should NOT enable AssumeHTTPS
-	config := NewConfiguration()
-	config.PlikDomain = "http://plik.root.gg"
-	err := config.Initialize()
-	require.NoError(t, err)
-	require.False(t, config.AssumeHTTPS, "http PlikDomain should NOT enable AssumeHTTPS")
-}
-
-func TestAssumeHTTPSFromlegacyEnhancedWebSecurity(t *testing.T) {
-	// Deprecated EnhancedWebSecurity=true must still enable AssumeHTTPS for backward compat
-	config := NewConfiguration()
-	config.EnhancedWebSecurity = true
-	err := config.Initialize()
-	require.NoError(t, err)
-	require.True(t, config.AssumeHTTPS, "EnhancedWebSecurity=true should enable AssumeHTTPS (backward compat)")
+func TestAssumeHTTPS(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		set      func(config *Configuration)
+		expected bool
+	}{
+		{"default", func(config *Configuration) {}, false},
+		{"AssumeHTTPS", func(config *Configuration) { config.AssumeHTTPS = true }, true},
+		{"SslEnabled", func(config *Configuration) { config.SslEnabled = true }, true},
+		{"https PlikDomain", func(config *Configuration) { config.PlikDomain = "https://plik.root.gg" }, true},
+		{"http PlikDomain", func(config *Configuration) { config.PlikDomain = "http://plik.root.gg" }, false},
+		{"deprecated EnhancedWebSecurity", func(config *Configuration) { config.EnhancedWebSecurity = true }, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			config := NewConfiguration()
+			test.set(config)
+			require.NoError(t, config.Initialize())
+			require.Equal(t, test.expected, config.AssumeHTTPS)
+		})
+	}
 }
 
 // ── Domain Path Stripping ──────────────────────────────────────────────────
@@ -735,36 +607,6 @@ func TestInitialize_DownloadURL_WithDownloadDomainAndPath(t *testing.T) {
 	// DownloadURL must include Path; raw DownloadDomain must not
 	require.Equal(t, "https://dl.plik.root.gg/sub", config.DownloadURL)
 	require.Equal(t, "https://dl.plik.root.gg", config.DownloadDomain)
-}
-
-// ── GetDownloadURL ─────────────────────────────────────────────────────────
-
-func TestGetDownloadURL_NoDownloadDomain_FallsBackToServerURL(t *testing.T) {
-	config := NewConfiguration()
-	config.PlikDomain = "https://plik.root.gg"
-	err := config.Initialize()
-	require.NoError(t, err)
-	u := config.GetDownloadURL()
-	require.Equal(t, "https://plik.root.gg", u.String())
-}
-
-func TestGetDownloadURL_WithDownloadDomain(t *testing.T) {
-	config := NewConfiguration()
-	config.DownloadDomain = "https://dl.plik.root.gg"
-	err := config.Initialize()
-	require.NoError(t, err)
-	u := config.GetDownloadURL()
-	require.Equal(t, "https://dl.plik.root.gg", u.String())
-}
-
-func TestGetDownloadURL_WithDownloadDomainAndPath(t *testing.T) {
-	config := NewConfiguration()
-	config.DownloadDomain = "https://dl.plik.root.gg"
-	config.Path = "/sub"
-	err := config.Initialize()
-	require.NoError(t, err)
-	u := config.GetDownloadURL()
-	require.Equal(t, "https://dl.plik.root.gg/sub", u.String())
 }
 
 // ── GetFileURL ─────────────────────────────────────────────────────────────

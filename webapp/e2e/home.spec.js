@@ -119,48 +119,38 @@ test.describe('Home view', () => {
         await expect(page.getByText(/uploads? removed/i)).not.toBeVisible({ timeout: 5_000 })
     })
 
-    test('clicking token navigates to uploads with token filter', async ({ authenticatedPage: page }) => {
-        // Create a token with a comment via API
-        const tokenData = await page.evaluate(async () => {
-            const xsrf = document.cookie.match(/(?:^|;\s*)plik-xsrf=([^;]+)/)?.[1] || ''
-            const headers = { 'Content-Type': 'application/json' }
-            if (xsrf) headers['X-XSRFToken'] = xsrf
-            const r = await fetch('/me/token', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers,
-                body: JSON.stringify({ comment: 'filter-test' }),
-            })
-            return r.json()
-        })
+    test('clicking a token shows its uploads', async ({ authenticatedPage: page, request }) => {
+        const main = page.locator('main')
+        const tokenButton = main.locator('.glass-card').filter({ hasText: 'busy script' }).getByTitle('Show uploads for this token')
 
-        // Create an upload linked to that token
-        await page.evaluate(async (token) => {
-            const xsrf = document.cookie.match(/(?:^|;\s*)plik-xsrf=([^;]+)/)?.[1] || ''
-            const headers = { 'Content-Type': 'application/json', 'X-PlikToken': token }
-            if (xsrf) headers['X-XSRFToken'] = xsrf
-            await fetch('/upload', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers,
-                body: JSON.stringify({}),
-            })
-        }, tokenData.token)
-
-        // Navigate to tokens tab
         await page.goto('/#/home/tokens')
-        await page.waitForLoadState('networkidle')
+        await page.getByPlaceholder('Comment (optional)').fill('busy script')
+        await page.getByRole('button', { name: 'Create token' }).click()
+        const token = (await tokenButton.innerText()).trim()
+        const createUpload = () => request.post('/upload', { headers: { 'X-PlikToken': token }, data: {} })
+        const responses = await Promise.all(Array.from({ length: 51 }, createUpload))
+        expect(responses.every(response => response.ok())).toBeTruthy()
+        await uploadTestFile(page, 'without-token.txt')
 
-        // Click the token string link (the button with the token text)
-        const tokenBtn = page.getByRole('button', { name: new RegExp(tokenData.token.substring(0, 8)) }).first()
-        await expect(tokenBtn).toBeVisible({ timeout: 5_000 })
-        await tokenBtn.click()
+        // The token must not be in the address
+        await page.goto('/#/home/tokens')
+        await tokenButton.click()
+        await expect(main.getByText(`token: ${token}`)).toBeVisible()
+        await expect(page).toHaveURL(/#\/home\/uploads$/)
 
-        // Should navigate to uploads tab
-        await page.waitForURL(/home\/uploads/, { timeout: 5_000 })
+        // The uploads come by pages of 50
+        await expect(main.getByText('Showing 50 of 51 uploads')).toBeVisible()
+        await main.getByRole('button', { name: 'Load more uploads' }).click()
+        await expect(main.getByText('Showing 51 of 51 uploads')).toBeVisible()
+        await expect(main.getByText('token: busy script')).toHaveCount(51)
 
-        // Token filter chip should be visible with the truncated token string
-        await expect(page.getByText(tokenData.token.substring(0, 12))).toBeVisible({ timeout: 5_000 })
+        // Only the uploads of the token are deleted
+        await page.getByRole('button', { name: 'Delete uploads' }).click()
+        await page.getByRole('button', { name: 'Confirm' }).click()
+        await expect(main.getByText('No uploads')).toBeVisible()
+
+        await page.getByRole('button', { name: 'Uploads', exact: true }).click()
+        await expect(main.getByText('without-token.txt')).toBeVisible()
     })
 
     test('upload card shows removed file with status badge', async ({ authenticatedPage: page }) => {

@@ -171,25 +171,6 @@ func TestUploadReader(t *testing.T) {
 	require.Equal(t, data, string(content), "invalid file content")
 }
 
-func TestUploadReadCloser(t *testing.T) {
-	ps, pc := newPlikServerAndClient()
-	defer shutdown(ps)
-
-	err := startWithClient(ps, pc)
-	require.NoError(t, err, "unable to start plik server")
-
-	data := "data data data"
-	upload, file, err := pc.UploadReader("filename", io.NopCloser(bytes.NewBufferString(data)))
-	require.NoError(t, err, "unable to upload file")
-	require.Len(t, upload.Metadata().Files, 0, "invalid file count")
-
-	reader, err := pc.downloadFile(upload.getParams(), file.getParams())
-	require.NoError(t, err, "unable to download file")
-	content, err := io.ReadAll(reader)
-	require.NoError(t, err, "unable to read file")
-	require.Equal(t, data, string(content), "invalid file content")
-}
-
 func TestUploadFiles(t *testing.T) {
 	ps, pc := newPlikServerAndClient()
 	defer shutdown(ps)

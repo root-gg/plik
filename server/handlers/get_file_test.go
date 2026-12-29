@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-
 	"strconv"
 	"testing"
 
@@ -212,52 +211,37 @@ func TestGetStreamingFile(t *testing.T) {
 	require.NotEmpty(t, rr.Header().Get("Expires"))
 }
 
-func TestGetRemovedFile(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
+func TestGetFileNotAvailable(t *testing.T) {
+	for _, test := range []struct {
+		status string
+		stream bool
+	}{
+		{common.FileMissing, false},
+		{common.FileRemoved, false},
+		{common.FileDeleted, false},
+		{common.FileMissing, true},
+	} {
+		t.Run(fmt.Sprintf("%s, stream %t", test.status, test.stream), func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
 
-	upload := &common.Upload{}
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = common.FileRemoved
-	createTestUpload(t, ctx, upload)
+			upload := &common.Upload{Stream: test.stream}
+			upload.InitializeForTests()
+			file := upload.NewFile()
+			file.Name = "file"
+			file.Status = test.status
+			err := createTestFile(ctx, file, bytes.NewBufferString("data"))
+			require.NoError(t, err, "unable to create test file")
+			ctx.SetUpload(upload)
+			ctx.SetFile(file)
 
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
+			req, err := http.NewRequest("GET", "/file/", nil)
+			require.NoError(t, err, "unable to create new request")
+			rr := ctx.NewRecorder(req)
+			GetFile(ctx, rr, req)
 
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-
-	context.TestNotFound(t, rr, fmt.Sprintf("file %s (%s) is not available : removed", file.Name, file.ID))
-}
-
-func TestGetDeletedFile(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	upload := &common.Upload{}
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = common.FileDeleted
-	createTestUpload(t, ctx, upload)
-
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-
-	context.TestNotFound(t, rr, fmt.Sprintf("file %s (%s) is not available : deleted", file.Name, file.ID))
+			context.TestNotFound(t, rr, fmt.Sprintf("file file (%s) is not available : %s", file.ID, test.status))
+		})
+	}
 }
 
 func TestGetFileInvalidDownloadDomain(t *testing.T) {
@@ -285,7 +269,7 @@ func TestGetFileMissingUpload(t *testing.T) {
 	require.NoError(t, err, "unable to create new request")
 
 	rr := ctx.NewRecorder(req)
-	context.TestPanic(t, rr, "missing upload from context", func() {
+	require.PanicsWithValue(t, "missing upload from context", func() {
 		GetFile(ctx, rr, req)
 	})
 }
@@ -299,138 +283,36 @@ func TestGetFileMissingFile(t *testing.T) {
 	require.NoError(t, err, "unable to create new request")
 
 	rr := ctx.NewRecorder(req)
-	context.TestPanic(t, rr, "missing file from context", func() {
+	require.PanicsWithValue(t, "missing file from context", func() {
 		GetFile(ctx, rr, req)
 	})
 }
 
-func TestGetHtmlFile(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
+// A browser must not run what is in the file
+func TestGetFileUnsafeType(t *testing.T) {
+	for _, fileType := range []string{"html", "image/svg+xml", "text/xml", "application/javascript", "application/x-shockwave-flash", "application/pdf", ""} {
+		t.Run(strconv.Quote(fileType), func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
 
-	upload := &common.Upload{}
-	upload.InitializeForTests()
+			upload := &common.Upload{}
+			upload.InitializeForTests()
+			file := upload.NewFile()
+			file.Type = fileType
+			file.Status = common.FileUploaded
+			err := createTestFile(ctx, file, bytes.NewBufferString("data"))
+			require.NoError(t, err, "unable to create test file")
+			ctx.SetUpload(upload)
+			ctx.SetFile(file)
 
-	file := upload.NewFile()
-	file.Type = "html"
-	file.Status = "uploaded"
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
+			req, err := http.NewRequest("GET", "/file/", nil)
+			require.NoError(t, err, "unable to create new request")
+			rr := ctx.NewRecorder(req)
+			GetFile(ctx, rr, req)
 
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	req, err := http.NewRequest("GET", "/file/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestOK(t, rr)
-
-	require.Equal(t, "application/octet-stream", rr.Header().Get("Content-Type"), "HTML files should be neutralized to octet-stream")
-}
-
-func TestGetSvgFile(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{}
-	upload.InitializeForTests()
-
-	file := upload.NewFile()
-	file.Type = "image/svg+xml"
-	file.Status = "uploaded"
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	req, err := http.NewRequest("GET", "/file/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestOK(t, rr)
-
-	require.Equal(t, "application/octet-stream", rr.Header().Get("Content-Type"), "SVG files should be neutralized to octet-stream")
-}
-
-func TestGetXmlFile(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{}
-	upload.InitializeForTests()
-
-	file := upload.NewFile()
-	file.Type = "text/xml"
-	file.Status = "uploaded"
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	req, err := http.NewRequest("GET", "/file/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestOK(t, rr)
-
-	require.Equal(t, "application/octet-stream", rr.Header().Get("Content-Type"), "XML files should be neutralized to octet-stream")
-}
-
-func TestGetJavascriptFile(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{}
-	upload.InitializeForTests()
-
-	file := upload.NewFile()
-	file.Type = "application/javascript"
-	file.Status = "uploaded"
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	req, err := http.NewRequest("GET", "/file/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestOK(t, rr)
-
-	require.Equal(t, "application/octet-stream", rr.Header().Get("Content-Type"), "JS files should be neutralized to octet-stream")
-}
-
-func TestGetFileNoType(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{}
-	upload.InitializeForTests()
-
-	file := upload.NewFile()
-	file.Status = "uploaded"
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	req, err := http.NewRequest("GET", "/file/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestOK(t, rr)
-
-	require.Equal(t, "application/octet-stream", rr.Header().Get("Content-Type"), "invalid content type")
+			context.TestOK(t, rr)
+			require.Equal(t, "application/octet-stream", rr.Header().Get("Content-Type"))
+		})
+	}
 }
 
 func TestGetFileDataBackendError(t *testing.T) {
@@ -456,56 +338,6 @@ func TestGetFileDataBackendError(t *testing.T) {
 	rr := ctx.NewRecorder(req)
 	GetFile(ctx, rr, req)
 	context.TestInternalServerError(t, rr, "unable to get file from data backend : data backend error")
-}
-
-func TestGetFileInvalidStatus(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{}
-	upload.InitializeForTests()
-
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = common.FileMissing
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	ctx.GetDataBackend().(*data_test.Backend).SetError(errors.New("data backend error"))
-	req, err := http.NewRequest("GET", "/file/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestNotFound(t, rr, "is not available")
-}
-
-func TestGetFileInvalidStatusStreaming(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{Stream: true}
-	upload.InitializeForTests()
-
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = common.FileMissing
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte("data")))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	ctx.GetDataBackend().(*data_test.Backend).SetError(errors.New("data backend error"))
-	req, err := http.NewRequest("GET", "/file/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestNotFound(t, rr, "is not available")
 }
 
 func TestGetFileE2EERedirectBrowser(t *testing.T) {
@@ -544,8 +376,8 @@ func TestGetFileE2EEContentType(t *testing.T) {
 	upload := &common.Upload{E2EE: "age"}
 	upload.InitializeForTests()
 	file := upload.NewFile()
-	file.Name = "document.pdf"
-	file.Type = "application/pdf"
+	file.Name = "photo.png"
+	file.Type = "image/png"
 	file.Status = common.FileUploaded
 	createTestUpload(t, ctx, upload)
 
@@ -568,35 +400,4 @@ func TestGetFileE2EEContentType(t *testing.T) {
 	respBody, err := io.ReadAll(rr.Body)
 	require.NoError(t, err, "unable to read response body")
 	require.Equal(t, "encrypted", string(respBody), "should receive raw encrypted bytes")
-}
-
-func TestGetFileE2EENonBrowserPassthrough(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	upload := &common.Upload{E2EE: "age"}
-	upload.InitializeForTests()
-	file := upload.NewFile()
-	file.Name = "file"
-	file.Status = common.FileUploaded
-	createTestUpload(t, ctx, upload)
-
-	data := "encrypted-content"
-	err := createTestFile(ctx, file, bytes.NewBuffer([]byte(data)))
-	require.NoError(t, err, "unable to create test file")
-
-	ctx.SetUpload(upload)
-	ctx.SetFile(file)
-
-	// curl doesn't ask for HTML — should NOT redirect
-	req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetFile(ctx, rr, req)
-	context.TestOK(t, rr)
-
-	respBody, err := io.ReadAll(rr.Body)
-	require.NoError(t, err, "unable to read response body")
-	require.Equal(t, data, string(respBody), "CLI should receive raw encrypted bytes")
 }

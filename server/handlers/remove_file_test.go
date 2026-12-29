@@ -112,46 +112,6 @@ func TestRemoveRemovedFile(t *testing.T) {
 	context.TestOK(t, rr)
 }
 
-//func TestRemoveLastFile(t *testing.T) {
-//	ctx := newTestingContext(common.NewConfiguration())
-//	ctx.SetUploadAdmin(true)
-//
-//	data := "data"
-//
-//	upload := &common.Upload{}
-//	upload.Create()
-//
-//	file1 := upload.NewFile()
-//	file1.Name = "file1"
-//	file1.Status = "uploaded"
-//
-//	err := createTestFile(ctx, upload, file1, bytes.NewBuffer([]byte(data)))
-//	require.NoError(t, err, "unable to create test file 1")
-//
-//	createTestUpload(t, ctx, upload)
-//
-//	ctx.SetUpload(upload)
-//	ctx.SetFile(file1)
-//
-//	req, err := http.NewRequest("DELETE", "/file/"+upload.ID+"/"+file1.ID+"/"+file1.Name, bytes.NewBuffer([]byte{}))
-//	require.NoError(t, err, "unable to create new request")
-//
-//	rr := ctx.NewRecorder(req)
-//	RemoveFile(ctx, rr, req)
-//	context.TestOK(t, rr)
-//
-//	respBody, err := io.ReadAll(rr.Body)
-//	require.NoError(t, err, "unable to read response body")
-//	require.Equal(t, "ok", string(respBody))
-//
-//	u, err := ctx.GetMetadataBackend().GetUpload(upload.ID)
-//	require.NoError(t, err, "removed upload still exists")
-//	require.Nil(t, u, "removed upload still exists")
-//
-//	_, err = ctx.GetDataBackend().GetFile(upload, file1.ID)
-//	require.Error(t, err, "removed file still exists")
-//}
-
 func TestRemoveFileNoUpload(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
@@ -176,35 +136,3 @@ func TestRemoveFileNoFile(t *testing.T) {
 	RemoveFile(ctx, rr, req)
 	context.TestInternalServerError(t, rr, "missing file from context")
 }
-
-//
-//func TestRemoveFileMetadataBackendError(t *testing.T) {
-//	ctx := newTestingContext(common.NewConfiguration())
-//	ctx.SetUploadAdmin(true)
-//
-//	data := "data"
-//
-//	upload := &common.Upload{}
-//	upload.Create()
-//
-//	file1 := upload.NewFile()
-//	file1.Name = "file1"
-//	file1.Status = "uploaded"
-//
-//	err := createTestFile(ctx, upload, file1, bytes.NewBuffer([]byte(data)))
-//	require.NoError(t, err, "unable to create test file 1")
-//
-//	createTestUpload(t, ctx, upload)
-//
-//	ctx.SetUpload(upload)
-//	ctx.SetFile(file1)
-//
-//	req, err := http.NewRequest("DELETE", "/file/uploadID/fileID/fileName", bytes.NewBuffer([]byte{}))
-//	require.NoError(t, err, "unable to create new request")
-//
-//	ctx.GetMetadataBackend().(*metadata_test.Backend).SetError(errors.New("metadata backend error"))
-//
-//	rr := ctx.NewRecorder(req)
-//	RemoveFile(ctx, rr, req)
-//	context.TestInternalServerError(t, rr, "unable to update upload metadata : metadata backend error")
-//}

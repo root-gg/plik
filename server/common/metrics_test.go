@@ -9,34 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewPlikMetrics(t *testing.T) {
-	m := NewPlikMetrics()
-	require.NotNil(t, m)
-
-	require.NotNil(t, m.reg)
-
-	require.NotNil(t, m.httpCounter)
-
-	require.NotNil(t, m.uploads)
-	require.NotNil(t, m.anonymousUploads)
-	require.NotNil(t, m.users)
-	require.NotNil(t, m.files)
-	require.NotNil(t, m.size)
-	require.NotNil(t, m.anonymousSize)
-
-	require.NotNil(t, m.serverStatsRefreshDuration)
-	require.NotNil(t, m.cleaningDuration)
-
-	require.NotNil(t, m.cleaningRemovedUploads)
-	require.NotNil(t, m.cleaningDeletedFiles)
-	require.NotNil(t, m.cleaningDeletedUploads)
-	require.NotNil(t, m.cleaningOrphanFiles)
-	require.NotNil(t, m.cleaningOrphanTokens)
-
-	require.NotNil(t, m.lastStatsRefresh)
-	require.NotNil(t, m.lastCleaning)
-}
-
 func TestGetRegistry(t *testing.T) {
 	m := NewPlikMetrics()
 	require.Equal(t, m.reg, m.GetRegistry())

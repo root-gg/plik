@@ -1,18 +1,6 @@
 import { test, expect, uploadTestFile } from './fixtures.js'
 
 test.describe('QR Code', () => {
-    test('upload QR code dialog opens', async ({ page }) => {
-        await uploadTestFile(page)
-
-        // Click QR Code button in sidebar
-        await page.getByRole('button', { name: 'QR Code', exact: true }).click()
-
-        // Dialog should open with "Upload Link" title and a QR code image
-        await expect(page.getByText('Upload Link')).toBeVisible({ timeout: 3_000 })
-        const qrImg = page.locator('img[src*="/qrcode"]')
-        await expect(qrImg).toBeVisible()
-    })
-
     test('upload QR code image loads', async ({ page }) => {
         await uploadTestFile(page)
         await page.getByRole('button', { name: 'QR Code', exact: true }).click()

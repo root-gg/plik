@@ -18,318 +18,80 @@ const FeatureDefault = "default"
 // FeatureForced feature is always on
 const FeatureForced = "forced"
 
-// ValidateFeatureFlag validates a feature flag string value
-func ValidateFeatureFlag(value string) (err error) {
-	return ValidateCustomFeatureFlag(value, []string{FeatureDisabled, FeatureEnabled, FeatureDefault, FeatureForced})
-}
-
-// ValidateCustomFeatureFlag validates a feature flag string value against a list of possible values
-func ValidateCustomFeatureFlag(value string, possibleValues []string) (err error) {
-	if slices.Contains(possibleValues, value) {
-		return nil
-	}
-	return fmt.Errorf("Invalid feature flag value. Expecting : %s", strings.Join(possibleValues, "|"))
-}
-
-// IsFeatureAvailable return true is the feature is available
+// IsFeatureAvailable return true if the feature is available
 func IsFeatureAvailable(value string) bool {
 	return value == FeatureEnabled || value == FeatureDefault || value == FeatureForced
 }
 
-// IsFeatureDefault return true is the feature is enabled by default
+// IsFeatureDefault return true if the feature is enabled by default
 func IsFeatureDefault(value string) bool {
 	return value == FeatureDefault || value == FeatureForced
 }
 
+// initializeFeatureFlags sets the default value of the missing feature flags and refuses invalid values
 func (config *Configuration) initializeFeatureFlags() error {
-	initializations := []func() error{
-		config.initializeFeatureAuthentication,
-		config.initializeFeatureLocalLogin,
-		config.initializeFeatureDeleteAccount,
-		config.initializeFeatureOneShot,
-		config.initializeFeatureRemovable,
-		config.initializeFeatureStream,
-		config.initializeFeaturePassword,
-		config.initializeFeatureComments,
-		config.initializeFeatureSetTTL,
-		config.initializeFeatureExtendTTL,
-		config.initializeFeatureGithub,
-		config.initializeFeatureClients,
-		config.initializeFeatureApiTokens,
-		config.initializeFeatureText,
-		config.initializeFeatureE2EE,
-		config.initializeFeatureShortLink,
-	}
+	onOff := []string{FeatureDisabled, FeatureEnabled}
+	all := []string{FeatureDisabled, FeatureEnabled, FeatureDefault, FeatureForced}
 
-	for _, initialization := range initializations {
-		err := initialization()
-		if err != nil {
-			return err
+	// The deprecated flags are the default values of the flags that replace them
+	fromDeprecated := func(enabled bool) string {
+		if enabled {
+			return FeatureEnabled
 		}
+		return FeatureDisabled
+	}
+	authentication := fromDeprecated(config.Authentication)
+	if config.NoAnonymousUploads {
+		authentication = FeatureForced
 	}
 
-	return nil
-}
-
-func (config *Configuration) initializeFeatureAuthentication() error {
-	if config.FeatureAuthentication == "" {
-		// Use legacy feature flags
-		if config.NoAnonymousUploads {
-			config.FeatureAuthentication = FeatureForced
-		} else {
-			if config.Authentication {
-				config.FeatureAuthentication = FeatureEnabled
-			} else {
-				config.FeatureAuthentication = FeatureDisabled
-			}
+	for _, flag := range []struct {
+		name         string
+		value        *string
+		defaultValue string
+		allowed      []string
+	}{
+		{"FeatureAuthentication", &config.FeatureAuthentication, authentication, all},
+		{"FeatureLocalLogin", &config.FeatureLocalLogin, FeatureEnabled, onOff},
+		{"FeatureDeleteAccount", &config.FeatureDeleteAccount, FeatureEnabled, onOff},
+		{"FeatureOneShot", &config.FeatureOneShot, fromDeprecated(config.OneShot), all},
+		{"FeatureRemovable", &config.FeatureRemovable, fromDeprecated(config.Removable), all},
+		{"FeatureStream", &config.FeatureStream, fromDeprecated(config.Stream), all},
+		{"FeaturePassword", &config.FeaturePassword, fromDeprecated(config.ProtectedByPassword), all},
+		{"FeatureComments", &config.FeatureComments, FeatureEnabled, all},
+		{"FeatureSetTTL", &config.FeatureSetTTL, FeatureEnabled, all},
+		{"FeatureExtendTTL", &config.FeatureExtendTTL, FeatureDisabled, all},
+		{"FeatureGithub", &config.FeatureGithub, FeatureEnabled, onOff},
+		{"FeatureClients", &config.FeatureClients, FeatureEnabled, onOff},
+		{"FeatureApiTokens", &config.FeatureApiTokens, FeatureEnabled, onOff},
+		{"FeatureText", &config.FeatureText, FeatureEnabled, all},
+		{"FeatureE2EE", &config.FeatureE2EE, FeatureEnabled, all},
+		{"FeatureShortLink", &config.FeatureShortLink, FeatureEnabled, all},
+	} {
+		if *flag.value == "" {
+			*flag.value = flag.defaultValue
 		}
-	}
-
-	err := ValidateFeatureFlag(config.FeatureAuthentication)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureAuthentication : %s", err)
-	}
-
-	// Set legacy feature flag for backward compatibility
-	config.Authentication = IsFeatureAvailable(config.FeatureAuthentication)
-	config.NoAnonymousUploads = config.FeatureAuthentication == FeatureForced
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureLocalLogin() error {
-	if config.FeatureLocalLogin == "" {
-		config.FeatureLocalLogin = FeatureEnabled
-	}
-
-	err := ValidateCustomFeatureFlag(config.FeatureLocalLogin, []string{FeatureDisabled, FeatureEnabled})
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureLocalLogin : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureDeleteAccount() error {
-	if config.FeatureDeleteAccount == "" {
-		config.FeatureDeleteAccount = FeatureEnabled
-	}
-
-	err := ValidateCustomFeatureFlag(config.FeatureDeleteAccount, []string{FeatureDisabled, FeatureEnabled})
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureDeleteAccount : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureOneShot() error {
-	if config.FeatureOneShot == "" {
-		// Use legacy feature flags
-		if config.OneShot {
-			config.FeatureOneShot = FeatureEnabled
-		} else {
-			config.FeatureOneShot = FeatureDisabled
+		if !slices.Contains(flag.allowed, *flag.value) {
+			return fmt.Errorf("Invalid value for %s : %s. Expecting : %s", flag.name, *flag.value, strings.Join(flag.allowed, "|"))
 		}
-	}
-
-	err := ValidateFeatureFlag(config.FeatureOneShot)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureOneShot : %s", err)
-	}
-
-	// Set legacy feature flag for backward compatibility
-	config.OneShot = IsFeatureAvailable(config.FeatureOneShot)
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureRemovable() error {
-	if config.FeatureRemovable == "" {
-		// Use legacy feature flags
-		if config.Removable {
-			config.FeatureRemovable = FeatureEnabled
-		} else {
-			config.FeatureRemovable = FeatureDisabled
-		}
-	}
-
-	err := ValidateFeatureFlag(config.FeatureRemovable)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureRemovable : %s", err)
-	}
-
-	// Set legacy feature flag for backward compatibility
-	config.Removable = IsFeatureAvailable(config.FeatureRemovable)
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureStream() error {
-	if config.FeatureStream == "" {
-		// Use legacy feature flags
-		if config.Stream {
-			config.FeatureStream = FeatureEnabled
-		} else {
-			config.FeatureStream = FeatureDisabled
-		}
-	}
-
-	err := ValidateFeatureFlag(config.FeatureStream)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureStream : %s", err)
-	}
-
-	// Set legacy feature flag for backward compatibility
-	config.Stream = IsFeatureAvailable(config.FeatureStream)
-
-	return nil
-}
-
-func (config *Configuration) initializeFeaturePassword() error {
-	if config.FeaturePassword == "" {
-		// Use legacy feature flags
-		if config.ProtectedByPassword {
-			config.FeaturePassword = FeatureEnabled
-		} else {
-			config.FeaturePassword = FeatureDisabled
-		}
-	}
-
-	err := ValidateFeatureFlag(config.FeaturePassword)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeaturePassword : %s", err)
-	}
-
-	// Set legacy feature flag for backward compatibility
-	config.ProtectedByPassword = IsFeatureAvailable(config.FeaturePassword)
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureComments() error {
-	if config.FeatureComments == "" {
-		config.FeatureComments = FeatureEnabled
-	}
-
-	err := ValidateFeatureFlag(config.FeatureComments)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureComments : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureSetTTL() error {
-	if config.FeatureSetTTL == "" {
-		config.FeatureSetTTL = FeatureEnabled
-	}
-
-	err := ValidateFeatureFlag(config.FeatureSetTTL)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureSetTTL : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureExtendTTL() error {
-	if config.FeatureExtendTTL == "" {
-		config.FeatureExtendTTL = FeatureDisabled
-	}
-
-	err := ValidateFeatureFlag(config.FeatureExtendTTL)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureExtendTTL : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureClients() error {
-	if config.FeatureClients == "" {
-		config.FeatureClients = FeatureEnabled
-	}
-
-	err := ValidateCustomFeatureFlag(config.FeatureClients, []string{FeatureDisabled, FeatureEnabled})
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureClients : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureApiTokens() error {
-	if config.FeatureApiTokens == "" {
-		config.FeatureApiTokens = FeatureEnabled
-	}
-
-	err := ValidateCustomFeatureFlag(config.FeatureApiTokens, []string{FeatureDisabled, FeatureEnabled})
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureApiTokens : %s", err)
-	}
-
-	// When authentication is forced (no anonymous uploads) and API tokens are disabled,
-	// also disable CLI client downloads since they won't be usable without token auth.
-	if config.FeatureAuthentication == FeatureForced && config.FeatureApiTokens == FeatureDisabled {
-		config.FeatureClients = FeatureDisabled
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureGithub() error {
-	if config.FeatureGithub == "" {
-		config.FeatureGithub = FeatureEnabled
-	}
-
-	err := ValidateCustomFeatureFlag(config.FeatureGithub, []string{FeatureDisabled, FeatureEnabled})
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureGithub : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureText() error {
-	if config.FeatureText == "" {
-		config.FeatureText = FeatureEnabled
-	}
-
-	err := ValidateFeatureFlag(config.FeatureText)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureText : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureE2EE() error {
-	if config.FeatureE2EE == "" {
-		config.FeatureE2EE = FeatureEnabled
-	}
-
-	err := ValidateFeatureFlag(config.FeatureE2EE)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureE2EE : %s", err)
-	}
-
-	return nil
-}
-
-func (config *Configuration) initializeFeatureShortLink() error {
-	if config.FeatureShortLink == "" {
-		config.FeatureShortLink = FeatureEnabled
-	}
-
-	err := ValidateFeatureFlag(config.FeatureShortLink)
-	if err != nil {
-		return fmt.Errorf("Invalid value for FeatureShortLink : %s", err)
 	}
 
 	if config.ShortLinkLength != 8 && config.ShortLinkLength != 12 {
 		return fmt.Errorf("Invalid value for ShortLinkLength : %d. Expecting : 8|12", config.ShortLinkLength)
 	}
+
+	// Nobody can use the command line client without a token when authentication is forced
+	if config.FeatureAuthentication == FeatureForced && config.FeatureApiTokens == FeatureDisabled {
+		config.FeatureClients = FeatureDisabled
+	}
+
+	// Older clients read the deprecated flags in /config
+	config.Authentication = IsFeatureAvailable(config.FeatureAuthentication)
+	config.NoAnonymousUploads = config.FeatureAuthentication == FeatureForced
+	config.OneShot = IsFeatureAvailable(config.FeatureOneShot)
+	config.Removable = IsFeatureAvailable(config.FeatureRemovable)
+	config.Stream = IsFeatureAvailable(config.FeatureStream)
+	config.ProtectedByPassword = IsFeatureAvailable(config.FeaturePassword)
 
 	return nil
 }

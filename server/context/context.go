@@ -13,26 +13,25 @@ import (
 
 // Context to be propagated throughout the middleware chain
 type Context struct {
-	config              *common.Configuration
-	logger              *logger.Logger
-	metadataBackend     *metadata.Backend
-	dataBackend         data.Backend
-	streamBackend       data.Backend
-	authenticator       *common.SessionAuthenticator
-	metrics             *common.PlikMetrics
-	pagingQuery         *common.PagingQuery
-	sourceIP            net.IP
-	upload              *common.Upload
-	file                *common.File
-	user                *common.User
-	originalUser        *common.User
-	token               *common.Token
-	isWhitelisted       *bool
-	isRedirectOnFailure bool
-	isQuick             bool
-	req                 *http.Request
-	resp                http.ResponseWriter
-	mu                  sync.RWMutex
+	config          *common.Configuration
+	logger          *logger.Logger
+	metadataBackend *metadata.Backend
+	dataBackend     data.Backend
+	streamBackend   data.Backend
+	authenticator   *common.SessionAuthenticator
+	metrics         *common.PlikMetrics
+	pagingQuery     *common.PagingQuery
+	sourceIP        net.IP
+	upload          *common.Upload
+	file            *common.File
+	user            *common.User
+	originalUser    *common.User
+	token           *common.Token
+	isWhitelisted   *bool
+	isQuick         bool
+	req             *http.Request
+	resp            http.ResponseWriter
+	mu              sync.RWMutex
 }
 
 // GetConfig get config from the context.
@@ -273,22 +272,6 @@ func (ctx *Context) SetToken(token *common.Token) {
 	defer ctx.mu.Unlock()
 
 	ctx.token = token
-}
-
-// IsRedirectOnFailure get isRedirectOnFailure from the context.
-func (ctx *Context) IsRedirectOnFailure() bool {
-	ctx.mu.RLock()
-	defer ctx.mu.RUnlock()
-
-	return ctx.isRedirectOnFailure
-}
-
-// SetRedirectOnFailure set isRedirectOnFailure in the context
-func (ctx *Context) SetRedirectOnFailure(isRedirectOnFailure bool) {
-	ctx.mu.Lock()
-	defer ctx.mu.Unlock()
-
-	ctx.isRedirectOnFailure = isRedirectOnFailure
 }
 
 // IsQuick get isQuick from the context.

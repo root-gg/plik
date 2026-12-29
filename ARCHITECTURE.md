@@ -1,495 +1,167 @@
 # Architecture — Plik (System-Wide)
 
-> High-level architecture, package layering, data flows, and API reference for the entire Plik system.
-> For sub-package details, see the scoped ARCHITECTURE.md in each root folder.
+> How the parts of Plik fit together, and the rules they share. Start here, then open the file of the folder you change: see [Where to Look](#where-to-look).
 
 ---
 
-## System Overview
+## Overview
 
-Plik is a temporary file upload system with three main components:
+Plik is a temporary file upload system: files are uploaded, shared with a link, then deleted when they expire.
 
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| **Server** (`plikd`) | `server/` | Go HTTP server — REST API, middleware chain, data/metadata backends |
-| **CLI Client** (`plik`) | `client/` | Multi-platform command-line uploader with archive/crypto support and MCP server mode |
-| **Webapp** | `webapp/` | Vue 3 SPA served by the server |
-| **Go Library** | `plik/` | Public Go client library (used by CLI + e2e tests) |
-
-### Core Abstractions
-
-| Type | Package | Description |
-|------|---------|-------------|
-| `Upload` | `server/common` | Container for files — has TTL, options (OneShot, Stream, Removable, ShortLink), password protection, E2EE scheme |
-| `File` | `server/common` | Individual file within an upload — has status, size, type, md5 |
-| `User` | `server/common` | Authenticated user (local, Google, GitHub, OVH, OIDC) — has quotas |
-| `Token` | `server/common` | Upload token (prefixed opaque: `plik_` + Base62 + CRC32) — authenticates CLI clients on behalf of a user |
-
----
-
-## High-Level Architecture
+| Component | Location | Role |
+|-----------|----------|------|
+| Server (`plikd`) | `server/` | HTTP API, storage of the files and of their metadata. Also serves the web app |
+| Web app | `webapp/` | Vue 3 single-page application |
+| Command line client (`plik`) | `client/` | Uploads, archives, encryption, and an MCP server for AI assistants |
+| Go library | `plik/` | HTTP client of the API, used by the command line client and by the end-to-end tests of the server |
 
 ```mermaid
-graph TD
-    CLI["CLI Client<br/>(client/)"] -->|HTTP API| Server
-    Webapp["Vue 3 Webapp<br/>(webapp/)"] -->|HTTP API| Server
-    GoLib["Go Library<br/>(plik/)"] -->|HTTP API| Server
-    Curl["curl / HTTP"] -->|HTTP API| Server
-
-    subgraph Server ["plikd Server (server/)"]
-        Router["Router<br/>(gorilla/mux)"]
-        MW["Middleware Chain<br/>(context, auth, logging)"]
-        Handlers["HTTP Handlers"]
-        Router --> MW --> Handlers
-    end
-
-    Handlers --> DataBackend["Data Backend<br/>(file / swift / s3 / gcs)"]
-    Handlers --> MetaBackend["Metadata Backend<br/>(sqlite3 / postgres / mysql)"]
+graph LR
+    CLI["Command line client<br/>client/"] --> GoLib["Go library<br/>plik/"]
+    GoLib -->|HTTP API| Server["Server<br/>server/"]
+    Webapp["Web app<br/>webapp/"] -->|HTTP API| Server
+    Curl["curl"] -->|HTTP API| Server
+    Server --> Data["Data backend: content of the files<br/>file, s3, swift, gcs"]
+    Server --> Metadata["Metadata backend: everything else<br/>sqlite3, postgres, mysql"]
 ```
+
+The library and the client use the types of `server/common` (`Upload`, `File`, `Configuration`...), so the JSON messages are defined only once. A change there also changes the API for the web app and for older clients.
+
+## Where to Look
+
+| To change | Read |
+|-----------|------|
+| The API, storage, logins, limits, cleaning | [server/ARCHITECTURE.md](server/ARCHITECTURE.md) |
+| The web app | [webapp/ARCHITECTURE.md](webapp/ARCHITECTURE.md) |
+| The `plik` command, `.plikrc`, encryption, MCP | [client/ARCHITECTURE.md](client/ARCHITECTURE.md) |
+| The Go library, the end-to-end tests of the server | [plik/ARCHITECTURE.md](plik/ARCHITECTURE.md) |
+| The tests with real databases, storage and login provider | [testing/ARCHITECTURE.md](testing/ARCHITECTURE.md) |
+| Release archives, Docker image, Debian packages | [releaser/ARCHITECTURE.md](releaser/ARCHITECTURE.md) |
+| GitHub Actions | [.github/ARCHITECTURE.md](.github/ARCHITECTURE.md) |
+| The Helm chart | [charts/plik/ARCHITECTURE.md](https://github.com/root-gg/plik/blob/master/charts/plik/ARCHITECTURE.md) |
+
+The endpoints, their parameters and their responses are in the [HTTP API reference](https://root-gg.github.io/plik/reference/api), the settings in the [configuration guide](https://root-gg.github.io/plik/guide/configuration).
 
 ---
 
-## Package Layering
+## Life of an Upload
 
-Dependency direction flows left to right. Packages only import from packages to their left.
+An `Upload` is a set of files that share the same options: time to live, one-shot, password... It is done in steps:
 
-```
-common → context → metadata/data → middleware → handlers → cmd → server
-```
+1. `POST /upload` creates the upload, with its options and the names of its files. The response has the IDs and the upload token.
+2. `POST /file/...` sends the files, one request per file.
+3. `GET /file/...` downloads a file, `GET /archive/...` all of them as a zip.
+4. The cleaning routine of the server deletes the files, once the upload has expired or has been deleted.
 
-| Package | Purpose |
-|---------|---------|
-| `server/common` | Shared types (Upload, File, User, Token), config, feature flags, utilities |
-| `server/context` | Custom request context (predates Go stdlib `context.Context`) — carries config, backends, auth state, upload/file/user through the middleware chain |
-| `server/data` | `Backend` interface + implementations (file, swift, s3, gcs, stream, testing) |
-| `server/metadata` | GORM-based metadata storage + migrations (via gormigrate) |
-| `server/middleware` | Middleware chain: auth, logging, source IP, pagination, upload/file resolution, CORS, download domain restriction |
-| `server/handlers` | HTTP handler functions |
-| `server/cmd` | CLI commands (cobra): server start, user management, import/export |
-| `server/server` | HTTP server setup, router configuration, backend initialization |
+`curl --upload-file` does the first two steps in one request (quick upload).
 
----
-
-## Request Lifecycle
-
-Every HTTP request flows through a middleware chain before reaching a handler:
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Router
-    participant Middleware
-    participant Handler
-    participant Data
-    participant Metadata
-
-    Client->>Router: HTTP Request
-    Router->>Middleware: Route match
-    Note over Middleware: 1. Context init (config, backends)
-    Note over Middleware: 2. Source IP extraction
-    Note over Middleware: 3. Logging
-    Note over Middleware: 4. Recovery (panic → error)
-    Note over Middleware: 5. Authentication (cookie/token)
-    Note over Middleware: 6. Upload/File resolution
-    Middleware->>Handler: Context populated
-    Handler->>Metadata: Read/write metadata
-    Handler->>Data: Read/write file data
-    Handler->>Client: HTTP Response
-```
-
-### Middleware Chains
-
-The server defines several middleware chains composed from individual middlewares:
-
-| Chain | Middlewares | Used For |
-|-------|------------|----------|
-| `emptyChain` | Context init only | `/health` |
-| `stdChain` | + SourceIP, Log, Recover | Public endpoints (`/config`, `/version`) |
-| `authChain` | + Authenticate(cookie), Impersonate | OAuth login endpoints |
-| `tokenChain` | + Authenticate(cookie+token), Impersonate | Upload/file operations |
-| `authenticatedChain` | authChain + AuthenticatedOnly | `/me/*` endpoints |
-| `adminChain` | + Authenticate(cookie), AdminOnly | `/stats`, `/users`, `/uploads` |
-
-#### Router-Level Middleware
-
-These run before any chain middleware via `router.Use()`:
-
-| Middleware | Purpose |
-|-----------|---------|
-| `RestrictDownloadDomain` | Blocks non-file routes on the download domain when PlikDomain is also set (redirects to PlikDomain) |
-
-#### File Chain Middleware
-
-Additional middleware in the `getFileChain` for download routes:
-
-| Middleware | Purpose |
-|-----------|---------|
-| `CORSPreflight` | Short-circuits OPTIONS requests before Upload/File/Password middleware |
-| `Upload` | Loads upload metadata from DB |
-| `BlockBotDownload` | Blocks bots from triggering one-shot downloads |
-| `File` | Loads file metadata from DB |
-
----
-
-## File Status State Machine
-
-Files transition through these statuses during their lifecycle:
+### States of a File
 
 ```mermaid
 stateDiagram-v2
-    [*] --> missing : Upload created with file metadata
-    missing --> uploading : File upload starts
-    uploading --> uploaded : File upload completes
-    uploading --> removed : Upload aborted / error (server cleanup)
-    uploaded --> removed : File removed (removable upload or admin)
-    uploaded --> removed : OneShot download completed
-    removed --> deleted : Cleaning routine deletes from data backend
-    missing --> deleted : Upload expires before file is uploaded
+    [*] --> missing : declared
+    missing --> uploading : upload starts
+    uploading --> uploaded : upload ends
+    uploading --> removed : upload fails
+    uploaded --> removed : deleted, expired, or one-shot downloaded
+    removed --> deleted : content deleted from the data backend
+    missing --> deleted : deleted or expired before the upload
+    uploading --> missing : stream fails
+    uploading --> deleted : stream ends
 ```
 
-| Status | Constant | Downloadable? | Description |
-|--------|----------|---------------|-------------|
-| `missing` | `FileMissing` | No | File declared in upload but not yet uploaded (used for stream mode) |
-| `uploading` | `FileUploading` | No | File upload in progress |
-| `uploaded` | `FileUploaded` | **Yes** | File available for download |
-| `removed` | `FileRemoved` | No | Marked for deletion, not yet cleaned |
-| `deleted` | `FileDeleted` | No | Deleted from data backend |
+- Only an `uploaded` file can be downloaded.
+- **A streamed file is never stored**: it can only be downloaded while it is `uploading`. If a stream fails, the file goes back to `missing`, so the uploader can try again with the same ID.
+- A one-shot file becomes `removed` before its first byte is sent, so that two people can't download it.
+- The status is changed in the database only if it is still the expected one. This decides who wins between two requests, or between two servers.
+
+### Links
+
+- The page of an upload is `/#/?id=<upload ID>`. What follows `#` never reaches the server, so the web app can put secrets there.
+- An upload can also have a short link, such as `/k7m2-x9qr`. It is easier to guess, so by default it is only created when asked for: see [Short Links](https://root-gg.github.io/plik/guide/security#short-links).
+- Everywhere the API takes an upload ID, it also takes a short ID.
+- Streamed files always keep their long link. A stream only lives in the memory of the server that receives it: with several servers, the proxy finds this server from the IDs. See [Multi-Instance Deployment](https://root-gg.github.io/plik/features/streaming#multi-instance-deployment).
 
 ---
 
-## Limits & User Quota Overrides
+## Access
 
-Plik enforces limits at two levels: **server-wide defaults** (from config) and **per-user overrides** (stored on the `User` model, set by admins).
+| Sent by the caller | What it allows |
+|--------------------|----------------|
+| Nothing | Download the files of an upload whose ID is known. Upload, unless `FeatureAuthentication = "forced"` |
+| Password of the upload | Download the files of a protected upload |
+| Upload token (`X-UploadToken`) | Everything on this upload: read it without its password, add and delete files, delete it |
+| API token (`X-PlikToken`) | Upload as a user, and everything on the uploads created with **this** token |
+| Session cookie | Everything on the account, the tokens and the uploads of the user. For an administrator: every user and every upload |
 
-### Server-Level Limits (config)
+- **Upload token**: created with each upload. It lets anonymous users manage their uploads. Whoever has it controls the upload, so the API only gives it to the uploader, the owner and the administrators.
+- **API token**: made for the command line client. It gives no access to the account: a leaked token can only upload, and manage the uploads created with it.
+- **Session**: a signed cookie, `plik-session`. The value of the `plik-xsrf` cookie must be sent in the `X-XSRFToken` header with every request that changes something. Otherwise another site could act for the user.
+- **Password**: HTTP Basic authentication for `curl` and the command line client. The web app sends it once and gets a cookie, `plik-unlock-<upload ID>`, which gives the same access for 24 hours.
+- **Removable upload**: anybody who has the link can delete the upload and its files. This is the purpose of this option.
 
-| Config Key | Default | Description |
-|------------|---------|-------------|
-| `MaxFileSizeStr` | `10 GB` | Maximum size of a single file. Supports human-readable values (`"10GB"`, `"unlimited"`, `"-1"`) |
-| `MaxUserSizeStr` | `-1` (unlimited) | Maximum total size of all uploads for a single user |
-| `DefaultTTLStr` | `30d` (2592000s) | TTL applied when client sends `TTL = 0` |
-| `MaxTTLStr` | `30d` (2592000s) | Maximum allowed TTL. `0` = no limit (infinite TTL allowed) |
-| `MaxFilePerUpload` | `1000` | Maximum number of files in a single upload |
+`plik --login` gets an API token without copying it: the client shows a code, the user approves it in the web app, and the client receives the token. See [CLI Authentication](https://root-gg.github.io/plik/features/cli-client#cli-authentication).
 
-### Per-User Overrides
+The login providers are described in [Authentication](https://root-gg.github.io/plik/features/authentication), the steps of a login in [server/ARCHITECTURE.md](server/ARCHITECTURE.md#logins).
 
-Each `User` has three quota fields that can be set by an admin (via `POST /user/{userID}` or `plikd user update` CLI):
+### Uploaded Files Are Not Trusted
 
-| User Field | Type | Effect |
-|------------|------|--------|
-| `MaxFileSize` | `int64` | Overrides server `MaxFileSize` |
-| `MaxUserSize` | `int64` | Overrides server `MaxUserSize` |
-| `MaxTTL` | `int` | Overrides server `MaxTTL` |
+A file can contain a page or a script made to act as the person who opens it. [Security](https://root-gg.github.io/plik/guide/security) explains the protections:
 
-### Special Values
+- The server finds the content type of a file from its content, not from what the uploader says. Only a streamed file keeps the type given by the uploader, as it's sent while it arrives. In both cases, the types that can run code are sent as `application/octet-stream`.
+- Every download has headers that forbid scripts and frames.
+- `DownloadDomain` serves the files from another domain, which doesn't get the cookies of the web app. With `PlikDomain` set too, this domain gives no access to the web app nor to the rest of the API.
 
-| Value | Meaning |
-|-------|---------|
-| `0` | **Use server default** — the user inherits the server-wide limit |
-| `-1` | **Unlimited** — no limit enforced for this user |
-| `> 0` | Specific limit — used as-is, regardless of server config |
+### End-to-End Encryption
 
-### Resolution Order
+The web app and the command line client encrypt files with [age](https://age-encryption.org) and a passphrase before they send them. The server never gets the passphrase. It only knows that the upload is encrypted (`e2ee = "age"`), and refuses files that don't start with the header of age.
 
-When processing a request, limits are resolved via the custom `Context`:
-
-1. **MaxFileSize** (`Context.GetMaxFileSize()`): if `user.MaxFileSize != 0`, use it; otherwise fall back to `config.MaxFileSize`
-2. **MaxUserSize** (`Context.GetUserMaxSize()`): if `user.MaxUserSize > 0`, use that cap; if `user.MaxUserSize < 0`, unlimited; if `0`, fall back to `config.MaxUserSize`. Only applies to authenticated users — anonymous uploads have no user size limit.
-3. **MaxTTL** (in `Context.setTTL()`): if `user.MaxTTL != 0`, use it; otherwise fall back to `config.MaxTTL`. When `maxTTL > 0`, infinite TTL is rejected and requested TTL is capped.
-
-> **Note**: Anonymous uploads (no token/session) use server defaults directly. Per-user overrides can be **more permissive or more restrictive** than server defaults — there is no "admin can only restrict" rule.
+The web app must be able to decrypt what the client sends, and the other way round: see [Encryption](https://root-gg.github.io/plik/features/encryption).
 
 ---
 
-### Public Endpoints (open — no auth required)
+## Limits
 
-| Method | Path | Handler | Description |
-|--------|------|---------|-------------|
-| GET | `/config` | `GetConfiguration` | Server config (feature flags, limits) |
-| GET | `/version` | `GetVersion` | Build info |
-| GET | `/qrcode` | `GetQrCode` | Generate QR code image (?url=, ?size=) |
-| GET | `/health` | `Health` | Health check |
+The [limits of the server](https://root-gg.github.io/plik/guide/configuration#limits) are in its configuration. Three of them can be changed for a user, only by an administrator: the maximum file size, total size and time to live.
 
-### Upload & File Endpoints (token chain — session cookie or X-PlikToken header)
+| Value for a user | Meaning |
+|------------------|---------|
+| `0` | Same limit as the server |
+| `-1` | No limit |
+| `> 0` | This limit, which can be higher or lower than the one of the server |
 
-| Method | Path | Handler | Auth | Description |
-|--------|------|---------|------|-------------|
-| POST | `/` | `AddFile` | Token | Quick upload (auto-create upload + add file) |
-| PUT | `/{filename}` | `AddFile` | Token | Quick upload with the file as the request body (`curl --upload-file`) |
-| POST | `/upload` | `CreateUpload` | Token | Create upload with options |
-| GET | `/upload/{uploadID}` | `GetUpload` | Token | Get upload metadata |
-| DELETE | `/upload/{uploadID}` | `RemoveUpload` | Token | Delete upload |
-| POST | `/upload/{uploadID}/shortlink` | `CreateShortLink` | Token | Give a short link to an existing upload |
-| POST | `/upload/{uploadID}/unlock` | `UnlockUpload` | Upload password or upload token | Set the cookie that lets a browser read a password-protected upload (`stdChain`) |
-| POST | `/file/{uploadID}` | `AddFile` | Token | Add file to upload |
-| POST | `/file/{uploadID}/{fileID}/{filename}` | `AddFile` | Token | Add file with known ID (stream mode) |
-| DELETE | `/file/{uploadID}/{fileID}/{filename}` | `RemoveFile` | Token | Remove file |
-| HEAD/GET | `/file/{uploadID}/{fileID}/{filename}` | `GetFile` | Token | Download file (supports HTTP range requests) |
-| POST | `/stream/{uploadID}/{fileID}/{filename}` | `AddFile` | Token | Stream upload |
-| HEAD/GET | `/stream/{uploadID}/{fileID}/{filename}` | `GetFile` | Token | Stream download |
-| HEAD/GET | `/archive/{uploadID}/{filename}` | `GetArchive` | Token | Download as zip |
-| HEAD/GET | `/{shortID}` | (webapp) | Open | Page of an upload with a short link |
-| HEAD/GET | `/{shortID}/{filename}` | `GetFile` | Token | Download file of an upload with a short link |
+- The total size is a limit per user: anonymous uploads don't have it.
+- A time to live over the maximum is refused, not shortened.
 
-`{uploadID}` can be the ID of an upload or its short ID.
+## Configuration
 
-### Authentication Endpoints
+`server/plikd.cfg` lists all the settings, with comments. Each one can also be set with an environment variable, for example `PLIKD_MAX_FILE_SIZE_STR` for `MaxFileSizeStr`. The environment wins over the file. An array replaces the one of the file, a map is merged into it.
 
-| Method | Path | Handler | Auth | Description |
-|--------|------|---------|------|-------------|
-| GET | `/auth/google/login` | `GoogleLogin` | Cookie | Get Google consent URL |
-| GET | `/auth/google/callback` | `GoogleCallback` | Open | OAuth callback |
-| GET | `/auth/ovh/login` | `OvhLogin` | Cookie | Get OVH consent URL |
-| GET | `/auth/ovh/callback` | `OvhCallback` | Open | OVH callback |
-| GET | `/auth/oidc/login` | `OIDCLogin` | Cookie | Get OIDC consent URL |
-| GET | `/auth/oidc/callback` | `OIDCCallback` | Open | OIDC callback |
-| GET | `/auth/github/login` | `GitHubLogin` | Cookie | Get GitHub consent URL |
-| GET | `/auth/github/callback` | `GitHubCallback` | Open | GitHub OAuth callback |
-| POST | `/auth/local/login` | `LocalLogin` | Cookie | Login with login/password |
-| POST | `/auth/cli/init` | `CLIAuthInit` | Open | Initiate CLI device auth session |
-| POST | `/auth/cli/approve` | `CLIAuthApprove` | Session | Approve CLI login (browser-side) |
-| POST | `/auth/cli/poll` | `CLIAuthPoll` | Open | Poll for CLI auth result (secret required) |
-| GET | `/auth/logout` | `Logout` | Open | Invalidate session |
+Most features have a flag with up to [four states](https://root-gg.github.io/plik/guide/configuration#feature-flags): `disabled`, `enabled`, `default` and `forced`. The web app reads them from `GET /config` to know what to show. **The server must still check them**, as anybody can call the API.
 
-### User Endpoints (authenticated — session cookie required)
+To add a setting, change all of these:
 
-| Method | Path | Handler | Description |
-|--------|------|---------|-------------|
-| GET | `/me` | `UserInfo` | Current user info |
-| DELETE | `/me` | `DeleteAccount` | Delete own account |
-| GET | `/me/token` | `GetUserTokens` | List tokens (paginated) |
-| POST | `/me/token` | `CreateToken` | Create upload token |
-| DELETE | `/me/token/{token}` | `RevokeToken` | Revoke token |
-| GET | `/me/uploads` | `GetUserUploads` | List uploads (paginated, sortable by `sort` (`date`/`size`/`downloads`) and `order` (`desc`/`asc`), filterable by `token` and badge settings: `oneShot`, `removable`, `stream`, `extendTTL`, `password`, `e2ee`) |
-| DELETE | `/me/uploads` | `RemoveUserUploads` | Remove all uploads |
-| GET | `/me/stats` | `GetUserStatistics` | User stats |
+1. `Configuration` and `NewConfiguration()` in `server/common/config.go`, and `server/plikd.cfg`. A feature flag also goes in `feature_flags.go`. **`GET /config` sends this type to everybody: a secret needs the tag `json:"-"`.**
+2. The [Helm chart](https://github.com/root-gg/plik/blob/master/charts/plik/ARCHITECTURE.md#add-a-server-setting). The chart silently ignores a setting that it doesn't know.
+3. `docs/guide/configuration.md`.
 
-### User Management Endpoints (authenticated — session cookie required)
+The [Debian package](releaser/ARCHITECTURE.md#debian-packages) replaces the default paths of `plikd.cfg` by their exact text: don't change these lines.
 
-| Method | Path | Handler | Auth | Description |
-|--------|------|---------|------|-------------|
-| GET | `/user/{userID}` | `UserInfo` | Authenticated | Get user info |
-| POST | `/user/{userID}` | `UpdateUser` | Authenticated | Update user |
-| DELETE | `/user/{userID}` | `DeleteAccount` | Authenticated | Delete user |
+## Compatibility
 
-### Admin Endpoints (admin only — session cookie + admin flag)
-
-| Method | Path | Handler | Description |
-|--------|------|---------|-------------|
-| POST | `/user` | `CreateUser` | Create user |
-| GET | `/stats` | `GetServerStatistics` | Server stats |
-| GET | `/stats/daily` | `GetDailyStatistics` | Files uploaded, data uploaded and downloads per day |
-| GET | `/users` | `GetUsers` | List users (paginated, filterable by `provider` and `admin` status) |
-| GET | `/users/search` | `SearchUsers` | Search users by login/name/email (LIKE query, `q`, `limit`, `provider`, `admin`) |
-| GET | `/uploads` | `GetUploads` | List all uploads (paginated, filterable by `user`, `token`, `sort`, badge settings: `oneShot`, `removable`, `stream`, `extendTTL`, `password`, `e2ee`) |
-
----
-
-## Authentication Flows
-
-### Session Cookie Authentication
-1. User authenticates via `/auth/{provider}/login` → consent URL → `/auth/{provider}/callback`. The `plik-login` cookie ties the callback to the browser that started the login
-2. Server creates JWT session cookie (`plik-session`) signed with server-generated key
-3. XSRF cookie (`plik-xsrf`) must be echoed in `X-XSRFToken` header for mutating requests
-4. Cookies are `Secure` when `AssumeHTTPS` is enabled (auto from `SslEnabled` or HTTPS `PlikDomain`)
-5. A session ends when the password of the user changes, or when their GitHub username or Google address belongs to someone else
-
-### Unlock Cookie (per password-protected upload)
-1. The web app sends the upload password, or the upload token, to `POST /upload/{uploadID}/unlock`
-2. Server sets the `plik-unlock-{uploadID}` cookie, signed with the same server-generated key as the session cookie
-3. The cookie gives the same access as the password, for 24 hours
-4. CLI and API clients, and servers without web interface or with a separate download domain, use HTTP Basic authentication instead
-
-### Upload Token (per-upload)
-1. Every upload gets a random `UploadToken` on creation (returned in the `POST /upload` response)
-2. The token grants admin-like access to that specific upload — add files, remove files, delete the upload
-3. This enables anonymous (non-authenticated) uploads: whoever holds the token controls the upload
-4. Sent in the `X-UploadToken` header for subsequent requests on that upload
-
-### CLI Token (per-user)
-1. Authenticated user creates a CLI token via `POST /me/token`
-2. Token (prefixed opaque: `plik_` + 30 Base62 random chars + 6 Base62 CRC32 checksum, 41 chars total) sent in `X-PlikToken` header or stored in `.plikrc` config
-   - Legacy UUIDv4 tokens remain accepted for backward compatibility
-3. Authenticates CLI clients on behalf of a user — uploads are linked to the user's account for quota tracking
-
-### CLI Device Auth Flow
-1. CLI calls `POST /auth/cli/init` with hostname → receives a code, secret, and verification URL
-2. User opens the verification URL in their browser and approves the login (requires session cookie)
-3. CLI polls `POST /auth/cli/poll` with code + secret → receives the generated token once approved
-4. Token is automatically saved to `~/.plikrc` — identical to tokens created via `POST /me/token`
-5. Sessions are ephemeral (5 min TTL), one-time use, and cleaned by the background routine
-
-### Auth Providers
-
-| Provider | Config Keys | User ID Format |
-|----------|-------------|----------------|
-| Local | — (CLI-created users) | `local:{login}` |
-| Google | `GoogleApiClientID`, `GoogleApiSecret` | `google:{email}` |
-| GitHub | `GitHubApiClientID`, `GitHubApiSecret` | `github:{login}` |
-| OVH | `OvhApiKey`, `OvhApiSecret` | `ovh:{customerCode}` |
-| OIDC | `OIDCClientID`, `OIDCClientSecret`, `OIDCProviderURL` | `oidc:{sub}` |
-
----
-
-## Configuration Model
-
-### TOML File (`plikd.cfg`)
-
-Server configuration is a TOML file. See `server/plikd.cfg` for all options with inline comments.
-
-### Environment Variable Override
-
-Any config parameter can be overridden via env var using SCREAMING_SNAKE_CASE with `PLIKD_` prefix:
-
-```bash
-PLIKD_DEBUG_REQUESTS=true ./plikd
-PLIKD_DATA_BACKEND_CONFIG='{"Directory":"/var/files"}' ./plikd
-```
-
-Arrays are overridden, maps are merged.
-
-### Default Admin Provisioning
-
-Set `DefaultAdminLogin` (and optionally `DefaultAdminPassword`) to have the server automatically create a local admin user on first startup. This runs once after the metadata backend is initialized and is **idempotent** — if the user already exists, it is left untouched. If no password is provided, a random 32-char password is generated and logged at `WARNING` level.
-
-Equivalent env vars: `PLIKD_DEFAULT_ADMIN_LOGIN` / `PLIKD_DEFAULT_ADMIN_PASSWORD`.
-
-In Helm: `plikd.DefaultAdminLogin` (ConfigMap) + `secrets.defaultAdminPassword` (Secret).
-
-### Helm Chart Sync
-
-The Helm chart (`charts/plik/`) mirrors the configuration model. When adding or modifying config fields in `server/common/config.go` or `server/plikd.cfg`, **always update**:
-- `charts/plik/values.yaml` — add the field under `plikd:` with its default value and a `# --` helm-docs annotation
-- `charts/plik/templates/configmap.yaml` — add the explicit key to the template
-- `charts/plik/templates/secret.yaml` — if the field is sensitive, add env var injection (`PLIKD_` prefix)
-- Run `make helm-docs` to regenerate `charts/plik/README.md` (CI will fail if this is forgotten)
-
-#### Helm Chart Persistence
-
-The chart supports two independent PVCs:
-
-| `values.yaml` key | Default path | Purpose | PVC name |
-|-------------------|-------------|---------|----------|
-| `persistence` | `/home/plik/server/files` | Uploaded file data | `<release>` |
-| `dbPersistence` | `/home/plik/server/db` | SQLite metadata database | `<release>-db` |
-
-Both are disabled by default (`enabled: false`) and fall back to `emptyDir` when disabled. For `StatefulSet` kind, both create `volumeClaimTemplates` (always provisioned). The default `MetadataBackendConfig.ConnectionString` is `/home/plik/server/db/plik.db` — this path is valid even without a PVC (the directory is created at runtime).
-
-### Feature Flags
-
-| Value | Meaning |
-|-------|---------|
-| `disabled` | Feature is always off |
-| `enabled` | Feature is opt-in (user can turn on) |
-| `default` | Feature is opt-out (on by default) |
-| `forced` | Feature is always on |
-
-### Special Values
-
-| Value | Meaning | Used In |
-|-------|---------|---------|
-| `0` | Use server default | User quotas (maxFileSize, maxUserSize, maxTTL) |
-| `-1` | Unlimited | User quotas |
-
----
-
-## Data Backend Interface
-
-```go
-type Backend interface {
-    AddFile(file *common.File, reader io.Reader) (err error)
-    GetFile(file *common.File) (reader io.ReadSeekCloser, err error)
-    RemoveFile(file *common.File) (err error)  // must not fail if file not found
-}
-```
-
-### Implementations
-
-| Backend | Package | Storage |
-|---------|---------|---------|
-| `file` | `server/data/file` | Local filesystem directory |
-| `s3` | `server/data/s3` | Amazon S3 / compatible (MinIO) — supports SSE |
-| `swift` | `server/data/swift` | OpenStack Swift |
-| `gcs` | `server/data/gcs` | Google Cloud Storage |
-| `stream` | `server/data/stream` | In-memory pipe (uploader → downloader, nothing stored) |
-| `testing` | `server/data/testing` | In-memory, for tests |
-
----
-
-## Metadata Backend
-
-GORM-based with auto-migrations via gormigrate.
-
-| Driver | Config | Notes |
-|--------|--------|-------|
-| `sqlite3` | `ConnectionString = "/home/plik/server/db/plik.db"` | Default, standalone — path is inside the `dbPersistence` volume |
-| `postgres` | Standard GORM connection string | Distributed / HA |
-| `mysql` | Standard GORM connection string | Distributed / HA |
-
-### Tables
-
-| Table | Model | Description |
-|-------|-------|-------------|
-| `uploads` | `Upload` | Upload metadata, soft-deleted via `DeletedAt` |
-| `files` | `File` | File metadata, FK to uploads |
-| `users` | `User` | User accounts |
-| `tokens` | `Token` | Upload tokens, FK to users |
-| `settings` | `Setting` | Server settings (e.g., auth signing key) |
-| `cli_auth_sessions` | `CLIAuthSession` | Ephemeral CLI device auth sessions (auto-cleaned) |
-| `daily_stats` | `DailyStats` | Files uploaded, data uploaded and downloads of each UTC day |
-| `migrations` | (gormigrate) | Schema migration history |
+Servers and clients are not updated together: an older client must work with a new server, and a new client with an older server. That's why some things exist twice, for example `DownloadDomain` and `DownloadURL` in the API, or the old names of the feature flags. Don't remove or rename a field of the API, of `plikd.cfg` or of `.plikrc`.
 
 ---
 
 ## Documentation
 
-Plik maintains two layers of documentation for different audiences:
+- `docs/` is the [documentation site](https://root-gg.github.io/plik/), made with VitePress. It is for the users and the administrators.
+- The `ARCHITECTURE.md` files are for the people and the coding agents who change the code. They say what the code can't: how the parts fit together, why, and the traps. They are also pages of the site, except those of `charts/plik` and `testing/keycloak`.
+- `changelog/` has one file per version. The client shows them when it updates itself.
 
-### Human-Readable Docs (`docs/`)
+`make docs` builds the site as the CI does. It copies the `ARCHITECTURE.md` files to `docs/architecture/`, and writes the help of the client and the `.plikrc` template in `docs/features/cli-client.md`. Commit this page when it changes, or the CI fails.
 
-A [VitePress](https://vitepress.dev/) site deployed to GitHub Pages. Built with Vue 3 and Vite.
+The build fails on a dead link:
 
-```
-docs/
-├── .vitepress/config.js   ← site config (nav, sidebar, search)
-├── index.md               ← landing page (hero + features)
-├── guide/                 ← getting started, configuration, security
-├── features/              ← CLI client, web UI, authentication
-├── backends/              ← data and metadata backend setup
-├── reference/             ← HTTP API, Prometheus metrics, Go library
-├── operations/            ← reverse proxy, cross-compilation
-├── architecture/          ← links to in-repo ARCHITECTURE.md files
-└── contributing.md        ← dev setup and build instructions
-```
-
-- **Build**: `make docs` (or `cd docs && npm run dev` for local dev server)
-- **Deploy**: Automated via `.github/workflows/pages.yml` on push to `master` when `docs/**` or any `ARCHITECTURE.md` changes
-- **CI**: Build is verified on every PR via `.github/workflows/tests.yaml`. On a PR, the `docker build` comment publishes a Docker image and the `preview` label also deploys it.
-
-**Build pipeline** (`make docs`):
-
-1. `inject_version.sh` — replaces `__VERSION__` placeholders in markdown files with the current version from `gen_build_info.sh`. Only runs in CI (`$CI` env var); skipped locally to avoid dirtying source files.
-2. `copy_architecture.sh` — copies each `ARCHITECTURE.md` from the repo into `docs/architecture/` with cross-link rewriting. These generated files are `.gitignored`.
-3. `npm run build` — runs the VitePress build (includes dead link checking).
-
-### Agent-Readable Docs (`ARCHITECTURE.md` files)
-
-Scoped `ARCHITECTURE.md` files placed in each package directory, designed for AI coding assistants. Each file documents internal structure, key abstractions, data flow, and design decisions. See the list below.
-
-### Changelog (`changelog/`)
-
-One file per version tag (e.g., `changelog/1.3.8`). Used by `gen_build_info.sh` to build the release history exposed via `GET /version` and displayed in the web UI's update notification.
-
----
-
-## Scoped Architecture Docs
-
-For deeper details on each component:
-
-- [server/ARCHITECTURE.md](server/ARCHITECTURE.md) — Server internals
-- [client/ARCHITECTURE.md](client/ARCHITECTURE.md) — CLI client
-- [plik/ARCHITECTURE.md](plik/ARCHITECTURE.md) — Go library
-- [webapp/ARCHITECTURE.md](webapp/ARCHITECTURE.md) — Vue 3 SPA
-- [testing/ARCHITECTURE.md](testing/ARCHITECTURE.md) — Backend integration tests
-- [releaser/ARCHITECTURE.md](releaser/ARCHITECTURE.md) — Release pipeline
-- [.github/ARCHITECTURE.md](.github/ARCHITECTURE.md) — GitHub Actions workflows & CI/CD
+- Between two `ARCHITECTURE.md` files, use a relative path, as above. `docs/copy_architecture.sh` turns it into the address of the page. A new file must be added to this script and to the menu in `docs/.vitepress/config.js`.
+- From an `ARCHITECTURE.md` file to another page of the site, use the full address, so that the link also works on GitHub. The build doesn't check these.

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -128,63 +129,35 @@ func TestGetConfiguration(t *testing.T) {
 }
 
 func TestGetQrCode(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
+	for _, test := range []struct {
+		name     string
+		params   string
+		expected int // Width of the image
+		err      string
+	}{
+		{"default size", "", 250, ""},
+		{"size", "&size=100", 100, ""},
+		{"too big", "&size=10000", 0, "QRCode size must be lower than 1000"},
+		{"negative", "&size=-1", 0, "QRCode size must be positive"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
+			req, err := http.NewRequest("GET", "/qrcode?url="+url.QueryEscape("https://root.gg")+test.params, nil)
+			require.NoError(t, err, "unable to create new request")
 
-	req, err := http.NewRequest("GET", "/qrcode?url="+url.QueryEscape("https://root.gg"), bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetQrCode(ctx, rr, req)
-
-	// Check the status code is what we expect.
-	context.TestOK(t, rr)
-
-	respBody, err := io.ReadAll(rr.Body)
-	require.NoError(t, err, "unable to read response body")
-	require.NotEqual(t, 0, len(respBody), "invalid empty response body")
-	require.Equal(t, "image/png", rr.Header().Get("Content-Type"), "invalid response content type")
-}
-
-func TestGetQrCodeWithSize(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/qrcode?url="+url.QueryEscape("https://root.gg")+"&size=100", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetQrCode(ctx, rr, req)
-
-	// Check the status code is what we expect.
-	context.TestOK(t, rr)
-
-	respBody, err := io.ReadAll(rr.Body)
-	require.NoError(t, err, "unable to read response body")
-	require.NotEqual(t, 0, len(respBody), "invalid empty response body")
-	require.Equal(t, "image/png", rr.Header().Get("Content-Type"), "invalid response content type")
-}
-
-func TestGetQrCodeWithInvalidSize(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/qrcode?url="+url.QueryEscape("https://root.gg")+"&size=10000", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetQrCode(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "QRCode size must be lower than 1000")
-}
-
-func TestGetQrCodeWithInvalidSize2(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/qrcode?url="+url.QueryEscape("https://root.gg")+"&size=-1", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetQrCode(ctx, rr, req)
-
-	context.TestBadRequest(t, rr, "QRCode size must be positive")
+			rr := ctx.NewRecorder(req)
+			GetQrCode(ctx, rr, req)
+			if test.err != "" {
+				context.TestBadRequest(t, rr, test.err)
+				return
+			}
+			context.TestOK(t, rr)
+			require.Equal(t, "image/png", rr.Header().Get("Content-Type"))
+			image, err := png.DecodeConfig(rr.Body)
+			require.NoError(t, err)
+			require.Equal(t, test.expected, image.Width)
+		})
+	}
 }
 
 func TestLogout(t *testing.T) {
@@ -196,59 +169,53 @@ func TestLogout(t *testing.T) {
 	rr := ctx.NewRecorder(req)
 	Logout(ctx, rr, req)
 	context.TestOK(t, rr)
+
+	cookies := rr.Result().Cookies()
+	require.Len(t, cookies, 2, "missing session or xsrf cookie")
+	for _, cookie := range cookies {
+		require.Negative(t, cookie.MaxAge, "cookie %s not deleted", cookie.Name)
+	}
 }
 
 func TestGetRedirectionURL(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
+	for _, test := range []struct {
+		name       string
+		plikDomain string
+		path       string
+		referer    string
+		expected   string
+		err        string
+	}{
+		{name: "no referer", err: "missing referer header"},
+		{name: "invalid referer", referer: ":::foo:::", err: "invalid referer header"},
+		{name: "referer", referer: "https://plik.example.com", expected: "https://plik.example.com/callback"},
+		{name: "referer with a slash", referer: "https://plik.example.com/", expected: "https://plik.example.com/callback"},
+		{name: "referer and path", path: "/path", referer: "https://plik.example.com", expected: "https://plik.example.com/path/callback"},
+		{name: "referer with a slash and path", path: "/path", referer: "https://plik.example.com/", expected: "https://plik.example.com/path/callback"},
+		{name: "PlikDomain", plikDomain: "https://plik.example.com", expected: "https://plik.example.com/callback"},
+		{name: "PlikDomain and path", plikDomain: "https://plik.example.com", path: "/sub", expected: "https://plik.example.com/sub/callback"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			config := common.NewConfiguration()
+			config.PlikDomain = test.plikDomain
+			config.Path = test.path
+			require.NoError(t, config.Initialize())
+			ctx := newTestingContext(config)
 
-	req, err := http.NewRequest("GET", "/auth", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
+			req, err := http.NewRequest("GET", "/auth", nil)
+			require.NoError(t, err, "unable to create new request")
+			req.Header.Set("referer", test.referer)
+			ctx.SetReq(req)
 
-	ctx.SetReq(req)
-
-	// Without referer
-	redirectURL, err := getRedirectURL(ctx, "/callback")
-	require.Error(t, err, "missing no referrer error")
-
-	// With invalid referer
-	req.Header.Set("referer", ":::foo:::")
-	redirectURL, err = getRedirectURL(ctx, "/callback")
-	require.Error(t, err, "missing invalid referrer error")
-
-	// With trailing slash
-	req.Header.Set("referer", "https://plik.root.gg/")
-	redirectURL, err = getRedirectURL(ctx, "/callback")
-	require.NoError(t, err)
-	require.Equal(t, "https://plik.root.gg/callback", redirectURL)
-
-	// Without trailing slash
-	req.Header.Set("referer", "https://plik.root.gg")
-	redirectURL, err = getRedirectURL(ctx, "/callback")
-	require.NoError(t, err)
-	require.Equal(t, "https://plik.root.gg/callback", redirectURL)
-}
-
-func TestGetRedirectionURLWithPath(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	ctx.GetConfig().Path = "/path"
-
-	req, err := http.NewRequest("GET", "/logout", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	ctx.SetReq(req)
-
-	// With trailing slash
-	req.Header.Set("referer", "https://plik.root.gg/")
-	redirectURL, err := getRedirectURL(ctx, "/callback")
-	require.NoError(t, err)
-	require.Equal(t, "https://plik.root.gg/path/callback", redirectURL)
-
-	// Without trailing slash
-	req.Header.Set("referer", "https://plik.root.gg")
-	redirectURL, err = getRedirectURL(ctx, "/callback")
-	require.NoError(t, err)
-	require.Equal(t, "https://plik.root.gg/path/callback", redirectURL)
+			redirectURL, err := getRedirectURL(ctx, "/callback")
+			if test.err != "" {
+				common.RequireError(t, err, test.err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, test.expected, redirectURL)
+		})
+	}
 }
 
 func TestCheckDownloadDomain(t *testing.T) {
@@ -276,40 +243,6 @@ func TestCheckDownloadDomain(t *testing.T) {
 	rr = ctx.NewRecorder(req)
 	checkDownloadDomain(ctx)
 	context.TestBadRequest(t, rr, "Invalid download domain invalid.domain")
-}
-
-func TestGetRedirectionURLWithPlikDomain(t *testing.T) {
-	config := common.NewConfiguration()
-	config.PlikDomain = "https://plik.root.gg"
-	require.NoError(t, config.Initialize())
-
-	ctx := newTestingContext(config)
-
-	req, err := http.NewRequest("GET", "/auth", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-	ctx.SetReq(req)
-
-	// Should use PlikDomain, even without Referer header
-	redirectURL, err := getRedirectURL(ctx, "/callback")
-	require.NoError(t, err)
-	require.Equal(t, "https://plik.root.gg/callback", redirectURL)
-}
-
-func TestGetRedirectionURLWithPlikDomainAndPath(t *testing.T) {
-	config := common.NewConfiguration()
-	config.PlikDomain = "https://plik.root.gg"
-	config.Path = "/sub"
-	require.NoError(t, config.Initialize())
-
-	ctx := newTestingContext(config)
-
-	req, err := http.NewRequest("GET", "/auth", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-	ctx.SetReq(req)
-
-	redirectURL, err := getRedirectURL(ctx, "/callback")
-	require.NoError(t, err)
-	require.Equal(t, "https://plik.root.gg/sub/callback", redirectURL)
 }
 
 func TestCORSHeaders(t *testing.T) {

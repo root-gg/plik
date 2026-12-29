@@ -90,27 +90,6 @@ func TestRemoveUploadNoUpload(t *testing.T) {
 	context.TestInternalServerError(t, rr, "missing upload from context")
 }
 
-//func TestRemoveUploadMetadataBackendError(t *testing.T) {
-//	ctx := newTestingContext(common.NewConfiguration())
-//	ctx.SetUploadAdmin(true)
-//
-//	upload := &common.Upload{}
-//	upload.Create()
-//
-//	createTestUpload(t, ctx, upload)
-//
-//	ctx.SetUpload(upload)
-//
-//	req, err := http.NewRequest("DELETE", "/file/uploadID/fileID/fileName", bytes.NewBuffer([]byte{}))
-//	require.NoError(t, err, "unable to create new request")
-//
-//	ctx.GetMetadataBackend().(*metadata_test.Backend).SetError(errors.New("metadata backend error"))
-//
-//	rr := ctx.NewRecorder(req)
-//	RemoveUpload(ctx, rr, req)
-//	context.TestInternalServerError(t, rr, "unable to remove upload metadata : metadata backend error")
-//}
-
 func TestRemoveUploadDataBackendError(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

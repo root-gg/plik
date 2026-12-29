@@ -88,7 +88,6 @@ func (ctx *Context) Fail(message string, err error, status int) {
 	ctx.mu.Lock()
 	logger := ctx.logger
 	config := ctx.config
-	isRedirectOnFailure := ctx.isRedirectOnFailure
 	req := ctx.req
 	resp := ctx.resp
 	ctx.mu.Unlock()
@@ -121,19 +120,6 @@ func (ctx *Context) Fail(message string, err error, status int) {
 	}
 
 	if req != nil && resp != nil {
-		redirect := false
-		if isRedirectOnFailure {
-			// The web client uses http redirect to get errors
-			// from http redirect and display a nice HTML error message
-			// Only redirect when the request comes from the Plik webapp
-			redirect = common.IsPlikWebapp(req)
-		}
-
-		if config != nil && redirect {
-			url := fmt.Sprintf("%s/#/?err=%s&errcode=%d&uri=%s", config.Path, message, status, req.RequestURI)
-			http.Redirect(resp, req, url, http.StatusMovedPermanently)
-		} else {
-			http.Error(resp, message, status)
-		}
+		http.Error(resp, message, status)
 	}
 }
