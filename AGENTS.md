@@ -117,10 +117,10 @@ make vuln                   # govulncheck (report only)
 ## Conventions
 
 - **Configuration**: TOML file + env var override using SCREAMING_SNAKE_CASE (e.g., `PLIKD_DEBUG_REQUESTS=true`)
-- **Feature flags**: Four states — `disabled`, `enabled` (opt-in), `default` (opt-out), `forced`. Some flags use only a binary subset: e.g. `FeatureClients`, `FeatureApiTokens` (`disabled`/`enabled` only). `FeatureApiTokens=disabled` + `FeatureAuthentication=forced` auto-disables `FeatureClients`.
+- **Feature flags**: Four states — `disabled`, `enabled` (opt-in), `default` (opt-out), `forced`. Some flags use only a binary subset: `FeatureClients`, `FeatureApiTokens`, `FeatureLocalLogin`, `FeatureDeleteAccount`, `FeatureGithub` (`disabled`/`enabled` only). `FeatureApiTokens=disabled` + `FeatureAuthentication=forced` auto-disables `FeatureClients`.
 - **Special values**: `0` = use server default, `-1` = unlimited (for file size, TTL, etc.)
 - **Error handling**: Handlers return HTTP errors; middleware chain panics on missing required context values
-- **ID generation**: Random hex strings (16 chars for files, 16 chars for uploads); short IDs are 8 or 12 characters in groups of 4, like `k7m2-x9qr` (`GenerateShortID`); CLI tokens use prefixed opaque format (`plik_` + 30 Base62 + 6 CRC32, 41 chars total)
+- **ID generation**: Random Base62 strings (16 characters, for files and uploads); short IDs are 8 or 12 characters in groups of 4, like `k7m2-x9qr` (`GenerateShortID`); CLI tokens use prefixed opaque format (`plik_` + 30 Base62 + 6 CRC32, 41 chars total)
 - **Backend interface**: `data.Backend` is the storage abstraction; implementations are swappable via config
 - **Archive compression**: Enabled by default (`EnableArchiveCompression = true`). Can be disabled to `zip.Store` (no compression) on public instances to prevent CPU exhaustion DoS.
 - **Default admin provisioning**: `DefaultAdminLogin` / `DefaultAdminPassword` config options (+ `PLIKD_DEFAULT_ADMIN_LOGIN` / `PLIKD_DEFAULT_ADMIN_PASSWORD` env vars) create a local admin user on first startup via `ensureDefaultAdmin()`. Idempotent — skipped if the user already exists. Intended for bootstrap only; remove from config once a real admin account exists.
@@ -136,7 +136,7 @@ make vuln                   # govulncheck (report only)
   - `charts/plik/templates/secret.yaml` — if the field is a credential, add it under `secrets:` in `values.yaml` and a corresponding key in `secret.yaml`
 - **Helm secrets pattern**: All sensitive credentials must live in the `secrets:` top-level block of `values.yaml`. They are rendered into a `Secret` resource by `secret.yaml`, and injected into the pod via `envFrom.secretRef` (`optional: true`). Never put secrets in the ConfigMap.
 - **BYO Secret (existingSecret)**: Set `secrets.existingSecret: "my-secret-name"` to skip Secret creation and reference an external secret (e.g., Vault, Sealed Secrets, ESO). Use the `plik.secretName` helper in templates to resolve the correct name.
-- **Helm persistence**: the chart has two independent PVCs — `persistence` for uploaded files (`/home/plik/server/files`) and `dbPersistence` for the SQLite database (`/home/plik/server/db`). Both default to `emptyDir` when disabled. The default `MetadataBackendConfig.ConnectionString` is `/home/plik/server/db/plik.db`.
+- **Helm persistence**: the chart has two independent PVCs — `persistence` for uploaded files (`/home/plik/server/files`) and `dbPersistence` for the SQLite database (`/home/plik/server/db`). When disabled, a `Deployment` uses an `emptyDir`; a `StatefulSet` always creates both volumes. The default `MetadataBackendConfig.ConnectionString` is `/home/plik/server/db/plik.db`.
 - **Run tests before committing**: `make lint && make test`
 - **Release process**: Before creating a GitHub release, update the version in `README.md` and move `charts/plik/CHANGELOG.md` entries from `[Unreleased]` to the new version heading
 

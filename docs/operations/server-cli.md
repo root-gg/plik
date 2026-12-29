@@ -11,7 +11,7 @@ With the Debian package, run them as the `plik` user: `sudo -u plik plikd user c
 
 ## User Management
 
-Manage user accounts (local, Google, OVH, OIDC providers).
+Manage user accounts (local, Google, GitHub, OVH, OIDC providers).
 
 ### Create a user
 
@@ -104,7 +104,7 @@ plikd token list
 ### Delete a token
 
 ```bash
-plikd token delete --token xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+plikd token delete --token plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 ## File & Upload Management

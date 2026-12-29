@@ -30,8 +30,8 @@ git diff --cached
 # All local changes (staged + unstaged) vs HEAD
 git diff HEAD
 
-# Changes on branch vs main/master
-git diff main...HEAD
+# Changes on branch vs master
+git diff master...HEAD
 ```
 
 // turbo-all

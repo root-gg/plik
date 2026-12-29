@@ -13,18 +13,19 @@ make clients
 Or build for a specific target:
 
 ```bash
-TARGETS="linux/amd64" make clients
+CLIENT_TARGETS="linux/amd64" make clients
 ```
 
 ## Supported Platforms
 
 Clients are built for:
-- **linux** — amd64, i386, arm, arm64
+- **linux** — amd64, 386, arm, arm64
 - **darwin** — amd64, arm64
-- **windows** — amd64, i386
-- **freebsd** — amd64
+- **windows** — amd64, 386
+- **freebsd** — amd64, 386
+- **openbsd** — amd64, 386
 
-The complete list of targets is defined in the `Makefile`.
+The list is in `releaser/build_clients.sh`.
 
 ## Building for Docker
 

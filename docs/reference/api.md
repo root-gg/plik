@@ -176,7 +176,7 @@ Requires authenticated session cookie.
 | `PATCH` | `/me` | Update self-editable profile fields (`name`, `email`, `theme`, `language`) |
 | `DELETE` | `/me` | Delete own account |
 | `GET` | `/me/token` | List tokens (paginated) |
-| `POST` | `/me/token` | Create upload token `{ "comment": "..." }` |
+| `POST` | `/me/token` | Create token `{ "comment": "..." }` |
 | `DELETE` | `/me/token/{token}` | Revoke token |
 | `GET` | `/me/uploads` | List uploads (paginated, filterable) |
 | `DELETE` | `/me/uploads` | Remove all uploads |
@@ -249,7 +249,7 @@ Upload listing endpoints (`/me/uploads`, `/uploads`) accept these optional query
 |-----------|------|-------------|
 | `sort` | `string` | `size` to sort by total upload size, `downloads` to sort by total downloads (default: `createdAt`) |
 | `user` | `string` | Filter by user ID (admin only) |
-| `token` | `string` | Filter by upload token (admin only) |
+| `token` | `string` | Filter by the user token that created the upload |
 | `oneShot` | `bool` | Filter one-shot uploads |
 | `removable` | `bool` | Filter removable uploads |
 | `stream` | `bool` | Filter stream uploads |

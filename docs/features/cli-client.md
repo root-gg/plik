@@ -23,7 +23,7 @@ sudo mv plik /usr/local/bin/plik
 # Download plik-__VERSION__-windows-amd64.exe from the release page
 ```
 
-Available platforms: `linux-amd64`, `linux-386`, `linux-arm`, `linux-arm64`, `darwin-amd64`, `freebsd-amd64`, `freebsd-386`, `openbsd-amd64`, `openbsd-386`, `windows-amd64`, `windows-386`
+Available platforms: `linux-amd64`, `linux-386`, `linux-arm`, `linux-arm64`, `darwin-amd64`, `darwin-arm64`, `freebsd-amd64`, `freebsd-386`, `openbsd-amd64`, `openbsd-386`, `windows-amd64`, `windows-386`
 
 ### From Plik Web UI
 
@@ -56,7 +56,7 @@ Upload Options:
 
 Server Options:
   --server SERVER           Override server URL
-  --token TOKEN             Set upload token (use '-' to prompt)
+  --token TOKEN             Set API token (use '-' to prompt)
   --insecure                Skip TLS certificate verification
 
 Archive Options:
@@ -113,7 +113,7 @@ Upload successfully created at Sat, 21 Feb 2026 09:02:54 CET :
 README.md :  2.56 KiB / 2.56 KiB [=========================================] 100.00% 719.15 KiB/s 0s
 
 Commands :
-curl -s "http:/127.0.0.1:8080/file/vDPmPEUqc5oCt31T/UZzSdZ7zPgfRiTem/README.md" > 'README.md'
+curl -s "http://127.0.0.1:8080/file/vDPmPEUqc5oCt31T/UZzSdZ7zPgfRiTem/README.md" > 'README.md'
 ```
 
 Create an encrypted archive:
@@ -144,7 +144,7 @@ curl --upload-file /path/to/file http://127.0.0.1:8080/
 With authentication token:
 ```bash
 curl --upload-file /path/to/file \
-     --header 'X-PlikToken: xxxx-xxx-xxxx-xxxxx-xxxxxxxx' \
+     --header 'X-PlikToken: plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' \
      http://127.0.0.1:8080/
 ```
 
@@ -199,13 +199,13 @@ Alternatively, you can create a token manually in the web UI and add it to your 
 
 ```toml
 # ~/.plikrc
-Token = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+Token = "plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 Or pass it on the command line:
 
 ```bash
-plik --token xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx myfile.txt
+plik --token plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx myfile.txt
 ```
 
 ## Configuration (.plikrc)

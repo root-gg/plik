@@ -268,7 +268,7 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter *io.Pip
 			break
 		}
 
-		// Detect the content-type using the 512 first bytes
+		// Detect the content-type from the first bytes
 		if totalBytes == 0 {
 			if bytes.HasPrefix(buf[:bytesRead], []byte(ageHeader)) {
 				mimeType = "application/octet-stream"

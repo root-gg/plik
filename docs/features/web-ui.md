@@ -216,6 +216,6 @@ The web interface includes an inline file viewer for text files (code, logs, mar
 - **Syntax Highlighting**: Automatic detection of hundreds of languages.
 - **JSON Formatting**: Pretty-print and validation buttons for JSON files.
 - **Markdown Preview**: Rendered HTML preview with Code/Preview tabs.
-- **Image Preview**: Inline display for all image types (`image/*`).
+- **Image Preview**: Inline display for all image types (`image/*`), except SVG.
 - **Video Playback**: Native HTML5 player with controls for video files (`video/*`).
 - **Audio Playback**: Native HTML5 player with controls for audio files (`audio/*`).

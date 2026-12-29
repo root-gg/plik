@@ -18,15 +18,18 @@ helm install plik plik/plik
 ```
 
 ### From Source
+
+This needs Go.
+
 ```bash
 git clone https://github.com/root-gg/plik.git
-cd plik/charts/plik
-helm install plik .
+cd plik
+make helm-install
 ```
 
 ## Configuration
 
-The chart supports several modes of deployment. All Plik [configuration](./configuration.md) options are available under the `plikd` key in `values.yaml`.
+The chart supports several modes of deployment. Most Plik [configuration](./configuration.md) options are available under the `plikd` key in `values.yaml`. For HTTPS, use the [ingress](#service-and-ingress).
 
 ### Values Reference
 

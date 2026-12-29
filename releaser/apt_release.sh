@@ -22,8 +22,7 @@ set -e
 #   5. Signs the repo with GPG
 #   6. Commits and pushes to gh-pages (skipped in dry-run mode)
 #
-# The .deb files are left in releases/ so the caller can upload them
-# as GitHub release artifacts alongside other release files.
+# The .deb files stay in releases/ when nothing is pushed. After a push they are deleted: they are in the APT repository.
 #
 
 TAG=$1

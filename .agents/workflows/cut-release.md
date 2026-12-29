@@ -398,7 +398,7 @@ After the release is published:
   - Both packages install without errors
   - `plik --version` and `plikd --version` output `<VERSION>`
   - The systemd service unit is installed
-- [ ] **Verify GitHub release page** — check that the changelog and release artifacts (archives + Helm chart `.tgz` + `.deb` files) are attached
+- [ ] **Verify GitHub release page** — check that the changelog and release artifacts (archives + Helm chart `.tgz`, and the `.deb` files of a pre-release) are attached
 
 ## Important Notes
 

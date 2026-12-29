@@ -99,10 +99,10 @@ Then edit `webapp/src/settings.js` and add your language to the `BUILTIN_LANGUAG
 ```javascript
 export const BUILTIN_LANGUAGES = [
     { name: 'auto', label: 'Auto' },
-    { name: 'en', label: 'English', flag: '/flags/en.svg' },
-    { name: 'fr', label: 'Français', flag: '/flags/fr.svg' },
+    { name: 'en', label: 'English', flag: 'flags/en.svg' },
+    { name: 'fr', label: 'Français', flag: 'flags/fr.svg' },
     // Add your language:
-    { name: 'XX', label: 'Your Language', flag: '/flags/XX.svg' },
+    { name: 'XX', label: 'Your Language', flag: 'flags/XX.svg' },
 ]
 ```
 

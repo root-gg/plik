@@ -32,7 +32,7 @@ Use `webapp/src/locales/en.json` as the source of truth. Translate all values in
 - **Punctuation**: Follow the target language's punctuation rules (e.g. French uses spaces before `:`, `?`, `!`, `;`)
 - **Consistency**: Match the style/register of existing translations (informal but professional). Use the same translated term for a concept everywhere (e.g. don't mix "jeton" and "token" in the same locale).
 
-Save as `webapp/src/locales/XX.json` (2-space indent to match `en.json`).
+Save as `webapp/src/locales/XX.json` (4-space indent, like `en.json`).
 
 ### 3. Create a flag SVG
 
@@ -52,7 +52,7 @@ Example (French tricolor):
 #### `webapp/src/settings.js`
 Add an entry to `BUILTIN_LANGUAGES`:
 ```javascript
-{ name: 'XX', label: 'NativeName', flag: '/flags/XX.svg' },
+{ name: 'XX', label: 'NativeName', flag: 'flags/XX.svg' },
 ```
 The label must be the language's **endonym** (e.g. "Deutsch" not "German", "日本語" not "Japanese").
 
