@@ -38,7 +38,7 @@ function assert_eq() {
 
 function assert_contains() {
     local desc="$1" needle="$2" haystack="$3"
-    if echo "$haystack" | grep -q "$needle"; then
+    if grep -q "$needle" <<< "$haystack"; then
         echo -e "  ${green}✓${endColor} $desc"
         PASS=$((PASS+1))
     else
@@ -309,7 +309,7 @@ QUIET_OUTPUT=$(bash "$PLIK_SH" -u "$PLIK_URL" -q "$TMPDIR/quiet.txt")
 
 assert_not_empty "quiet mode outputs URL" "$QUIET_OUTPUT"
 # In quiet mode output should be just the URL, no curl prefix
-if echo "$QUIET_OUTPUT" | grep -q "^curl"; then
+if grep -q "^curl" <<< "$QUIET_OUTPUT"; then
     echo -e "  ${red}✗${endColor} quiet mode should not output curl command"
     FAIL=$((FAIL+1))
 else
@@ -343,7 +343,7 @@ assert_eq "first download succeeds" "oneshot content" "$OS_DL1"
 OS_DL2=$(eval "$OS_DL_CMD" 2>/dev/null)
 OS_STATUS=$?
 # Second download should fail (file deleted)
-if echo "$OS_DL2" | grep -qi "not found\|deleted\|error\|gone"; then
+if grep -qi "not found\|deleted\|error\|gone" <<< "$OS_DL2"; then
     echo -e "  ${green}✓${endColor} second download fails (file deleted)"
     PASS=$((PASS+1))
 elif [ "$OS_DL2" == "oneshot content" ]; then

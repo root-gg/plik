@@ -39,7 +39,7 @@ test.describe('Admin view', () => {
     })
 
     test('create and delete user', async ({ authenticatedPage: page }) => {
-        await page.goto('/#/admin')
+        await page.goto('/#/admin/users?provider=github')
         await page.waitForLoadState('networkidle')
 
         // Click "Create User" sidebar button to open modal
@@ -56,13 +56,10 @@ test.describe('Admin view', () => {
         await page.getByRole('button', { name: 'Create', exact: true }).click()
         await page.waitForLoadState('networkidle')
 
-        // Switch to Users tab to see the new user
-        await page.getByRole('button', { name: 'Users', exact: true }).click()
-        await page.waitForLoadState('networkidle')
-
-        // Wait for the new user to appear in the main content area
+        // The new user is shown alone, even if the previous list can't have them
         const mainContent = page.locator('main')
-        await expect(mainContent.getByText('testuser').first()).toBeVisible({ timeout: 5_000 })
+        await expect(mainContent.getByText('testuser', { exact: true })).toBeVisible()
+        await expect(mainContent.getByText('Showing 1 of 1 users')).toBeVisible()
 
         // Delete the user — find the Delete button in the testuser's row
         const userCards = mainContent.locator('.glass-card').filter({ hasText: 'testuser' })
@@ -74,6 +71,8 @@ test.describe('Admin view', () => {
 
         // User should no longer appear (give some time for UI to update)
         await expect(mainContent.getByText('testuser')).not.toBeVisible({ timeout: 5_000 })
+        await expect(mainContent.getByText('No users')).toBeVisible()
+        await expect(mainContent.getByText(/Showing/)).toBeHidden()
     })
 
     test('an admin gets their own account back after acting as another user', async ({ authenticatedPage: page }) => {
@@ -86,6 +85,11 @@ test.describe('Admin view', () => {
         await page.locator('main .glass-card').filter({ hasText: login }).getByTitle('Impersonate').click()
         await page.getByRole('button', { name: 'local', exact: true }).click()
         await expect(page).toHaveURL(/admin\/users\?provider=local/) // still allowed here
+
+        // Their own account can't be deleted
+        await page.goto(`/#/admin/users?user=local:${ADMIN_LOGIN}`)
+        await expect(page.getByText('Showing 1 of 1 users')).toBeVisible()
+        await expect(page.locator('main').getByRole('button', { name: 'Delete', exact: true })).toBeDisabled()
 
         await page.goto('/#/home')
         await page.getByRole('button', { name: 'Edit account', exact: true }).click()
@@ -406,6 +410,24 @@ test.describe('Admin users filter controls', () => {
 
         // Should show "No users"
         await expect(mainContent.getByText('No users')).toBeVisible({ timeout: 5_000 })
+    })
+
+    test('users are sorted by the space they use', async ({ authenticatedPage: page }) => {
+        await uploadTestFile(page)
+        const user = await apiCreateUser(page, 'nofiles', 'nofiles1234', false)
+
+        try {
+            await goToUsersTab(page)
+            const cards = page.locator('main .glass-card.p-4')
+            await expect(cards.first()).toContainText('nofiles')
+            await expect(cards.first()).toContainText('used: 0 B')
+
+            await page.getByRole('button', { name: 'Size', exact: true }).click()
+            await expect(cards.first()).toContainText(ADMIN_LOGIN)
+            await expect(cards.first()).toContainText(/used: [1-9]/)
+        } finally {
+            if (user?.id) await apiDeleteUser(page, user.id)
+        }
     })
 
     test('Back comes back to the same filter, then to the list without it', async ({ authenticatedPage: page }) => {

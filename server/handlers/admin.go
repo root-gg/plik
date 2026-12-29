@@ -6,7 +6,16 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
+	"github.com/root-gg/plik/server/metadata"
 )
+
+func parseUserFilters(req *http.Request) metadata.UserFilters {
+	return metadata.UserFilters{
+		ID:       req.URL.Query().Get("user"),
+		Provider: req.URL.Query().Get("provider"),
+		Admin:    parseBoolFilter(req, "admin"),
+	}
+}
 
 // GetUsers return users
 func GetUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
@@ -17,18 +26,10 @@ func GetUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Request)
 		return
 	}
 
-	pagingQuery := ctx.GetPagingQuery()
+	filters := parseUserFilters(req)
+	sortBySize := req.URL.Query().Get("sort") == "size"
 
-	provider := req.URL.Query().Get("provider")
-
-	var admin *bool
-	if adminStr := req.URL.Query().Get("admin"); adminStr != "" {
-		isAdmin := adminStr == "true"
-		admin = &isAdmin
-	}
-
-	// Get users
-	users, cursor, err := ctx.GetMetadataBackend().GetUsers(provider, admin, false, pagingQuery)
+	users, cursor, err := ctx.GetMetadataBackend().GetUsers(filters, sortBySize, ctx.GetPagingQuery())
 	if err != nil {
 		ctx.InternalServerError("unable to get users", err)
 		return
@@ -38,7 +39,7 @@ func GetUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Request)
 	// Note: not in the same transaction as the paginated query above, so the total
 	// may be slightly inconsistent with the results if users are created/deleted
 	// concurrently. This is acceptable for an admin UI counter.
-	total, err := ctx.GetMetadataBackend().CountUsers(provider, admin)
+	total, err := ctx.GetMetadataBackend().CountUsers(filters)
 	if err != nil {
 		ctx.InternalServerError("unable to count users", err)
 		return
@@ -63,14 +64,6 @@ func SearchUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	provider := req.URL.Query().Get("provider")
-
-	var admin *bool
-	if adminStr := req.URL.Query().Get("admin"); adminStr != "" {
-		isAdmin := adminStr == "true"
-		admin = &isAdmin
-	}
-
 	limit := 5
 	if limitStr := req.URL.Query().Get("limit"); limitStr != "" {
 		if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
@@ -81,7 +74,7 @@ func SearchUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		limit = 20
 	}
 
-	users, err := ctx.GetMetadataBackend().SearchUsers(q, provider, admin, limit)
+	users, err := ctx.GetMetadataBackend().SearchUsers(q, parseUserFilters(req), limit)
 	if err != nil {
 		ctx.InternalServerError("unable to search users", err)
 		return

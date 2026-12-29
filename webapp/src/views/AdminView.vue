@@ -13,6 +13,7 @@ import {
 import { getUploadRoute } from '../address.js'
 import { humanReadableSize, quotaLabel, ttlLabel } from '../utils.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import SortControls from '../components/SortControls.vue'
 import UploadList from '../components/UploadList.vue'
 import UserForm from '../components/UserForm.vue'
 import DailyStats from '../components/DailyStats.vue'
@@ -41,12 +42,13 @@ const usersFilters = computed(() => ({
     user: route.query.user || '', // show only this user, e.g. local:jane
     provider: route.query.provider || '',
     admin: route.query.admin || '', // '' | 'true' | 'false'
-    order: route.query.order || 'desc', // 'desc' | 'asc'
+    sort: route.query.sort || 'date',
+    order: route.query.order || 'desc',
 }))
 
-/** setUsersFilter('order', 'asc') adds ?order=asc to the address, a default value is removed from it */
+/** setUsersFilter('sort', 'size') adds ?sort=size to the address, a default value is removed from it */
 function setUsersFilter(name, value) {
-    const isDefault = !value || value === 'desc'
+    const isDefault = !value || value === 'date' || value === 'desc'
     router.push({ query: { ...route.query, user: undefined, [name]: isDefault ? undefined : value } })
 }
 
@@ -99,12 +101,9 @@ function loadUsers() {
 
 async function loadNextUsers() {
     const current = userList.value
-    const { user, ...filters } = usersFilters.value
     current.loading = true
     try {
-        const { results, total, after } = user
-            ? { results: (await searchUsers({ q: user, limit: 20 })).filter(({ id }) => id === user) }
-            : await getAdminUsers({ ...filters, after: current.after, limit: 50 })
+        const { results, total, after } = await getAdminUsers({ ...usersFilters.value, after: current.after, limit: 50 })
         current.users.push(...results)
         current.total = total
         current.after = after
@@ -153,8 +152,8 @@ function openCreateUser() {
 }
 
 async function createUser(user) {
-    const created = await apiCreateUser(user)
-    userList.value?.users.unshift(created)
+    const { id } = await apiCreateUser(user)
+    showUsersView(id) // the current list may not have the new user, e.g. with a filter
 }
 
 function openEditUser(user) {
@@ -163,8 +162,13 @@ function openEditUser(user) {
 
 async function saveUser(user) {
     const updated = await updateUser(user)
-    userList.value.users = userList.value.users.map(u => u.id === updated.id ? updated : u)
+    userList.value.users = userList.value.users.map(u => u.id === updated.id ? { ...updated, totalSize: u.totalSize } : u)
     if (updated.id === auth.user.id) setUser(updated)
+}
+
+/** The account you logged in with, or the one you act as */
+function isCurrentUser(user) {
+    return [auth.originalUser?.id, auth.user?.id].includes(user.id)
 }
 
 function handleDeleteUser(user) {
@@ -174,6 +178,7 @@ function handleDeleteUser(user) {
             try {
                 await apiDeleteUser(user.id)
                 userList.value.users = userList.value.users.filter(u => u.id !== user.id)
+                userList.value.total--
             } catch (err) {
                 error.value = $t('adminView.failedToDeleteUser')
             }
@@ -409,24 +414,7 @@ watch(() => display.value === 'users' && usersFilters.value, shown => { if (show
 
           <!-- Sort / filter controls -->
           <div class="glass-card p-3 mb-4 space-y-2 text-sm">
-            <div class="flex flex-wrap items-center gap-4">
-              <!-- Sort by -->
-              <div class="flex items-center gap-2 text-surface-400">
-                <span>{{ $t('adminView.sort') }}</span>
-                <button class="text-accent-400">{{ $t('adminView.date') }}</button>
-              </div>
-              <!-- Order -->
-              <div class="flex items-center gap-2 text-surface-400">
-                <span>{{ $t('adminView.order') }}</span>
-                <button @click="setUsersFilter('order', 'desc')"
-                        :class="usersFilters.order === 'desc' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
-                        class="transition-colors">{{ $t('adminView.desc') }}</button>
-                <span class="text-surface-600">|</span>
-                <button @click="setUsersFilter('order', 'asc')"
-                        :class="usersFilters.order === 'asc' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
-                        class="transition-colors">{{ $t('adminView.asc') }}</button>
-              </div>
-            </div>
+            <SortControls :filters="usersFilters" :sorts="['date', 'size']" @set-filter="setUsersFilter" />
 
             <!-- Provider filter -->
             <div class="flex flex-wrap items-center gap-2 text-surface-400">
@@ -490,6 +478,7 @@ watch(() => display.value === 'users' && usersFilters.value, shown => { if (show
 
                 <!-- Quotas -->
                 <div class="sm:w-1/4 text-xs text-surface-500 space-y-1">
+                  <p class="text-surface-300">{{ $t('adminView.usedSizeLabel', { value: humanReadableSize(user.totalSize) }) }}</p>
                   <p>{{ $t('adminView.maxFileSizeLabel', { value: quotaLabel(user.maxFileSize, $t) }) }}</p>
                   <p>{{ $t('adminView.maxUserSizeLabel', { value: quotaLabel(user.maxUserSize, $t) }) }}</p>
                   <p>{{ $t('adminView.maxTTLLabel', { value: ttlLabel(user.maxTTL, $t) }) }}</p>
@@ -517,8 +506,8 @@ watch(() => display.value === 'users' && usersFilters.value, shown => { if (show
                     {{ $t('adminView.edit') }}
                   </button>
                   <button @click="handleDeleteUser(user)"
-                          :disabled="user.id === auth.user?.id"
-                          :class="user.id === auth.user?.id ? 'opacity-30 cursor-not-allowed' : 'hover:text-red-300 hover:bg-red-500/10'"
+                          :disabled="isCurrentUser(user)"
+                          :class="isCurrentUser(user) ? 'opacity-30 cursor-not-allowed' : 'hover:text-red-300 hover:bg-red-500/10'"
                           class="text-xs text-red-400 border border-red-500/30
                                  rounded-lg px-3 py-1.5 transition-colors">
                     {{ $t('common.delete') }}
