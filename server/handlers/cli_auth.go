@@ -207,21 +207,11 @@ func CLIAuthPoll(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	if session.Status == "pending" {
-		resp.Header().Set("Content-Type", "application/json")
-		_, _ = resp.Write([]byte(`{"status":"pending"}`))
-		return
+	// The token is given only once
+	if session.Status == "approved" {
+		_ = ctx.GetMetadataBackend().DeleteCLIAuthSession(session.Code)
 	}
-
-	// Session is approved — return token and delete session (one-time consumption)
-	result := common.CLIAuthPollResponse{
-		Status: "approved",
-		Token:  session.Token,
-	}
-
-	// Delete the session after consumption
-	_ = ctx.GetMetadataBackend().DeleteCLIAuthSession(session.Code)
 
 	resp.Header().Set("Content-Type", "application/json")
-	common.WriteJSONResponse(resp, result)
+	common.WriteJSONResponse(resp, common.CLIAuthPollResponse{Status: session.Status, Token: session.Token})
 }
