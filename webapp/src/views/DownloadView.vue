@@ -475,6 +475,7 @@ async function decryptAndDownload(file) {
   }
 
   isDecrypting.value = true
+  uploadError.value = null
   try {
     const resp = await fetchFile(upload.value, getFileURL(upload.value, file))
     const blob = await decryptStream(resp.body, e2eePassphrase.value)
@@ -485,7 +486,8 @@ async function decryptAndDownload(file) {
     a.click()
     URL.revokeObjectURL(a.href)
   } catch (err) {
-    uploadError.value = $t('downloadView.decryptionFailed', { error: err.message })
+    const wrongPassphrase = err.message.startsWith('no identity matched') // thrown by age-encryption
+    uploadError.value = $t('downloadView.decryptionFailed', { error: wrongPassphrase ? $t('downloadView.wrongPassphrase') : err.message })
   } finally {
     isDecrypting.value = false
   }
