@@ -1,7 +1,6 @@
 package plik
 
 import (
-	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -35,6 +34,7 @@ func loginAndGetXSRF(t *testing.T, baseURL string, login string, password string
 	return browserClient, xsrfCookie.Value
 }
 
+// The requests are written in JSON: the clients already installed send these fields
 func TestCLIAuth_FullFlow(t *testing.T) {
 	ps, _ := newPlikServerAndClient()
 	defer shutdown(ps)
@@ -56,8 +56,7 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	require.NoError(t, err, "unable to create user")
 
 	// Step 1: CLI initiates auth session
-	initBody, _ := json.Marshal(common.CLIAuthInitRequest{Hostname: "test-host"})
-	initResp, err := http.Post(baseURL+"/auth/cli/init", "application/json", bytes.NewBuffer(initBody))
+	initResp, err := http.Post(baseURL+"/auth/cli/init", "application/json", strings.NewReader(`{"hostname":"test-host"}`))
 	require.NoError(t, err, "cli init request failed")
 	defer initResp.Body.Close()
 	require.Equal(t, http.StatusOK, initResp.StatusCode)
@@ -73,8 +72,8 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	require.Equal(t, 300, initResult.ExpiresIn)
 
 	// Step 2: CLI polls — should be pending
-	pollBody, _ := json.Marshal(common.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
-	pollResp, err := http.Post(baseURL+"/auth/cli/poll", "application/json", bytes.NewBuffer(pollBody))
+	pollBody := `{"code":"` + initResult.Code + `","secret":"` + initResult.Secret + `"}`
+	pollResp, err := http.Post(baseURL+"/auth/cli/poll", "application/json", strings.NewReader(pollBody))
 	require.NoError(t, err, "cli poll request failed")
 	defer pollResp.Body.Close()
 	require.Equal(t, http.StatusOK, pollResp.StatusCode)
@@ -88,8 +87,8 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	// Step 3: User logs in via browser and approves
 	browserClient, xsrfToken := loginAndGetXSRF(t, baseURL, "cliuser", "clipassword")
 
-	approveBody, _ := json.Marshal(common.CLIAuthApproveRequest{Code: initResult.Code, Comment: "my-workstation"})
-	approveReq, err := http.NewRequest("POST", baseURL+"/auth/cli/approve", bytes.NewBuffer(approveBody))
+	approveBody := `{"code":"` + initResult.Code + `","comment":"my-workstation"}`
+	approveReq, err := http.NewRequest("POST", baseURL+"/auth/cli/approve", strings.NewReader(approveBody))
 	require.NoError(t, err)
 	approveReq.Header.Set("Content-Type", "application/json")
 	approveReq.Header.Set("X-XSRFToken", xsrfToken)
@@ -99,8 +98,7 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	require.Equal(t, http.StatusOK, approveResp.StatusCode)
 
 	// Step 4: CLI polls — should now be approved with token
-	pollBody2, _ := json.Marshal(common.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
-	pollResp2, err := http.Post(baseURL+"/auth/cli/poll", "application/json", bytes.NewBuffer(pollBody2))
+	pollResp2, err := http.Post(baseURL+"/auth/cli/poll", "application/json", strings.NewReader(pollBody))
 	require.NoError(t, err, "cli poll request failed")
 	defer pollResp2.Body.Close()
 	require.Equal(t, http.StatusOK, pollResp2.StatusCode)
@@ -119,8 +117,7 @@ func TestCLIAuth_FullFlow(t *testing.T) {
 	require.Equal(t, user.ID, token.UserID)
 
 	// Step 6: Session should be consumed (one-time use)
-	pollBody3, _ := json.Marshal(common.CLIAuthPollRequest{Code: initResult.Code, Secret: initResult.Secret})
-	pollResp3, err := http.Post(baseURL+"/auth/cli/poll", "application/json", bytes.NewBuffer(pollBody3))
+	pollResp3, err := http.Post(baseURL+"/auth/cli/poll", "application/json", strings.NewReader(pollBody))
 	require.NoError(t, err, "cli poll request failed")
 	defer pollResp3.Body.Close()
 	require.Equal(t, http.StatusNotFound, pollResp3.StatusCode)
