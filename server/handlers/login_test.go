@@ -64,7 +64,11 @@ func (provider *fakeProvider) ServeHTTP(resp http.ResponseWriter, req *http.Requ
 		}
 		answer = provider.profile
 		if req.URL.Path == "/orgs" {
-			answer = provider.orgs
+			orgs := provider.orgs
+			if req.FormValue("per_page") != "100" && len(orgs) > 30 {
+				orgs = orgs[:30] // like GitHub
+			}
+			answer = orgs
 		}
 	case "/auth/credential":
 		var login struct{ Redirection string }
