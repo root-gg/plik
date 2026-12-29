@@ -141,7 +141,7 @@ func TestBackend_GetUserFromProvider(t *testing.T) {
 		{"same name", "github:jane", "1", "github:jane"},
 		{"renamed", "github:jane-doe", "1", "github:jane"},
 		{"renamed to the name of someone else", "github:bob", "1", "github:jane"},
-		{"someone else has the name", "github:jane", "4", "github:jane"}, // refused by AcceptsProviderUserID
+		{"someone else has the name", "github:jane", "4", "github:jane"}, // refused by AcceptsProfile
 		{"two users", "github:bobby", "2", "github:bobby"},
 		{"no provider user ID yet", "github:old", "5", "github:old"},
 		{"unknown", "github:new", "6", ""},

@@ -61,10 +61,15 @@ func GetUserID(provider string, login string) string {
 	return fmt.Sprintf("%s:%s", provider, login)
 }
 
-// AcceptsProviderUserID return false if the GitHub username or the Google address of the user now belongs to someone else.
-// Users who didn't log in since Plik 1.5 don't have a provider user ID yet.
-func (user *User) AcceptsProviderUserID(providerUserID string) bool {
-	return user.ProviderUserID == "" || user.ProviderUserID == providerUserID
+// AcceptsProfile return false if the profile sent by the login provider is the one of someone else:
+//   - the GitHub username or the Google address of the user now belongs to them
+//   - MySQL finds the user oidc:admin when the provider says Admin
+func (user *User) AcceptsProfile(profile *User) bool {
+	if user.ProviderUserID != "" {
+		return user.ProviderUserID == profile.ProviderUserID
+	}
+	// GitHub and Google users who didn't log in since Plik 1.5 don't have a provider user ID yet
+	return profile.ProviderUserID != "" || user.ID == profile.ID
 }
 
 // SessionDigest is saved in the sessions of the user, they end when it changes:
