@@ -43,16 +43,7 @@ var providerHTTPClient = &http.Client{Timeout: 10 * time.Second}
 
 // setLoginCookie remembers a login in the browser that starts it. A negative maxAge deletes the cookie.
 func setLoginCookie(ctx *context.Context, resp http.ResponseWriter, login url.Values, maxAge int) {
-	config := ctx.GetConfig()
-	http.SetCookie(resp, &http.Cookie{
-		Name:     loginCookieName,
-		Value:    login.Encode(),
-		Path:     config.GetPath(),
-		MaxAge:   maxAge,
-		Secure:   config.AssumeHTTPS,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	})
+	http.SetCookie(resp, ctx.GetAuthenticator().NewCookie(loginCookieName, login.Encode(), maxAge))
 }
 
 // getLoginCookie returns the login started in this browser, empty if there is none

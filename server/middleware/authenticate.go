@@ -41,7 +41,7 @@ func getUserFromSessionCookie(ctx *context.Context) (*common.User, *common.HTTPE
 	sessionCookie, err := req.Cookie(common.SessionCookieName)
 	if err == nil && sessionCookie != nil {
 		// Parse session cookie
-		uid, xsrf, sessionDigest, err := ctx.GetAuthenticator().ParseSessionCookie(sessionCookie.Value)
+		session, err := ctx.GetAuthenticator().ParseSessionCookie(sessionCookie.Value)
 		if err != nil {
 			return nil, common.NewHTTPError("invalid session", nil, http.StatusForbidden)
 		}
@@ -52,20 +52,20 @@ func getUserFromSessionCookie(ctx *context.Context) (*common.User, *common.HTTPE
 			if xsrfHeader == "" {
 				return nil, common.NewHTTPError("missing xsrf header", nil, http.StatusForbidden)
 			}
-			if xsrf != xsrfHeader {
+			if session.XSRFToken != xsrfHeader {
 				return nil, common.NewHTTPError("invalid xsrf header", nil, http.StatusForbidden)
 			}
 		}
 
 		// Get user from session
-		user, err := ctx.GetMetadataBackend().GetUser(uid)
+		user, err := ctx.GetMetadataBackend().GetUser(session.UserID)
 		if err != nil {
 			return nil, common.NewHTTPError("unable to get user from session", err, http.StatusInternalServerError)
 		}
 		if user == nil {
 			return nil, common.NewHTTPError("invalid session : user does not exists", nil, http.StatusForbidden)
 		}
-		if sessionDigest != user.SessionDigest() {
+		if session.Digest != user.SessionDigest() {
 			return nil, common.NewHTTPError("invalid session : the password or the account has changed", nil, http.StatusForbidden)
 		}
 
@@ -103,7 +103,7 @@ func Authenticate(allowToken bool) context.Middleware {
 				if err != nil {
 					// The session is still valid when the database fails
 					if err.StatusCode == http.StatusForbidden {
-						common.Logout(resp, ctx.GetAuthenticator())
+						ctx.GetAuthenticator().Logout(resp)
 					}
 					ctx.Error(err)
 					return

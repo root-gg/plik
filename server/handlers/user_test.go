@@ -516,9 +516,9 @@ func TestUpdateUser_PasswordSession(t *testing.T) {
 	context.TestOK(t, rr)
 	cookies := rr.Result().Cookies()
 	require.Len(t, cookies, 2, "missing session cookies")
-	_, _, sessionDigest, err := ctx.GetAuthenticator().ParseSessionCookie(cookies[0].Value)
+	session, err := ctx.GetAuthenticator().ParseSessionCookie(cookies[0].Value)
 	require.NoError(t, err, "invalid session cookie")
-	require.Equal(t, user.SessionDigest(), sessionDigest, "session of the old password")
+	require.Equal(t, user.SessionDigest(), session.Digest, "session of the old password")
 
 	// An admin doesn't need the current password and must not get a session of the user
 	ctx.SetUser(&common.User{ID: "local:admin", IsAdmin: true})

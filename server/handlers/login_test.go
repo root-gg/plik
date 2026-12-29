@@ -115,7 +115,7 @@ func newLoginContext(t *testing.T) (*context.Context, *fakeProvider) {
 	require.NoError(t, InitOIDCDiscovery(server.URL))
 
 	ctx := newTestingContext(config)
-	ctx.SetAuthenticator(&common.SessionAuthenticator{SignatureKey: "sigkey", SessionTimeout: 60})
+	ctx.SetAuthenticator(&common.SessionAuthenticator{SignatureKey: "sigkey", SessionTimeout: 60, Path: config.GetPath()})
 	return ctx, provider
 }
 
@@ -208,10 +208,10 @@ func requireLoggedIn(t *testing.T, ctx *context.Context, rr *httptest.ResponseRe
 	require.NoError(t, err)
 	require.NotNil(t, user, "missing user")
 
-	sessionUserID, _, digest, err := ctx.GetAuthenticator().ParseSessionCookie(cookies[common.SessionCookieName].Value)
+	session, err := ctx.GetAuthenticator().ParseSessionCookie(cookies[common.SessionCookieName].Value)
 	require.NoError(t, err)
-	require.Equal(t, userID, sessionUserID)
-	require.Equal(t, user.SessionDigest(), digest, "the session is not valid")
+	require.Equal(t, userID, session.UserID)
+	require.Equal(t, user.SessionDigest(), session.Digest, "the session is not valid")
 	return user
 }
 
@@ -325,7 +325,7 @@ func TestLoginCanceledByTheUser(t *testing.T) {
 // The cookie has to come back with the callback, with and without HTTPS
 func TestLoginCookie(t *testing.T) {
 	ctx, _ := newLoginContext(t)
-	ctx.GetConfig().AssumeHTTPS = true
+	ctx.GetAuthenticator().SecureCookies = true
 
 	rr := httptest.NewRecorder()
 	setLoginCookie(ctx, rr, url.Values{"state": {"a b&c"}}, loginTimeout)
@@ -341,7 +341,7 @@ func TestLoginCookie(t *testing.T) {
 	require.Equal(t, "a b&c", getLoginCookie(req).Get("state"))
 
 	// Browsers refuse Secure cookies without HTTPS
-	ctx.GetConfig().AssumeHTTPS = false
+	ctx.GetAuthenticator().SecureCookies = false
 	rr = httptest.NewRecorder()
 	setLoginCookie(ctx, rr, nil, loginTimeout)
 	require.False(t, rr.Result().Cookies()[0].Secure)
