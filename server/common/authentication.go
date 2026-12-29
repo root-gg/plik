@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	uuid "github.com/nu7hatch/gouuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -60,14 +59,9 @@ func (sa *SessionAuthenticator) NewCookie(name string, value string, maxAge int)
 
 // GenAuthCookies generate the cookies that open a session for the user
 func (sa *SessionAuthenticator) GenAuthCookies(user *User) (sessionCookie *http.Cookie, xsrfCookie *http.Cookie, err error) {
-	xsrfToken, err := uuid.NewV4()
-	if err != nil {
-		return nil, nil, fmt.Errorf("unable to generate xsrf token")
-	}
-
 	session := &Session{
 		UserID:    user.ID,
-		XSRFToken: xsrfToken.String(),
+		XSRFToken: GenerateRandomID(32),
 		CreatedAt: time.Now().Unix(),
 		Digest:    user.SessionDigest(),
 	}

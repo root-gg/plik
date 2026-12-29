@@ -62,7 +62,7 @@ func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		Code:      session.Code,
 		Secret:    session.Secret,
 		VerifyURL: verifyURL,
-		ExpiresIn: 300,
+		ExpiresIn: int(common.CLIAuthSessionTTL.Seconds()),
 	}
 
 	resp.Header().Set("Content-Type", "application/json")
