@@ -99,6 +99,7 @@ func TestCLI_Stdin(t *testing.T) {
 	dumpServerLogs(t)
 
 	config := newTestConfig()
+	config.Quiet = false // To print the download command
 
 	// Pipe content to os.Stdin (Run() reads from it directly)
 	content := "stdin test content"
@@ -119,6 +120,7 @@ func TestCLI_Stdin(t *testing.T) {
 	cli, client, outBuf, _, err := buildCLI(t, config, map[string]any{
 		"FILE":   []string{},
 		"--name": "STDIN_FILE",
+		"-a":     true, // Piped data is sent as it is
 	})
 	require.NoError(t, err)
 	cli.Stderr = io.Discard
@@ -126,6 +128,7 @@ func TestCLI_Stdin(t *testing.T) {
 	runErr := cli.Run(client)
 	require.NoError(t, runErr, "Run() should succeed for stdin upload")
 
+	require.Contains(t, outBuf.String(), "> 'STDIN_FILE'")
 	fileURL := extractFileURLFromOutput(t, outBuf.String())
 	downloaded := downloadFileContent(t, fileURL)
 	require.Equal(t, content, downloaded, "downloaded content should match stdin input")

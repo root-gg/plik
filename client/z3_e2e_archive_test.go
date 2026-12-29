@@ -193,12 +193,14 @@ func TestCLI_ZipSingleFile(t *testing.T) {
 	createTestFile(t, dir, "FILE1", testContent)
 
 	config := newTestConfig()
+	config.Quiet = false
 
 	result := runCLI(t, config, map[string]any{
 		"FILE":      []string{dir + "/FILE1"},
 		"--archive": "zip",
 	})
 
+	require.Contains(t, result.Stdout, "> 'FILE1.zip'", "zip can't extract from a pipe")
 	fileURL := extractFileURLFromOutput(t, result.Stdout)
 	dlDir := t.TempDir()
 	downloadAndExtractZip(t, fileURL, dlDir, "FILE1.zip")

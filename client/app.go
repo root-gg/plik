@@ -292,13 +292,9 @@ func (cli *PlikCLI) getFileCommand(file *plik.File) (command string, err error) 
 		command += fmt.Sprintf(" | %s", cli.CryptoBackend.Comments())
 	}
 
-	// If archive
-	if cli.Config.Archive {
-		if cli.Config.ArchiveMethod == "zip" {
-			command += " > " + common.ShellQuote(file.Name)
-		} else {
-			command += fmt.Sprintf(" | %s", cli.ArchiveBackend.Comments())
-		}
+	// zip can't extract from a pipe, and piped data is never archived
+	if cli.ArchiveBackend != nil && cli.Config.ArchiveMethod != "zip" {
+		command += fmt.Sprintf(" | %s", cli.ArchiveBackend.Comments())
 	} else {
 		command += " > " + common.ShellQuote(file.Name)
 	}
