@@ -178,7 +178,7 @@ func TestGetFileCompathPath(t *testing.T) {
 	require.Equal(t, "data", string(read), "invalid file content")
 }
 
-func TestRemoveFileInvalidDirectory(t *testing.T) {
+func TestDeleteFileInvalidDirectory(t *testing.T) {
 	backend, clean := newBackend(t)
 	defer clean()
 
@@ -189,11 +189,11 @@ func TestRemoveFileInvalidDirectory(t *testing.T) {
 	// null byte looks like a good invalid dirname value ^^
 	backend.Config.Directory = string([]byte{0})
 
-	err := backend.RemoveFile(file)
+	err := backend.DeleteFile(file)
 	require.Error(t, err, "no error with invalid upload id")
 }
 
-func TestRemoveFileMissingFile(t *testing.T) {
+func TestDeleteFileMissingFile(t *testing.T) {
 	backend, clean := newBackend(t)
 	defer clean()
 
@@ -201,11 +201,11 @@ func TestRemoveFileMissingFile(t *testing.T) {
 	file := upload.NewFile()
 	upload.InitializeForTests()
 
-	err := backend.RemoveFile(file)
+	err := backend.DeleteFile(file)
 	require.NoError(t, err, "error removing missing file")
 }
 
-func TestRemoveFile(t *testing.T) {
+func TestDeleteFile(t *testing.T) {
 	backend, clean := newBackend(t)
 	defer clean()
 
@@ -227,7 +227,7 @@ func TestRemoveFile(t *testing.T) {
 	require.NoError(t, err, "unable to read file")
 	require.Equal(t, "data", string(read), "invalid file content")
 
-	err = backend.RemoveFile(file)
+	err = backend.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	_, err = os.Open(path)
@@ -243,7 +243,7 @@ func TestRemoveFile(t *testing.T) {
 
 }
 
-func TestRemoveFileTwice(t *testing.T) {
+func TestDeleteFileTwice(t *testing.T) {
 	backend, clean := newBackend(t)
 	defer clean()
 
@@ -265,17 +265,17 @@ func TestRemoveFileTwice(t *testing.T) {
 	require.NoError(t, err, "unable to read file")
 	require.Equal(t, "data", string(read), "invalid file content")
 
-	err = backend.RemoveFile(file)
+	err = backend.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	_, err = os.Open(path)
 	require.Error(t, err, "able to open removed file")
 
-	err = backend.RemoveFile(file)
+	err = backend.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 }
 
-func TestRemoveFileCompatPath(t *testing.T) {
+func TestDeleteFileCompatPath(t *testing.T) {
 	backend, clean := newBackend(t)
 	defer clean()
 
@@ -306,7 +306,7 @@ func TestRemoveFileCompatPath(t *testing.T) {
 	require.NoError(t, err, "unable to read file")
 	require.Equal(t, "data", string(read), "invalid file content")
 
-	err = backend.RemoveFile(file)
+	err = backend.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	_, err = os.Open(path)

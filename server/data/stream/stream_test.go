@@ -51,19 +51,19 @@ func TestAddGetFile(t *testing.T) {
 	require.NoError(t, err, "timeout")
 }
 
-func TestRemoveFileNotInStore(t *testing.T) {
+func TestDeleteFileNotInStore(t *testing.T) {
 	backend := NewBackend(0)
 
 	upload := &common.Upload{}
 	file := upload.NewFile()
 	upload.InitializeForTests()
 
-	// RemoveFile on a file not in the store should be a no-op
-	err := backend.RemoveFile(file)
+	// DeleteFile on a file not in the store should be a no-op
+	err := backend.DeleteFile(file)
 	require.NoError(t, err)
 }
 
-func TestRemoveFileUnblocksAddFile(t *testing.T) {
+func TestDeleteFileUnblocksAddFile(t *testing.T) {
 	backend := NewBackend(0)
 
 	upload := &common.Upload{}
@@ -91,8 +91,8 @@ func TestRemoveFileUnblocksAddFile(t *testing.T) {
 			time.Sleep(10 * time.Millisecond)
 		}
 
-		// Now call RemoveFile — this should close the pipe and unblock AddFile
-		err := backend.RemoveFile(file)
+		// Now call DeleteFile — this should close the pipe and unblock AddFile
+		err := backend.DeleteFile(file)
 		require.NoError(t, err)
 
 		// AddFile should return (with an error from the closed pipe)
@@ -101,7 +101,7 @@ func TestRemoveFileUnblocksAddFile(t *testing.T) {
 			// ErrClosedPipe is expected — the pipe reader was closed
 			require.Error(t, err)
 		case <-time.After(1 * time.Second):
-			t.Fatal("AddFile did not unblock after RemoveFile")
+			t.Fatal("AddFile did not unblock after DeleteFile")
 		}
 	}
 

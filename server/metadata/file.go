@@ -76,23 +76,27 @@ func (b *Backend) UpdateFileStatus(file *common.File, oldStatus string, newStatu
 	return nil
 }
 
-// RemoveFile change the file status to removed
-// The file will then be deleted from the data backend by the server and the status changed to deleted.
+// RemoveFile marks a file as removed : it can't be downloaded anymore, then its content is deleted
 func (b *Backend) RemoveFile(file *common.File) error {
-	switch file.Status {
-	case common.FileMissing, "":
-		// Missing files were never uploaded, even partially it is safe to update the status to deleted directly
-		return b.UpdateFileStatus(file, file.Status, common.FileDeleted)
-	case common.FileUploaded, common.FileUploading:
-		// Uploaded, Uploading files have been at least partially uploaded
-		// by setting the status to Removed we mark the files as ready to be deleted from the Data backend
-		// which will occur during the next cleaning cycle
-		return b.UpdateFileStatus(file, file.Status, common.FileRemoved)
-	//case common.FileRemoved, common.FileDeleted:
-	//	return nil
-	default:
+	if file.Status == common.FileDeleted {
 		return nil
 	}
+
+	err := removeFiles(b.db.Where("id = ?", file.ID))
+	if err != nil {
+		return err
+	}
+
+	file.Status = common.FileRemoved
+
+	return nil
+}
+
+// removeFiles marks the selected files as removed, for example tx.Where("upload_id = ?", upload.ID)
+func removeFiles(files *gorm.DB) error {
+	return files.Model(&common.File{}).
+		Where("status NOT IN ?", []string{common.FileRemoved, common.FileDeleted}).
+		Update("status", common.FileRemoved).Error
 }
 
 // ForEachUploadFiles execute f for each file of the upload

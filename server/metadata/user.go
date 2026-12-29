@@ -137,43 +137,17 @@ func (b *Backend) SearchUsers(query string, provider string, admin *bool, limit 
 	return users, nil
 }
 
-// ForEachUserUploads execute f for all upload matching the user and token filters
-func (b *Backend) ForEachUserUploads(userID string, tokenStr string, f func(upload *common.Upload) error) (err error) {
-	return forEach(b.db.Where(&common.Upload{User: userID, Token: tokenStr}), f)
-}
-
-// RemoveUserUploads soft-deletes all uploads matching the user and token filters
-// in a single transaction: marks files for cleanup and soft-deletes the uploads.
-// The cleanup job will handle actual file removal from the data backend.
+// RemoveUserUploads soft-deletes the uploads of a user, or only those of one token, and removes their files
 func (b *Backend) RemoveUserUploads(userID string, tokenStr string) (removed int, err error) {
 	err = b.db.Transaction(func(tx *gorm.DB) (err error) {
-		// Subquery: SELECT id FROM uploads WHERE user = ? [AND token = ?]
-		// Used by the file updates below so the DB handles filtering internally
-		// without materializing IDs in Go memory.
-		uploadIDsSubquery := tx.Model(&common.Upload{}).
-			Select("id").
-			Where(&common.Upload{User: userID, Token: tokenStr})
+		uploads := &common.Upload{User: userID, Token: tokenStr}
 
-		// Mark files with no data on disk (missing/empty) as deleted
-		err = tx.Model(&common.File{}).
-			Where("upload_id IN (?)", uploadIDsSubquery).
-			Where(tx.Where(&common.File{Status: common.FileMissing}).Or(&common.File{Status: ""})).
-			Update("status", common.FileDeleted).Error
+		err = removeFiles(tx.Where("upload_id IN (?)", tx.Model(&common.Upload{}).Select("id").Where(uploads)))
 		if err != nil {
-			return fmt.Errorf("unable to mark missing files as deleted : %s", err)
+			return fmt.Errorf("unable to remove files : %s", err)
 		}
 
-		// Mark files with data on disk (uploading/uploaded) as removed
-		err = tx.Model(&common.File{}).
-			Where("upload_id IN (?)", uploadIDsSubquery).
-			Where(tx.Where(&common.File{Status: common.FileUploading}).Or(&common.File{Status: common.FileUploaded})).
-			Update("status", common.FileRemoved).Error
-		if err != nil {
-			return fmt.Errorf("unable to mark uploaded files as removed : %s", err)
-		}
-
-		// Soft-delete all uploads
-		result := tx.Where(&common.Upload{User: userID, Token: tokenStr}).Delete(&common.Upload{})
+		result := tx.Where(uploads).Delete(&common.Upload{})
 		if result.Error != nil {
 			return fmt.Errorf("unable to soft-delete uploads : %s", result.Error)
 		}

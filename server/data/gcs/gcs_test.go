@@ -42,6 +42,6 @@ func TestAddFileCut(t *testing.T) {
 func TestRemoveMissingFile(t *testing.T) {
 	backend, _ := newFakeBackend(t)
 
-	err := backend.RemoveFile(&common.File{ID: "file", UploadID: "upload"})
+	err := backend.DeleteFile(&common.File{ID: "file", UploadID: "upload"})
 	require.NoError(t, err, "removing a file that is already gone is not an error")
 }

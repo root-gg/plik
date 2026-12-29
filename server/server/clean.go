@@ -17,7 +17,7 @@ import (
 
     - When this happens :
       - The upload is only soft deleted from the metadata database
-      - All the upload files status are updated to Removed (or directly to deleted if they have never been uploaded)
+      - All the upload files status are updated to Removed
       - From this moment the upload and its files won't be accessible anymore
 
     - The background cleaning routine :
@@ -26,7 +26,7 @@ import (
 
       1 Mark expired uploads and files as removed and ready to be cleaned
       2 Deletes all the removed files from the data backend
-      3 Purge (real delete) removed upload and files from the metadata backend
+      3 Deletes the removed uploads and their files from the metadata backend
 */
 
 // UploadsCleaningRoutine periodically remove expired uploads
@@ -40,7 +40,7 @@ func (ps *PlikServer) uploadsCleaningRoutine() {
 		if done {
 			break
 		}
-		// Sleep between 2 hours and 3 hours
+		// Sleep between 5 and 10 minutes
 		// This is a dirty trick to avoid frontends doing this at the same time
 		r, _ := rand.Int(rand.Reader, big.NewInt(int64(ps.cleaningRandomDelay)))
 		randomSleep := r.Int64() + int64(ps.cleaningMinOffset)
@@ -75,27 +75,27 @@ func (ps *PlikServer) Clean() {
 	stats.RemovedUploads = removed
 
 	// 2 - delete removed files
-	deleted, err := ps.PurgeDeletedFiles()
+	deleted, err := ps.DeleteRemovedFiles()
 	if deleted > 0 {
-		log.Infof("purged %d deleted files", deleted)
+		log.Infof("deleted %d removed files", deleted)
 	}
 	if err != nil {
 		log.Warning(err.Error())
 	}
 	stats.DeletedFiles = deleted
 
-	// 3 - purge deleted uploads
-	purged, err := ps.metadataBackend.DeleteRemovedUploads()
-	if purged > 0 {
-		log.Infof("purged %d deleted uploads", purged)
+	// 3 - delete removed uploads
+	deletedUploads, err := ps.metadataBackend.DeleteRemovedUploads()
+	if deletedUploads > 0 {
+		log.Infof("deleted %d removed uploads", deletedUploads)
 	}
 	if err != nil {
 		log.Warning(err.Error())
 	}
-	stats.DeletedUploads = purged
+	stats.DeletedUploads = deletedUploads
 
-	// 4 - clean metadata database
-	files, tokens, err := ps.metadataBackend.Clean()
+	// 4 - delete orphan files and tokens
+	files, tokens, err := ps.metadataBackend.DeleteOrphans()
 	if err != nil {
 		log.Warning(err.Error())
 	}
@@ -115,13 +115,13 @@ func (ps *PlikServer) Clean() {
 	ps.metrics.UpdateCleaningStatistics(stats, elapsed)
 }
 
-// PurgeDeletedFiles delete "removed" files from the data backend
-func (ps *PlikServer) PurgeDeletedFiles() (deleted int, err error) {
+// DeleteRemovedFiles delete "removed" files from the data backend
+func (ps *PlikServer) DeleteRemovedFiles() (deleted int, err error) {
 	log := ps.config.NewLogger()
 
 	var errors []error
 	f := func(file *common.File) (err error) {
-		err = ps.dataBackend.RemoveFile(file)
+		err = ps.dataBackend.DeleteFile(file)
 		if err != nil {
 			errors = append(errors, err)
 			log.Warningf("unable to delete file %s/%s : %s, will retry", file.UploadID, file.ID, err)

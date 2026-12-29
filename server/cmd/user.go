@@ -387,26 +387,8 @@ func deleteUser(cmd *cobra.Command, args []string) {
 		os.Exit(0)
 	}
 
-	// 1. Soft-delete user uploads first (marks files for removal)
-	deleteUpload := func(upload *common.Upload) error {
-		return metadataBackend.RemoveUpload(upload.ID)
-	}
-	err = metadataBackend.ForEachUserUploads(userID, "", deleteUpload)
-	if err != nil {
-		fmt.Printf("unable to delete user uploads : %s\n", err)
-		os.Exit(1)
-	}
-
-	// 2. Clean data backend (delete actual files from storage)
-	plik := server.NewPlikServer(config)
-	plik.WithMetadataBackend(metadataBackend)
-
 	initializeDataBackend()
-	plik.WithDataBackend(dataBackend)
 
-	plik.Clean()
-
-	// 3. Delete user from metadata backend
 	deleted, err := metadataBackend.DeleteUser(userID)
 	if err != nil {
 		fmt.Printf("Unable to delete user : %s\n", err)
@@ -417,6 +399,9 @@ func deleteUser(cmd *cobra.Command, args []string) {
 		fmt.Printf("user %s not found\n", userID)
 		os.Exit(1)
 	}
+
+	// Delete the files from the data backend
+	server.NewPlikServer(config).WithMetadataBackend(metadataBackend).WithDataBackend(dataBackend).Clean()
 
 	fmt.Printf("user %s has been deleted\n", userID)
 }

@@ -53,6 +53,27 @@ func TestRemoveUpload(t *testing.T) {
 	require.Equal(t, common.FileRemoved, file.Status, "removed file invalid status")
 }
 
+func TestRemoveUploadStream(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	upload := &common.Upload{IsAdmin: true, Stream: true}
+	file := upload.NewFile()
+	file.Status = common.FileUploading
+	createTestUpload(t, ctx, upload)
+	ctx.SetUpload(upload)
+
+	backend := ctx.GetStreamBackend().(*data_test.Backend)
+	require.NoError(t, backend.AddFile(file, bytes.NewBufferString("data")), "unable to add file")
+
+	req, err := http.NewRequest("DELETE", "/upload/"+upload.ID, nil)
+	require.NoError(t, err, "unable to create new request")
+
+	rr := ctx.NewRecorder(req)
+	RemoveUpload(ctx, rr, req)
+	context.TestOK(t, rr)
+	require.Empty(t, backend.GetFiles(), "the sender still waits")
+}
+
 func TestRemoveUploadNotAdmin(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

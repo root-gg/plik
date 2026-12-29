@@ -133,7 +133,7 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 				}
 
 				defer func() {
-					err := purge(ctx, file)
+					err := deleteFile(ctx, file)
 					if err != nil {
 						log.Warningf("%s", err.Error())
 					}
