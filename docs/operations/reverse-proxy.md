@@ -48,7 +48,7 @@ server {
 ```
 
 ::: warning
-Set `client_max_body_size` to match your `MaxFileSizeStr` setting. Set `proxy_read_timeout` high enough for large uploads (default is 60s, which is too low). For streaming uploads, disable request buffering.
+Set `client_max_body_size` to match your `MaxFileSize` setting. Set `proxy_read_timeout` high enough for large uploads (default is 60s, which is too low). For streaming uploads, disable request buffering.
 :::
 
 ## Apache Example
@@ -79,7 +79,7 @@ plik.example.com {
 ```
 
 ::: tip
-Caddy does not buffer request bodies and has no read timeout by default, making it well-suited for large file uploads out of the box. The only setting to adjust is `max_size` to match your `MaxFileSizeStr` (default is ~100MB).
+Caddy does not buffer request bodies and has no read timeout by default, making it well-suited for large file uploads out of the box. The only setting to adjust is `max_size` to match your `MaxFileSize` (default is ~100MB).
 :::
 
 ## Traefik Example

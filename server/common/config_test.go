@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"net"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/root-gg/logger"
@@ -224,29 +225,60 @@ func TestInitializeInfiniteMaxTTL(t *testing.T) {
 	require.NoError(t, err, "unable to initialize valid config")
 }
 
-func TestInitializeTTLString(t *testing.T) {
-	config := NewConfiguration()
-	config.DefaultTTLStr = "3d"
-	config.MaxTTLStr = "30d"
+func TestLoadConfigurationLimits(t *testing.T) {
+	for name, test := range map[string]struct {
+		file     string
+		env      map[string]string
+		expected int64
+	}{
+		"default":                 {expected: 10e9},
+		"text":                    {file: `MaxFileSize = "5GB"`, expected: 5e9},
+		"number":                  {file: `MaxFileSize = 42`, expected: 42},
+		"unlimited":               {file: `MaxFileSize = "unlimited"`, expected: -1},
+		"negative number":         {file: `MaxFileSize = -1`, expected: -1},
+		"old name":                {file: `MaxFileSizeStr = "5GB"`, expected: 5e9},
+		"old name wins":           {file: "MaxFileSize = 42\nMaxFileSizeStr = \"5GB\"", expected: 5e9},
+		"environment":             {file: `MaxFileSizeStr = "5GB"`, env: map[string]string{"MAX_FILE_SIZE": "1GB"}, expected: 1e9},
+		"environment, old name":   {file: `MaxFileSize = "5GB"`, env: map[string]string{"MAX_FILE_SIZE_STR": "1GB"}, expected: 1e9},
+		"environment, empty":      {file: `MaxFileSize = "5GB"`, env: map[string]string{"MAX_FILE_SIZE": ""}, expected: 5e9},
+		"environment, both names": {env: map[string]string{"MAX_FILE_SIZE": "2GB", "MAX_FILE_SIZE_STR": "1GB"}, expected: 1e9},
+		"environment, empty old":  {env: map[string]string{"MAX_FILE_SIZE": "2GB", "MAX_FILE_SIZE_STR": ""}, expected: 2e9},
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "plikd.cfg")
+			require.NoError(t, os.WriteFile(path, []byte(test.file), 0600))
+			for key, value := range test.env {
+				t.Setenv(envPrefix+key, value)
+			}
 
-	err := config.Initialize()
-	require.NoError(t, err, "unable to initialize valid config")
-
-	require.Equal(t, 3*86400, config.DefaultTTL, "invalid default TTL")
-	require.Equal(t, 30*86400, config.MaxTTL, "invalid max TTL")
+			config, err := LoadConfiguration(path)
+			require.NoError(t, err)
+			require.Equal(t, test.expected, config.MaxFileSize)
+		})
+	}
 }
 
-func TestInitializeMaxSizeString(t *testing.T) {
-	for str, expected := range map[string]int64{"100 MB": 100 * 1000 * 1000, "unlimited": -1, "-1": -1} {
-		config := NewConfiguration()
-		config.MaxFileSizeStr = str
-		config.MaxUserSizeStr = str
+func TestLoadConfigurationAllLimits(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "plikd.cfg")
+	require.NoError(t, os.WriteFile(path, []byte("MaxUserSize = \"1GB\"\nDefaultTTL = \"1d\"\nMaxTTL = 172800\nStreamTimeout = \"10m\""), 0600))
 
-		err := config.Initialize()
-		require.NoError(t, err, "unable to initialize valid config")
-		require.Equal(t, expected, config.MaxFileSize, "invalid max file size for %s", str)
-		require.Equal(t, expected, config.MaxUserSize, "invalid max user size for %s", str)
-	}
+	config, err := LoadConfiguration(path)
+	require.NoError(t, err)
+	require.Equal(t, int64(1e9), config.MaxUserSize)
+	require.Equal(t, 86400, config.DefaultTTL)
+	require.Equal(t, 172800, config.MaxTTL)
+	require.Equal(t, 600, config.StreamTimeout)
+
+	t.Setenv(envPrefix+"MAX_USER_SIZE", "2GB")
+	t.Setenv(envPrefix+"DEFAULT_TTL", "2d")
+	t.Setenv(envPrefix+"MAX_TTL", "3d")
+	t.Setenv(envPrefix+"STREAM_TIMEOUT", "0")
+	config, err = LoadConfiguration(path)
+	require.NoError(t, err)
+	require.Equal(t, int64(2e9), config.MaxUserSize)
+	require.Equal(t, 2*86400, config.DefaultTTL)
+	require.Equal(t, 3*86400, config.MaxTTL)
+	require.Equal(t, 0, config.StreamTimeout)
 }
 
 func TestDisableAutoClean(t *testing.T) {
@@ -304,6 +336,8 @@ func TestConfiguration_EnvironmentOverride(t *testing.T) {
 
 	config := NewConfiguration()
 	err = config.EnvironmentOverride()
+	require.NoError(t, err)
+	err = config.Initialize()
 	require.NoError(t, err)
 
 	require.True(t, config.Debug)
@@ -411,11 +445,9 @@ func TestConfiguration_GetSessionTimeout(t *testing.T) {
 
 func TestConfiguration_GetStreamTimeout(t *testing.T) {
 	config := NewConfiguration()
-	require.Equal(t, 0, config.GetStreamTimeout())
-
 	err := config.Initialize()
 	require.NoError(t, err)
-	require.Equal(t, 5*60, config.GetStreamTimeout()) // default "5m"
+	require.Equal(t, 5*60, config.GetStreamTimeout()) // default
 
 	config = NewConfiguration()
 	config.StreamTimeoutStr = "10m"

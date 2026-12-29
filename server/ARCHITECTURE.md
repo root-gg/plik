@@ -149,7 +149,7 @@ A [data backend](https://root-gg.github.io/plik/backends/data) implements the th
 
 - `DeleteFile` must not fail if the file doesn't exist: the cleaning would try again forever.
 - What a backend needs to read a file again, such as the encryption key of S3, goes in `file.BackendDetails`. It never leaves the server.
-- `stream` isn't chosen in the configuration: it's there for the streamed uploads. It keeps no content: the uploader waits until a download starts, or until `StreamTimeoutStr`. `DeleteFile` cancels the upload.
+- `stream` isn't chosen in the configuration: it's there for the streamed uploads. It keeps no content: the uploader waits until a download starts, or until `StreamTimeout`. `DeleteFile` cancels the upload.
 - `testing` keeps the files in memory, for the tests.
 
 ## Metadata Backend
@@ -187,4 +187,4 @@ A new database is created from the types of `common`, an existing one goes throu
 - The default administrator is only created if it doesn't exist: changing `DefaultAdminPassword` later does nothing.
 - A server can't be started twice.
 
-`Configuration.Initialize()` checks the settings and computes the others, such as `DownloadURL`. `MaxFileSizeStr` and the other settings that end with `Str` win over the number without `Str`. `FeatureClients` depends on `FeatureApiTokens` and `FeatureAuthentication`: without tokens, a client can't log in.
+`Configuration.Initialize()` checks the settings and computes the others, such as `DownloadURL`. A limit such as `MaxFileSize` has an old name, `MaxFileSizeStr`. The old one wins when the file has both, or the environment has both. `FeatureClients` depends on `FeatureApiTokens` and `FeatureAuthentication`: without tokens, a client can't log in.

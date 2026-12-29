@@ -34,8 +34,8 @@ plikd user create --login jane --max-file-size 100MB --max-user-size 1GB --max-t
 | `--name` | Display name |
 | `--email` | Email address |
 | `--admin` | Grant admin privileges |
-| `--max-file-size` | Per-file size limit (e.g. `100MB`, `-1` for unlimited) |
-| `--max-user-size` | Total storage limit (e.g. `1GB`, `-1` for unlimited) |
+| `--max-file-size` | Per-file size limit (e.g. `100MB`, `unlimited`) |
+| `--max-user-size` | Total storage limit (e.g. `1GB`, `unlimited`) |
 | `--max-ttl` | Maximum upload TTL (e.g. `7d`, `24h`) |
 
 ### List users

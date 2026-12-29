@@ -3,7 +3,6 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/dustin/go-humanize"
 	"github.com/root-gg/utils"
 	"github.com/spf13/cobra"
 
@@ -142,15 +141,12 @@ func getUser(provider string, login string) *common.User {
 // parseMaxSize parses a human-readable byte size flag value.
 // Returns -1 for unlimited, 0 for unset, or the parsed byte count.
 func parseMaxSize(flagName string, s string) int64 {
-	if s == "-1" {
-		return -1
-	}
 	if s != "" {
-		v, err := humanize.ParseBytes(s)
+		v, err := common.ParseSize(s)
 		if err != nil {
 			exitWithError("Unable to parse %s", flagName)
 		}
-		return int64(v)
+		return v
 	}
 	return 0
 }

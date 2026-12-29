@@ -137,7 +137,7 @@ The [limits of the server](https://root-gg.github.io/plik/guide/configuration#li
 
 ## Configuration
 
-`server/plikd.cfg` lists all the settings, with comments. Each one can also be set with an environment variable, for example `PLIKD_MAX_FILE_SIZE_STR` for `MaxFileSizeStr`. The environment wins over the file. An array replaces the one of the file, a map is merged into it.
+`server/plikd.cfg` lists all the settings, with comments. Each one can also be set with an environment variable, for example `PLIKD_MAX_FILE_SIZE` for `MaxFileSize`. The environment wins over the file. An array replaces the one of the file, a map is merged into it.
 
 Most features have a flag with up to [four states](https://root-gg.github.io/plik/guide/configuration#feature-flags): `disabled`, `enabled`, `default` and `forced`. The web app reads them from `GET /config` to know what to show. **The server must still check them**, as anybody can call the API.
 

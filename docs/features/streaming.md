@@ -54,11 +54,11 @@ The download link remains valid. Click **Retry** in the UI (or re-POST via the A
 
 ### Configuration
 
-Set `StreamTimeoutStr` in `plikd.cfg` (or via the `PLIKD_STREAM_TIMEOUT_STR` environment variable):
+Set `StreamTimeout` in `plikd.cfg` (or via the `PLIKD_STREAM_TIMEOUT` environment variable):
 
 ```toml
 # Max wait for a streaming download to start (0 = no timeout)
-StreamTimeoutStr = "5m"
+StreamTimeout = "5m"
 ```
 
 Accepted duration formats: `30s`, `5m`, `1h`, `1d`, `1w`.
