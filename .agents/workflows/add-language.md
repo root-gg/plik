@@ -104,7 +104,7 @@ Start the dev server and verify the new language appears in the language picker,
 
 ### 10. Update review-language workflow
 
-Propose updates to `.agent/workflows/review-language.md` with language-specific rules for the new locale:
+Propose updates to `.agents/workflows/review-language.md` with language-specific rules for the new locale:
 - Add the language to the **Punctuation rules** table (step 4) if it has special punctuation conventions
 - Add the language to the **Plural forms** table (step 5) with the correct number of forms and pattern
 - Add any language-specific loanword exceptions to step 3 if the language has common false friends
