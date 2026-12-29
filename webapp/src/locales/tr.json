@@ -325,9 +325,6 @@
         "tryAgain": "Tekrar dene",
         "defaultComment": "CLI istemcisinden oluşturuldu"
     },
-    "errorView": {
-        "goToUpload": "Yükleme sayfasına git"
-    },
     "editUser": {
         "editUser": "Kullanıcıyı düzenle",
         "quotas": "Kotalar",

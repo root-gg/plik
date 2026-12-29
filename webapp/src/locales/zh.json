@@ -325,9 +325,6 @@
         "tryAgain": "重试",
         "defaultComment": "CLI 登录"
     },
-    "errorView": {
-        "goToUpload": "前往上传"
-    },
     "editUser": {
         "editUser": "编辑用户",
         "quotas": "配额",

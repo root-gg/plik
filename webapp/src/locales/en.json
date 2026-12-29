@@ -325,9 +325,6 @@
         "tryAgain": "Try Again",
         "defaultComment": "Created from CLI client"
     },
-    "errorView": {
-        "goToUpload": "Go to Upload"
-    },
     "editUser": {
         "editUser": "Edit User",
         "quotas": "Quotas",

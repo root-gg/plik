@@ -325,9 +325,6 @@
         "tryAgain": "Erneut versuchen",
         "defaultComment": "CLI-Anmeldung"
     },
-    "errorView": {
-        "goToUpload": "Zum Upload"
-    },
     "editUser": {
         "editUser": "Benutzer bearbeiten",
         "quotas": "Kontingente",

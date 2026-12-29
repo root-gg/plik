@@ -325,9 +325,6 @@
         "tryAgain": "再試行",
         "defaultComment": "CLI クライアントから作成"
     },
-    "errorView": {
-        "goToUpload": "アップロードへ移動"
-    },
     "editUser": {
         "editUser": "ユーザーを編集",
         "quotas": "クォータ",

@@ -325,9 +325,6 @@
         "tryAgain": "Réessayer",
         "defaultComment": "Connexion CLI"
     },
-    "errorView": {
-        "goToUpload": "Aller à l'envoi"
-    },
     "editUser": {
         "editUser": "Modifier l'utilisateur",
         "quotas": "Quotas",

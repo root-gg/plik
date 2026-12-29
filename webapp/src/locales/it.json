@@ -325,9 +325,6 @@
         "tryAgain": "Riprova",
         "defaultComment": "Accesso CLI"
     },
-    "errorView": {
-        "goToUpload": "Vai al caricamento"
-    },
     "editUser": {
         "editUser": "Modifica utente",
         "quotas": "Quote",

@@ -325,9 +325,6 @@
         "tryAgain": "Prøv igjen",
         "defaultComment": "Opprettet fra CLI-klient"
     },
-    "errorView": {
-        "goToUpload": "Gå til opplasting"
-    },
     "editUser": {
         "editUser": "Rediger bruker",
         "quotas": "Kvoter",

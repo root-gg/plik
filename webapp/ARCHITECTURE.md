@@ -757,7 +757,7 @@ Language management follows the **exact same pattern as themes**:
 
 ### Key Namespaces
 
-Keys are grouped by component: `common.*`, `header.*`, `uploadSidebar.*`, `downloadSidebar.*`, `fileRow.*`, `badges.*`, `uploadView.*`, `downloadView.*`, `homeView.*`, `adminView.*`, `loginView.*`, `clientsView.*`, `cliAuth.*`, `errorView.*`, `editUser.*`, `uploadCard.*`, `uploadList.*`, `uploadControls.*`, `api.*`, `languagePicker.*`.
+Keys are grouped by component: `common.*`, `header.*`, `uploadSidebar.*`, `downloadSidebar.*`, `fileRow.*`, `badges.*`, `uploadView.*`, `downloadView.*`, `homeView.*`, `adminView.*`, `loginView.*`, `clientsView.*`, `cliAuth.*`, `editUser.*`, `uploadCard.*`, `uploadList.*`, `uploadControls.*`, `api.*`, `languagePicker.*`.
 
 ### Adding a New Locale
 

@@ -325,9 +325,6 @@
         "tryAgain": "আবার চেষ্টা করুন",
         "defaultComment": "CLI ক্লায়েন্ট থেকে তৈরি"
     },
-    "errorView": {
-        "goToUpload": "আপলোডে যান"
-    },
     "editUser": {
         "editUser": "ব্যবহারকারী সম্পাদনা করুন",
         "quotas": "কোটা",

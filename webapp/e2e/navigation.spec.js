@@ -11,7 +11,7 @@ test.describe('Navigation and routing', () => {
     test('Upload link leads back to the upload page, and is hidden there', async ({ page }) => {
         const uploadLink = page.getByRole('link', { name: 'Upload', exact: true })
 
-        for (const path of ['/#/clients', '/#/?id=nonexistent123', '/#/?err=oops']) {
+        for (const path of ['/#/clients', '/#/?id=nonexistent123']) {
             await page.goto(path)
             await uploadLink.click()
             await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()

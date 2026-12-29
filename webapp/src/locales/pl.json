@@ -325,9 +325,6 @@
         "tryAgain": "Spróbuj ponownie",
         "defaultComment": "Logowanie CLI"
     },
-    "errorView": {
-        "goToUpload": "Przejdź do wysyłki"
-    },
     "editUser": {
         "editUser": "Edytuj użytkownika",
         "quotas": "Limity",

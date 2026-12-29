@@ -325,9 +325,6 @@
         "tryAgain": "पुनः प्रयास करें",
         "defaultComment": "CLI क्लाइंट से बनाया गया"
     },
-    "errorView": {
-        "goToUpload": "अपलोड पर जाएँ"
-    },
     "editUser": {
         "editUser": "उपयोगकर्ता संपादित करें",
         "quotas": "कोटा",
