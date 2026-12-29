@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"runtime"
 
 	"github.com/docopt/docopt-go"
 
@@ -187,21 +186,12 @@ Examples:
 		os.Exit(0)
 	}
 
-	// Detect STDIN type
-	// --> If from pipe : ok, doing nothing
-	// --> If not from pipe, and no files in arguments : printing help
-	fi, _ := os.Stdin.Stat()
-
-	if runtime.GOOS != "windows" {
-		if (fi.Mode()&os.ModeCharDevice) != 0 && len(arguments["FILE"].([]string)) == 0 {
-			fmt.Println(usage)
-			os.Exit(1)
-		}
-	} else {
-		if len(arguments["FILE"].([]string)) == 0 {
-			fmt.Println(usage)
-			os.Exit(1)
-		}
+	// Without files, upload the piped data. When there isn't any, show the help.
+	// Not stdinIsTerminal(): /dev/null isn't a terminal, and would make an empty upload
+	stdin, err := os.Stdin.Stat()
+	if len(config.filePaths) == 0 && (err != nil || stdin.Mode()&os.ModeCharDevice != 0) {
+		fmt.Println(usage)
+		os.Exit(1)
 	}
 
 	// Run the main upload flow
