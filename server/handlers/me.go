@@ -121,7 +121,7 @@ func GetUserTokens(ctx *context.Context, resp http.ResponseWriter, req *http.Req
 func GetUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
 	user, tokenStr, err := getUserAndTokenStr(ctx, req)
 	if err != nil {
-		handleHTTPError(ctx, err)
+		ctx.Error(err)
 		return
 	}
 
@@ -136,7 +136,7 @@ func GetUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 func RemoveUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
 	user, tokenStr, err := getUserAndTokenStr(ctx, req)
 	if err != nil {
-		handleHTTPError(ctx, err)
+		ctx.Error(err)
 		return
 	}
 
@@ -153,7 +153,7 @@ func RemoveUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http
 func GetUserStatistics(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
 	user, tokenStr, err := getUserAndTokenStr(ctx, req)
 	if err != nil {
-		handleHTTPError(ctx, err)
+		ctx.Error(err)
 		return
 	}
 

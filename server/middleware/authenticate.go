@@ -15,18 +15,18 @@ func getUserFromToken(ctx *context.Context) (*common.User, *common.Token, *commo
 	if tokenHeader != "" {
 		token, err := ctx.GetMetadataBackend().GetToken(tokenHeader)
 		if err != nil {
-			return nil, nil, &common.HTTPError{Message: "unable to get token", Err: err, StatusCode: http.StatusInternalServerError}
+			return nil, nil, common.NewHTTPError("unable to get token", err, http.StatusInternalServerError)
 		}
 		if token == nil {
-			return nil, nil, &common.HTTPError{Message: "invalid token", StatusCode: http.StatusForbidden}
+			return nil, nil, common.NewHTTPError("invalid token", nil, http.StatusForbidden)
 		}
 
 		user, err := ctx.GetMetadataBackend().GetUser(token.UserID)
 		if err != nil {
-			return nil, nil, &common.HTTPError{Message: "unable to get user", Err: err, StatusCode: http.StatusInternalServerError}
+			return nil, nil, common.NewHTTPError("unable to get user", err, http.StatusInternalServerError)
 		}
 		if user == nil {
-			return nil, nil, &common.HTTPError{Message: "invalid token", StatusCode: http.StatusForbidden}
+			return nil, nil, common.NewHTTPError("invalid token", nil, http.StatusForbidden)
 		}
 
 		return user, token, nil
@@ -43,30 +43,30 @@ func getUserFromSessionCookie(ctx *context.Context) (*common.User, *common.HTTPE
 		// Parse session cookie
 		uid, xsrf, sessionDigest, err := ctx.GetAuthenticator().ParseSessionCookie(sessionCookie.Value)
 		if err != nil {
-			return nil, &common.HTTPError{Message: "invalid session", StatusCode: http.StatusForbidden}
+			return nil, common.NewHTTPError("invalid session", nil, http.StatusForbidden)
 		}
 
 		// Verify XSRF token
 		if req.Method != "GET" && req.Method != "HEAD" {
 			xsrfHeader := req.Header.Get("X-XSRFToken")
 			if xsrfHeader == "" {
-				return nil, &common.HTTPError{Message: "missing xsrf header", StatusCode: http.StatusForbidden}
+				return nil, common.NewHTTPError("missing xsrf header", nil, http.StatusForbidden)
 			}
 			if xsrf != xsrfHeader {
-				return nil, &common.HTTPError{Message: "invalid xsrf header", StatusCode: http.StatusForbidden}
+				return nil, common.NewHTTPError("invalid xsrf header", nil, http.StatusForbidden)
 			}
 		}
 
 		// Get user from session
 		user, err := ctx.GetMetadataBackend().GetUser(uid)
 		if err != nil {
-			return nil, &common.HTTPError{Message: "unable to get user from session", Err: err, StatusCode: http.StatusInternalServerError}
+			return nil, common.NewHTTPError("unable to get user from session", err, http.StatusInternalServerError)
 		}
 		if user == nil {
-			return nil, &common.HTTPError{Message: "invalid session : user does not exists", StatusCode: http.StatusForbidden}
+			return nil, common.NewHTTPError("invalid session : user does not exists", nil, http.StatusForbidden)
 		}
 		if sessionDigest != user.SessionDigest() {
-			return nil, &common.HTTPError{Message: "invalid session : the password or the account has changed", StatusCode: http.StatusForbidden}
+			return nil, common.NewHTTPError("invalid session : the password or the account has changed", nil, http.StatusForbidden)
 		}
 
 		return user, nil

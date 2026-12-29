@@ -70,7 +70,7 @@ func (ctx *Context) Recover() {
 	}
 }
 
-// Error handles common.HttpError
+// Error answers with the status of a common.HTTPError, or 500 for the other errors
 func (ctx *Context) Error(err error) {
 	if httpError, ok := err.(*common.HTTPError); ok {
 		ctx.Fail(httpError.Message, httpError.Err, httpError.StatusCode)

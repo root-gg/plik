@@ -69,7 +69,7 @@ func getLoginCookie(req *http.Request) url.Values {
 func startOAuthLogin(ctx *context.Context, resp http.ResponseWriter, conf *oauth2.Config, callbackPath string) {
 	redirectURL, err := getRedirectURL(ctx, callbackPath)
 	if err != nil {
-		handleHTTPError(ctx, err)
+		ctx.Error(err)
 		return
 	}
 	conf.RedirectURL = redirectURL
