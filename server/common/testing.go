@@ -56,22 +56,16 @@ var DummyHandler = http.HandlerFunc(func(resp http.ResponseWriter, req *http.Req
 // APIMockServerDefaultPort is the default port to use for testing HTTP server
 var APIMockServerDefaultPort = 44142
 
-// StartAPIMockServer starts a new temporary API Server to be used in tests
-// It uses an OS-assigned ephemeral port (port 0) and returns the actual port
+// StartAPIMockServer starts a temporary API Server to be used in tests, on a free port
+// It also answers the /not_found path called by the CheckHTTPServer function
 func StartAPIMockServer(next http.Handler) (port int, shutdown func(), err error) {
-	return StartAPIMockServerCustomPort(0, next)
-}
-
-// StartAPIMockServerCustomPort starts a new temporary API Server using a custom port
-// Adds a middleware that handle the /not_found path called by the CheckHTTPServer function
-func StartAPIMockServerCustomPort(port int, next http.Handler) (actualPort int, shutdown func(), err error) {
 	shutdown = func() {}
-	tcpListener, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
+	tcpListener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, shutdown, err
 	}
 
-	actualPort = tcpListener.Addr().(*net.TCPAddr).Port
+	port = tcpListener.Addr().(*net.TCPAddr).Port
 
 	handler := http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
 		if req.URL.Path == "/not_found" {
@@ -94,12 +88,12 @@ func StartAPIMockServerCustomPort(port int, next http.Handler) (actualPort int, 
 
 	go httpServer.Serve(tcpListener)
 
-	err = CheckHTTPServer(actualPort)
+	err = CheckHTTPServer(port)
 	if err != nil {
 		return 0, shutdown, err
 	}
 
-	return actualPort, shutdown, nil
+	return port, shutdown, nil
 }
 
 var httpClient *http.Client

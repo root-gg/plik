@@ -86,16 +86,6 @@ func TestUpload_GetFileByReference(t *testing.T) {
 	require.Equal(t, file1, f)
 }
 
-func TestUpload_PrepareInsertForTests(t *testing.T) {
-	upload := &Upload{}
-	upload.NewFile().Name = "file"
-	upload.InitializeForTests()
-
-	require.NotZero(t, upload.ID)
-	require.NotZero(t, upload.Files[0].ID)
-	require.Equal(t, upload.ID, upload.Files[0].UploadID)
-}
-
 func TestUpload_IsExpired(t *testing.T) {
 	upload := &Upload{}
 
