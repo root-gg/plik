@@ -75,7 +75,7 @@ func errorResult(msg string) *mcp.CallToolResult {
 // If the MCP was started with -P, switching to a different profile is rejected.
 func loadProfile(baseCfg *CliConfig, profile string) (*CliConfig, error) {
 	// Safety gate: -P locks profile switching (but allows reloading the same profile)
-	if baseCfg.ProfileSource == "flag" && profile != "" {
+	if baseCfg.ProfileLocked && profile != "" {
 		return nil, fmt.Errorf("profile switching is locked by -P %s", strings.Join(baseCfg.ActiveProfiles, ","))
 	}
 
@@ -265,7 +265,7 @@ func makeListProfilesHandler(baseCfg *CliConfig) mcp.ToolHandlerFor[ListProfiles
 		}
 
 		// If MCP was started with -P, return empty to discourage profile switching
-		if baseCfg.ProfileSource == "flag" {
+		if baseCfg.ProfileLocked {
 			jsonBytes, _ := json.MarshalIndent(&listProfilesOutput{}, "", "  ")
 			return &mcp.CallToolResult{
 				Content: []mcp.Content{

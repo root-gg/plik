@@ -73,21 +73,14 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 	// Check if the client is up to date
 	if currentMD5 == newMD5 {
 		if updateFlag {
-			if newVersion != "" {
-				cli.printf("Plik client %s is up to date\n", newVersion)
-			} else {
-				cli.printf("Plik client is up to date\n")
-			}
+			cli.printf("Plik client %s is up to date\n", newVersion)
 			os.Exit(0)
 		}
 		return
 	}
 
 	// Ask for permission
-	question := "Update Plik client to match server version ?"
-	if newVersion != "" {
-		question = fmt.Sprintf("Update Plik client from %s to %s ?", currentVersion, newVersion)
-	}
+	question := fmt.Sprintf("Update Plik client from %s to %s ?", currentVersion, newVersion)
 	ok, err := cli.Config.askConfirmation(question, true)
 	if err != nil {
 		return err
@@ -241,11 +234,7 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 		return fmt.Errorf("Unable to replace client : %s", err)
 	}
 
-	if newVersion != "" {
-		cli.errorf("Plik client successfully updated to %s\n", newVersion)
-	} else {
-		cli.errorf("Plik client successfully updated\n")
-	}
+	cli.errorf("Plik client successfully updated to %s\n", newVersion)
 
 	return
 }

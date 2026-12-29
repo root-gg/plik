@@ -68,7 +68,7 @@ type CliConfig struct {
 	ConfigPath        string   `toml:"-" profile:"-"` // Path to the config file
 	ActiveProfiles    []string `toml:"-" profile:"-"` // Resolved profile name(s) (set after loading)
 	AvailableProfiles []string `toml:"-" profile:"-"` // All profile names from config
-	ProfileSource     string   `toml:"-" profile:"-"` // How profile was selected: "flag", "env", "default", ""
+	ProfileLocked     bool     `toml:"-" profile:"-"` // Chosen with -P, the MCP server can't use another one
 
 	filePaths        []string // Upload file paths (from CLI args)
 	filenameOverride string   // Filename override (--name flag)
@@ -447,18 +447,7 @@ func LoadConfigFromFile(path string, profileName string) (*CliConfig, error) {
 	sort.Strings(config.AvailableProfiles)
 
 	// Resolve profile name: CLI flag > env var > config DefaultProfile
-	if profileName == "" {
-		profileName = os.Getenv("PLIK_PROFILE")
-		if profileName != "" {
-			config.ProfileSource = "env"
-		}
-	}
-	if profileName == "" {
-		profileName = config.DefaultProfile
-		if profileName != "" {
-			config.ProfileSource = "default"
-		}
-	}
+	profileName = cmp.Or(profileName, os.Getenv("PLIK_PROFILE"), config.DefaultProfile)
 
 	// Apply profile(s) if selected — composition: merge left-to-right, last wins
 	if profileName != "" {
@@ -614,9 +603,7 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 	if err != nil {
 		return nil, err
 	}
-	if profile != "" {
-		config.ProfileSource = "flag"
-	}
+	config.ProfileLocked = profile != ""
 	return config, nil
 }
 

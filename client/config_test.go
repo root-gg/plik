@@ -339,7 +339,6 @@ DownloadBinary = "wget"
 	require.True(t, config.OneShot)
 	require.Equal(t, 3600, config.TTL)
 	require.Equal(t, "wget", config.DownloadBinary)
-	require.Empty(t, config.ProfileSource)
 	require.Empty(t, config.ActiveProfiles)
 	require.Empty(t, config.AvailableProfiles)
 }
@@ -486,7 +485,6 @@ Token = ""
 	require.Equal(t, "https://prod.example.com", config.URL)
 	require.Equal(t, "prod-token", config.Token)
 	require.Equal(t, []string{"prod"}, config.ActiveProfiles)
-	require.Equal(t, "default", config.ProfileSource)
 }
 
 func TestLoadConfigFromFile_MissingProfile(t *testing.T) {
@@ -583,10 +581,10 @@ Token = "env-token"
 	require.Equal(t, "http://env-test.local:8080", config.URL)
 	require.Equal(t, "env-token", config.Token)
 	require.Equal(t, []string{"envtest"}, config.ActiveProfiles)
-	require.Equal(t, "env", config.ProfileSource)
+	require.False(t, config.ProfileLocked)
 }
 
-func TestProfileSource_Flag(t *testing.T) {
+func TestProfileLocked(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
 	err := os.WriteFile(path, []byte(`
@@ -603,7 +601,7 @@ Token = ""
 	opts["--profile"] = "work"
 	config, err := LoadConfig(opts)
 	require.NoError(t, err)
-	require.Equal(t, "flag", config.ProfileSource)
+	require.True(t, config.ProfileLocked)
 	require.Equal(t, []string{"work"}, config.ActiveProfiles)
 }
 
