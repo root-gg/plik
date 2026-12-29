@@ -120,7 +120,10 @@ func CreateUserFromParams(userParams *User) (user *User, err error) {
 		return nil, fmt.Errorf("invalid provider")
 	}
 
-	if len(userParams.Login) < 4 {
+	if userParams.Login == "" {
+		return nil, fmt.Errorf("missing login")
+	}
+	if userParams.Provider == ProviderLocal && len(userParams.Login) < 4 {
 		return nil, fmt.Errorf("login is too short (min 4 chars)")
 	}
 

@@ -23,13 +23,13 @@ plikd user create --login admin --password s3cret123 --admin
 plikd user create --provider google --login user@gmail.com --name "John Doe"
 
 # With size and TTL limits
-plikd user create --login bob --max-file-size 100MB --max-user-size 1GB --max-ttl 7d
+plikd user create --login jane --max-file-size 100MB --max-user-size 1GB --max-ttl 7d
 ```
 
 | Flag | Description |
 |------|-------------|
-| `--provider` | Auth provider: `local` (default), `google`, `ovh`, `oidc` |
-| `--login` | User login (min 4 chars) |
+| `--provider` | Auth provider: `local` (default), `google`, `github`, `ovh`, `oidc` |
+| `--login` | User login (min 4 chars for a local user) |
 | `--password` | Password for local users (min 8 chars, auto-generated if omitted) |
 | `--name` | Display name |
 | `--email` | Email address |
@@ -63,7 +63,7 @@ plikd user show --provider google --login user@gmail.com
 
 ```bash
 plikd user update --login admin --admin
-plikd user update --login bob --max-file-size 500MB --max-ttl 14d
+plikd user update --login jane --max-file-size 500MB --max-ttl 14d
 ```
 
 Only the specified flags are changed — all other fields are preserved.

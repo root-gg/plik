@@ -38,7 +38,7 @@ var createUserCmd = &cobra.Command{
 	Short: "Create user",
 	Example: `  plikd user create --login admin --password s3cret123 --admin
   plikd user create --provider google --login user@gmail.com --name "John Doe"
-  plikd user create --login bob --max-file-size 100MB --max-ttl 7d`,
+  plikd user create --login jane --max-file-size 100MB --max-ttl 7d`,
 	Run: createUser,
 }
 
@@ -64,7 +64,7 @@ var updateUserCmd = &cobra.Command{
 	Use:   "update",
 	Short: "Update user info",
 	Example: `  plikd user update --login admin --admin
-  plikd user update --login bob --max-file-size 500MB --max-ttl 14d`,
+  plikd user update --login jane --max-file-size 500MB --max-ttl 14d`,
 	Run: updateUser,
 }
 
