@@ -168,7 +168,7 @@ func loginUser(ctx *context.Context, resp http.ResponseWriter, req *http.Request
 		return
 	}
 
-	user, err := ctx.GetMetadataBackend().GetUser(profile.ID)
+	user, err := ctx.GetMetadataBackend().GetUserFromProvider(profile)
 	if err != nil {
 		ctx.InternalServerError("unable to get user from metadata backend", err)
 		return
@@ -188,7 +188,7 @@ func loginUser(ctx *context.Context, resp http.ResponseWriter, req *http.Request
 		}
 	} else {
 		if !user.AcceptsProviderUserID(profile.ProviderUserID) {
-			ctx.Forbidden("this account used to belong to someone else, please contact your administrator")
+			ctx.Forbidden("this username or address belongs to another user, please contact your administrator")
 			return
 		}
 

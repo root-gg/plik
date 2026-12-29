@@ -2,7 +2,9 @@ package metadata
 
 import (
 	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -97,6 +99,51 @@ func TestBackend_UpdateUserFromProvider(t *testing.T) {
 
 	// MySQL reports 0 row when nothing changes
 	require.NoError(t, b.UpdateUserFromProvider(user, profile))
+}
+
+func TestBackend_GetUserFromProvider(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	for _, user := range []*common.User{
+		{ID: "github:jane", Provider: "github", ProviderUserID: "1"},
+		{ID: "github:bob", Provider: "github", ProviderUserID: "2", CreatedAt: time.Now().Add(-time.Hour)},
+		{ID: "github:bobby", Provider: "github", ProviderUserID: "2"}, // Plik 1.5 created a second user after a rename
+		{ID: "github:old", Provider: "github"},                        // no login since Plik 1.5
+		{ID: "google:joe@example.com", Provider: "google", ProviderUserID: "3"},
+		{ID: "oidc:1", Provider: "oidc"},
+	} {
+		createUser(t, b, user)
+	}
+
+	for _, test := range []struct {
+		name           string
+		ID             string
+		providerUserID string
+		expected       string // empty for none
+	}{
+		{"same name", "github:jane", "1", "github:jane"},
+		{"renamed", "github:jane-doe", "1", "github:jane"},
+		{"renamed to the name of someone else", "github:bob", "1", "github:jane"},
+		{"someone else has the name", "github:jane", "4", "github:jane"}, // refused by AcceptsProviderUserID
+		{"two users", "github:bobby", "2", "github:bobby"},
+		{"no provider user ID yet", "github:old", "5", "github:old"},
+		{"unknown", "github:new", "6", ""},
+		{"same ID at another provider", "github:new", "3", ""},
+		{"provider without user ID", "oidc:2", "", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			provider, _, _ := strings.Cut(test.ID, ":")
+			user, err := b.GetUserFromProvider(&common.User{ID: test.ID, Provider: provider, ProviderUserID: test.providerUserID})
+			require.NoError(t, err)
+			if test.expected == "" {
+				require.Nil(t, user)
+				return
+			}
+			require.NotNil(t, user)
+			require.Equal(t, test.expected, user.ID)
+		})
+	}
 }
 
 func TestBackend_GetUser(t *testing.T) {

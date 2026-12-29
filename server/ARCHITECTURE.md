@@ -98,7 +98,7 @@ Google, GitHub and OIDC share their steps in `handlers/login.go`. A provider onl
 - Nothing is kept in memory: the callback can reach another server.
 - The addresses for the provider use `PlikDomain`. Without it, they use the `Referer` header.
 - The email domains and the GitHub organizations are checked at each login, not only when the user is created.
-- A GitHub username or a Google address can be given to someone else later. `AcceptsProviderUserID` compares the permanent ID of the account, and refuses the new owner.
+- A GitHub username or a Google address can change, and be given to someone else later. `GetUserFromProvider` finds the user by the permanent ID of the account, so the name in a user ID can be an old one. `AcceptsProviderUserID` refuses the new owner of the name.
 - The signature of the OIDC `id_token` isn't checked, because it comes straight from the provider. Its `sub` must be the one of the user info.
 - When OIDC is configured, its provider must answer when Plik starts, or Plik doesn't start.
 
