@@ -14,9 +14,9 @@ func (b *Backend) CreateUser(user *common.User) (err error) {
 	return b.db.Create(user).Error
 }
 
-// UpdateUser update user info in DB
+// UpdateUser update only the fields that common.UpdateUser changes
 func (b *Backend) UpdateUser(user *common.User) (err error) {
-	return b.db.Save(user).Error
+	return b.db.Model(user).Select("Password", "Name", "Email", "IsAdmin", "MaxFileSize", "MaxUserSize", "MaxTTL").Updates(user).Error
 }
 
 // UpdateUserProfile update only the fields that users can edit with PATCH /me

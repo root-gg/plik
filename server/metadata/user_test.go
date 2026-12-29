@@ -59,18 +59,31 @@ func TestBackend_UpdateUser(t *testing.T) {
 	require.NoError(t, b.UpdateUser(result), "update user without a change error")
 }
 
-func TestBackend_UpdateUser_NotFound(t *testing.T) {
+// The form of a user must not undo what changed since it was loaded
+func TestBackend_UpdateUser_Concurrent(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)
 
-	user := &common.User{ID: "user", Name: "foo"}
-	err := b.UpdateUser(user)
-	require.NoError(t, err, "update user error")
+	user := &common.User{ID: "user", IsAdmin: true, MaxTTL: 42}
+	createUser(t, b, user)
 
+	require.NoError(t, b.UpdateUserProfile(&common.User{ID: "user", Theme: "dark"}))
+
+	user.IsAdmin, user.MaxTTL = false, 0
+	require.NoError(t, b.UpdateUser(user))
 	result, err := b.GetUser(user.ID)
-	require.NoError(t, err, "get user error")
-	require.Equal(t, user.ID, result.ID, "invalid user id")
-	require.Equal(t, user.Name, result.Name, "invalid user name")
+	require.NoError(t, err)
+	require.Equal(t, "dark", result.Theme)
+	require.False(t, result.IsAdmin)
+	require.Zero(t, result.MaxTTL)
+
+	// A deleted user doesn't come back
+	_, err = b.DeleteUser(user.ID)
+	require.NoError(t, err)
+	require.NoError(t, b.UpdateUser(user))
+	result, err = b.GetUser(user.ID)
+	require.NoError(t, err)
+	require.Nil(t, result)
 }
 
 func TestBackend_UpdateUserFromProvider(t *testing.T) {

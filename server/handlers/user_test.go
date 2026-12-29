@@ -166,6 +166,7 @@ func TestUpdateUser(t *testing.T) {
 		Email:       "user@root.gg",
 		Name:        "user",
 		MaxFileSize: 1234,
+		MaxUserSize: 1234,
 		MaxTTL:      1234,
 		IsAdmin:     true,
 	}
@@ -185,6 +186,7 @@ func TestUpdateUser(t *testing.T) {
 		IsAdmin         bool   `json:"admin"`
 
 		MaxFileSize int64 `json:"maxFileSize"`
+		MaxUserSize int64 `json:"maxUserSize"`
 		MaxTTL      int   `json:"maxTTL"`
 	}{
 		ID:              "local:user",
@@ -195,6 +197,7 @@ func TestUpdateUser(t *testing.T) {
 		Email:           "new@email",
 		Name:            "newname",
 		MaxFileSize:     -1,
+		MaxUserSize:     -1,
 		MaxTTL:          -1,
 		IsAdmin:         false,
 	}
@@ -226,6 +229,7 @@ func TestUpdateUser(t *testing.T) {
 	require.Empty(t, userResult.Password, "user password returned")
 	require.Equal(t, updateParams.MaxTTL, userResult.MaxTTL, "invalid user MaxTTL")
 	require.Equal(t, updateParams.MaxFileSize, userResult.MaxFileSize, "invalid user MaxFileSize")
+	require.Equal(t, updateParams.MaxUserSize, userResult.MaxUserSize, "invalid user MaxUserSize")
 	require.Equal(t, updateParams.IsAdmin, userResult.IsAdmin, "invalid user IsAdmin")
 
 	userResult, err = ctx.GetMetadataBackend().GetUser("local:user")
@@ -239,6 +243,7 @@ func TestUpdateUser(t *testing.T) {
 	require.True(t, common.CheckPasswordHash(updateParams.Password, userResult.Password), "invalid user password")
 	require.Equal(t, updateParams.MaxTTL, userResult.MaxTTL, "invalid user MaxTTL")
 	require.Equal(t, updateParams.MaxFileSize, userResult.MaxFileSize, "invalid user MaxFileSize")
+	require.Equal(t, updateParams.MaxUserSize, userResult.MaxUserSize, "invalid user MaxUserSize")
 	require.Equal(t, updateParams.IsAdmin, userResult.IsAdmin, "invalid user IsAdmin")
 }
 
