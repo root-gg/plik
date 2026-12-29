@@ -219,7 +219,7 @@ func fetchHostKey(target string) (ssh.PublicKey, error) {
 		User: "keyscan",
 		HostKeyAlgorithms: []string{
 			ssh.KeyAlgoED25519,
-			ssh.KeyAlgoRSA,
+			ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256, ssh.KeyAlgoRSA,
 		},
 		HostKeyCallback: func(hostname string, remote net.Addr, key ssh.PublicKey) error {
 			keyType := key.Type()
