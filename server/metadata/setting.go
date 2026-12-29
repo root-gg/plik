@@ -46,23 +46,5 @@ func (b *Backend) DeleteSetting(key string) (err error) {
 
 // ForEachSetting execute f for every setting in the database
 func (b *Backend) ForEachSetting(f func(setting *common.Setting) error) (err error) {
-	rows, err := b.db.Model(&common.Setting{}).Rows()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		setting := &common.Setting{}
-		err = b.db.ScanRows(rows, setting)
-		if err != nil {
-			return err
-		}
-		err = f(setting)
-		if err != nil {
-			return err
-		}
-	}
-
-	return rows.Err()
+	return forEach(b.db, f)
 }

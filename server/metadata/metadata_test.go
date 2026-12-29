@@ -1,6 +1,7 @@
 package metadata
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"sync"
@@ -334,6 +335,24 @@ func TestMetadataCursorLock(t *testing.T) {
 		err = b.db.Save(upload).Error
 		require.NoError(t, err, "unable to save upload")
 	}
+}
+
+// A lost connection must not look like the end of the rows, e.g. in an export
+func TestForEachInterrupted(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	for range 10 {
+		createUpload(t, b, &common.Upload{})
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	err := forEach(b.db.WithContext(ctx), func(_ *common.Upload) error {
+		cancel()
+		time.Sleep(10 * time.Millisecond) // the rows are closed in the background
+		return nil
+	})
+	require.ErrorIs(t, err, context.Canceled)
 }
 
 func TestUnscoped(t *testing.T) {
