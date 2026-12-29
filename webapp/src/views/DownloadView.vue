@@ -419,46 +419,32 @@ function removePendingFile(file) {
   pendingFiles.value = pendingFiles.value.filter(f => f.reference !== file.reference)
 }
 
-async function cancelFileUpload(file) {
-  if (file.abort) {
-    file.abort()
-  }
-  pendingFiles.value = pendingFiles.value.filter(f => f.reference !== file.reference)
+// Whether a file of the server is this pending file. An added file has no ID until it is uploaded, only a name.
+// If it was refused because the name is taken, the file of the server is the one of someone else.
+function isPendingFile(serverFile, file) {
+  if (file.id) return serverFile.id === file.id
+  return serverFile.fileName === file.fileName &&
+    (serverFile.status === 'missing' || (serverFile.status === 'uploading' && file.status === 'uploading'))
+}
 
-  // If no more active/error files, exit upload mode
-  if (!pendingFiles.value.some(f => f.status === 'uploading' || f.status === 'toUpload' || f.status === 'error')) {
-    isAddingFiles.value = false
-  }
+async function cancelUploads(files) {
+  for (const file of files) file.abort?.()
+  pendingFiles.value = pendingFiles.value.filter(f => !files.includes(f))
+  checkUploadModeExit()
 
-  await removeCancelledFiles([file])
+  // The server still waits for them
+  await fetchUpload()
+  const cancelled = upload.value.files.filter(s => files.some(f => isPendingFile(s, f)))
+  await Promise.allSettled(cancelled.map(f => apiRemoveFile(
+    { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
+    f,
+  )))
   await fetchUpload()
 }
 
-// The server still waits for the files declared when the upload was created
-async function removeCancelledFiles(files) {
-  await Promise.allSettled(
-    files
-      .filter(f => f.id)
-      .map(f => apiRemoveFile(
-        { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
-        f,
-      ))
-  )
-}
-
-async function cancelAllUploads() {
+function cancelAllUploads() {
   uploadsCancelled = true
-  const filesToClean = [...pendingFiles.value]
-  for (const file of filesToClean) {
-    if (file.abort) {
-      file.abort()
-    }
-  }
-  pendingFiles.value = []
-  isAddingFiles.value = false
-
-  await removeCancelledFiles(filesToClean)
-  await fetchUpload()
+  return cancelUploads([...pendingFiles.value])
 }
 
 // --- Shared upload helpers ---
@@ -480,15 +466,13 @@ async function uploadFileEntry(fileEntry) {
   fileEntry.error = null
   fileEntry.progress = 0
 
-  const isStream = upload.value.stream
-
   try {
     const file = isE2EE.value ? await encryptFile(fileEntry.file, e2eePassphrase.value) : fileEntry.file
     // Cancelled during the encryption
     if (!pendingFiles.value.includes(fileEntry)) return
 
     const { promise, abort } = uploadFile(
-      { id: upload.value.id, stream: isStream, uploadToken: uploadToken.value },
+      { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
       { id: fileEntry.id, fileName: fileEntry.fileName, file },
       (progress) => { fileEntry.progress = progress },
       () => setServerFileStatus(fileEntry.id, 'uploading'),
@@ -513,8 +497,6 @@ async function uploadFileEntry(fileEntry) {
     const serverFile = upload.value?.files?.find(f => f.id === fileEntry.id)
     if (serverFile?.status === 'uploaded') {
       removePendingFile(fileEntry) // Only the answer of the server was lost
-    } else if (!isStream && ['removed', 'deleted'].includes(serverFile?.status)) {
-      fileEntry.id = null // The server dropped the file : retry adds it again
     }
   }
 }
@@ -1013,8 +995,8 @@ watch(activeFiles, (files) => {
                      :file="file"
                      :mode="isAddingFiles ? 'uploading' : 'upload'"
                      @update-name="name => updateFileName(file, name)"
-                     @remove="isAddingFiles ? cancelFileUpload(file) : removePendingFile(file)"
-                     @cancel="cancelFileUpload"
+                     @remove="isAddingFiles ? cancelUploads([file]) : removePendingFile(file)"
+                     @cancel="file => cancelUploads([file])"
                      @retry="retryFile" />
           </div>
 

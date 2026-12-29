@@ -120,7 +120,7 @@ An invalid session logs the browser out. A failure of the database must not: the
 
 - **Upload** (`add_file.go`): the content goes through a goroutine that limits the size, finds the content type, and computes the MD5 sum, then to the data backend. The type sent by the client is only used for a stream, and its size only serves to refuse an upload early.
 - The total size of the user is checked again after the upload, as the real size is only known then.
-- If a file is deleted while it's uploaded, the handler deletes what it has just saved: nothing else would.
+- A failed upload goes back to `missing`, so the same file ID can be sent again. Its content is deleted first: after, it could be the one of the next try. A file deleted while it's uploaded takes the same path: nothing else would delete what has just been saved.
 - **Download** (`get_file.go`): the types that can run code in a browser are replaced, and the security headers are always set. See [Uploaded Files Are Not Trusted](../ARCHITECTURE.md#uploaded-files-are-not-trusted).
 - A link to an encrypted file, opened in a browser, goes to the page of the upload: only the web app can decrypt it.
 - `BlockBotDownload` refuses the link previews of the messaging apps for one-shot and streamed files: a preview would take the only download.
@@ -139,7 +139,7 @@ Deleting an upload only marks it, then the cleaning does the rest. If the data b
 
 It runs every 5 to 10 minutes. The delay is random, so that several servers don't do it at the same time. `plikd clean` runs it by hand.
 
-After a one-shot download, a failed upload, or the deletion of a single file, `purge` deletes the content without waiting for the cleaning.
+After a one-shot download or the deletion of a single file, `purge` deletes the content without waiting for the cleaning.
 
 ---
 

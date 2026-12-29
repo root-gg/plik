@@ -162,10 +162,17 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	// Save file in the data backend
 	backend := getUploadBackend(ctx, upload)
 
-	cleanup := func() {
-		err := purge(ctx, file)
+	// If the upload fails, delete what has been saved, then let the user send the file again
+	reset := func() {
+		err := backend.RemoveFile(file)
 		if err != nil {
-			log.Warningf("%s", err.Error())
+			log.Warningf("unable to delete file %s from upload %s : %s", file.ID, file.UploadID, err)
+		}
+
+		// Fails if the file was removed during the upload
+		err = ctx.GetMetadataBackend().UpdateFileStatus(file, common.FileUploading, common.FileMissing)
+		if err != nil {
+			log.Warningf("unable to reset the status of file %s from upload %s : %s", file.ID, file.UploadID, err)
 		}
 	}
 
@@ -181,16 +188,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		} else {
 			handleHTTPError(ctx, preprocessOutput.err)
 		}
-		if upload.Stream {
-			// Stream uploads store nothing on disk — skip purge and reset to
-			// FileMissing so the frontend can retry with the same file ID.
-			err := ctx.GetMetadataBackend().UpdateFileStatus(file, common.FileUploading, common.FileMissing)
-			if err != nil {
-				log.Warningf("unable to reset stream file status : %s", err)
-			}
-		} else {
-			cleanup()
-		}
+		reset()
 		return
 	}
 
@@ -211,11 +209,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	err = ctx.GetMetadataBackend().UpdateFile(file, common.FileUploading)
 	if err != nil {
 		ctx.InternalServerError("unable to update file metadata", err)
-		// If the file was removed during the upload, nothing else would delete what has just been saved
-		err = backend.RemoveFile(file)
-		if err != nil {
-			log.Warningf("unable to delete file %s from upload %s : %s", file.ID, file.UploadID, err)
-		}
+		reset()
 		return
 	}
 
@@ -223,7 +217,13 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	err = ctx.CheckUserTotalUploadedSize()
 	if err != nil {
 		ctx.BadRequest(err.Error())
-		cleanup()
+		// Stop the downloads before the content is deleted
+		err = ctx.GetMetadataBackend().UpdateFileStatus(file, common.FileUploaded, common.FileUploading)
+		if err != nil {
+			log.Warningf("unable to refuse file %s from upload %s : %s", file.ID, file.UploadID, err)
+			return
+		}
+		reset()
 		return
 	}
 

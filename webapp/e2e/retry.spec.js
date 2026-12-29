@@ -1,3 +1,4 @@
+import http from 'node:http'
 import { test, expect, uploadTestFile } from './fixtures.js'
 
 /**
@@ -48,26 +49,6 @@ test.describe('Upload failure and retry', () => {
 
         // The file should now be in the uploaded files list
         await expect(page.getByText('retry-test.txt').first()).toBeVisible()
-    })
-
-    // The server drops a file whose upload failed, here because it's removed just before
-    test('a file refused by the server keeps its error and can be retried', async ({ page }) => {
-        let shouldFail = true
-        await page.route('**/file/**', async (route) => {
-            const request = route.request()
-            if (request.method() === 'POST' && shouldFail) {
-                shouldFail = false
-                await page.request.delete(request.url(), { headers: { 'X-UploadToken': request.headers()['x-uploadtoken'] } })
-            }
-            return route.continue()
-        })
-
-        await uploadTestFile(page, 'refused.txt', 'retry me')
-        await expect(page.getByText(/invalid file status/)).toBeVisible({ timeout: 10_000 })
-
-        await page.getByRole('button', { name: 'Retry', exact: true }).click()
-        await expect(page.getByRole('link', { name: 'refused.txt' })).toBeVisible({ timeout: 10_000 })
-        await expect(page.getByText(/invalid file status/)).not.toBeVisible()
     })
 
     test('a file is uploaded even if the answer of the server is lost', async ({ page }) => {
@@ -123,6 +104,45 @@ test.describe('Upload failure and retry', () => {
         const removed = page.waitForResponse(resp => resp.request().method() === 'DELETE' && resp.url().endsWith('/file6.txt'))
         await page.getByRole('button', { name: 'Cancel upload' }).last().click()
         expect((await removed).ok()).toBeTruthy()
+    })
+
+    test('a file added later is removed too when it is cancelled', async ({ page }) => {
+        await uploadTestFile(page, 'first.txt')
+        await expect(page.getByRole('link', { name: 'first.txt' })).toBeVisible({ timeout: 10_000 })
+        const uploadId = page.url().match(/[?&]id=([^&]+)/)[1]
+
+        // 6 MB at 1 MB/s: the cancel comes in the middle
+        const network = await page.context().newCDPSession(page)
+        await network.send('Network.emulateNetworkConditions',
+            { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: 1_000_000 })
+        await page.locator('input[type="file"]').setInputFiles({ name: 'added.txt', mimeType: 'text/plain', buffer: Buffer.alloc(6_000_000, 'x') })
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await expect.poll(async () => (await (await page.request.get(`./upload/${uploadId}`)).json()).files.length).toBe(2)
+
+        await page.getByRole('button', { name: 'Cancel upload' }).click()
+        await expect(page.getByText('Removed')).toBeVisible()
+    })
+
+    test('dismissing a refused file keeps the one that someone else is sending', async ({ page, baseURL }) => {
+        const created = page.waitForResponse(resp => resp.request().method() === 'POST' && resp.url().endsWith('/upload'))
+        await uploadTestFile(page, 'first.txt')
+        const { id, uploadToken } = await (await created).json()
+        await expect(page.getByRole('link', { name: 'first.txt' })).toBeVisible({ timeout: 10_000 })
+
+        const other = http.request(`${baseURL}/file/${id}`,
+            { method: 'POST', headers: { 'X-UploadToken': uploadToken, 'Content-Type': 'multipart/form-data; boundary=x' } })
+        other.on('error', () => {}) // It is still open at the end
+        other.write('--x\r\nContent-Disposition: form-data; name="file"; filename="same.txt"\r\n\r\nhalf')
+        await expect.poll(async () => (await (await page.request.get(`./upload/${id}`)).json()).files.length).toBe(2)
+
+        await page.locator('input[type="file"]').setInputFiles({ name: 'same.txt', mimeType: 'text/plain', buffer: Buffer.from('data') })
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await expect(page.getByText('already in this upload')).toBeVisible()
+
+        const deleted = page.waitForRequest(req => req.method() === 'DELETE', { timeout: 2_000 }).then(() => true, () => false)
+        await page.getByRole('button', { name: 'Dismiss' }).click()
+        expect(await deleted).toBe(false)
+        other.destroy()
     })
 
     test('Retry Failed button retries all failed files', async ({ page }) => {

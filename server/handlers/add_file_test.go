@@ -479,6 +479,16 @@ func TestAddFileWithDataBackendError(t *testing.T) {
 	rr := ctx.NewRecorder(req)
 	AddFile(ctx, rr, req)
 	context.TestInternalServerError(t, rr, "unable to save file : data backend error")
+
+	// The file can be sent again
+	ctx.GetDataBackend().(*data_test.Backend).SetError(nil)
+	reader, contentType, err = getMultipartFormData(file.Name, bytes.NewBufferString(content))
+	require.NoError(t, err, "unable get multipart form data")
+
+	rr = ctx.NewRecorder(req)
+	AddFile(ctx, rr, getUploadRequest(t, upload, file, reader, contentType))
+	context.TestOK(t, rr)
+	require.Equal(t, common.FileUploaded, file.Status)
 }
 
 // removedDuringUpload is a data backend whose files are removed by the user while they are saved
@@ -674,7 +684,8 @@ func testAddFileMaxUserSize(t *testing.T, ok bool) {
 		require.Equal(t, common.FileUploaded, f.Status)
 	} else {
 		context.TestBadRequest(t, rr, "maximum user upload size reached")
-		require.Equal(t, common.FileDeleted, f.Status)
+		require.Equal(t, common.FileMissing, f.Status)
+		require.Empty(t, ctx.GetDataBackend().(*data_test.Backend).GetFiles(), "the file is still in the data backend")
 	}
 }
 
