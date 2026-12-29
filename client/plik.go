@@ -35,7 +35,7 @@ Upload Options:
 
 Server Options:
   --server SERVER           Override server URL
-  --token TOKEN             Set upload token (use '-' to prompt)
+  --token TOKEN             Set API token (use '-' to prompt)
   --insecure                Skip TLS certificate verification
 
 Archive Options:

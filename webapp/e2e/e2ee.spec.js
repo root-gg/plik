@@ -163,6 +163,28 @@ test.describe('E2EE', () => {
         await freshPage.close()
     })
 
+    test('a wrong passphrase is reported as such', async ({ page, context }) => {
+        const { uploadId, passphrase } = await uploadE2EEFile(page)
+        await expect(page.locator('main').getByRole('button', { name: /Decrypt/ }).first()).toBeVisible() // uploaded
+
+        const freshPage = await context.newPage()
+        const decrypt = freshPage.locator('main').getByRole('button', { name: /Decrypt/ }).first()
+        const error = freshPage.getByText('Decryption failed: Wrong passphrase?')
+        await freshPage.goto(`/#/?id=${uploadId}&key=wrong`)
+        await decrypt.click()
+        await expect(error).toBeVisible({ timeout: 10_000 })
+
+        // The error goes away with the right passphrase
+        await freshPage.getByTitle('Edit passphrase').click()
+        await freshPage.getByPlaceholder('Passphrase', { exact: true }).fill(passphrase)
+        await freshPage.keyboard.press('Enter')
+        const download = freshPage.waitForEvent('download')
+        await decrypt.click()
+        await download
+        await expect(error).toBeHidden()
+        await freshPage.close()
+    })
+
     test('passphrase modal cannot be dismissed by clicking overlay when passphrase is empty', async ({ page, context }) => {
         const { uploadId } = await uploadE2EEFile(page)
 

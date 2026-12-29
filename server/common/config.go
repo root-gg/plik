@@ -434,11 +434,6 @@ func (config *Configuration) NewLogger() (log *logger.Logger) {
 	return logger.NewLogger().SetMinLevelFromString(level).SetFlags(logger.Fdate | logger.Flevel | logger.FfixedSizeLevel).SetOutput(config.LogOutput)
 }
 
-// GetUploadWhitelist return the parsed IP upload whitelist
-func (config *Configuration) GetUploadWhitelist() []*net.IPNet {
-	return config.uploadWhitelist
-}
-
 // GetPlikDomain return the parsed plik domain URL
 func (config *Configuration) GetPlikDomain() *url.URL {
 	return config.plikDomainURL
@@ -447,11 +442,6 @@ func (config *Configuration) GetPlikDomain() *url.URL {
 // GetDownloadDomain return the parsed download domain URL
 func (config *Configuration) GetDownloadDomain() *url.URL {
 	return config.downloadDomainURL
-}
-
-// GetDownloadDomainAlias return the parsed download domain alias URLs
-func (config *Configuration) GetDownloadDomainAlias() []*url.URL {
-	return config.downloadDomainURLAlias
 }
 
 // GetCORSOrigin returns the Access-Control-Allow-Origin value for download endpoints.

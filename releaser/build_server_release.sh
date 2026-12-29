@@ -26,7 +26,6 @@ fi
 # Clean build artifacts but preserve pre-built clients and webapp
 rm -rf server/plikd
 rm -rf client/plik
-rm -rf servers
 rm -rf release
 rm -rf releases
 

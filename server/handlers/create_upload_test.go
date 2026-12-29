@@ -180,7 +180,8 @@ func TestCreateWithoutAnonymousUpload(t *testing.T) {
 
 func TestCreateNotWhitelisted(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
-	ctx.SetWhitelisted(false)
+	ctx.GetConfig().UploadWhitelist = []string{"1.1.1.1"}
+	require.NoError(t, ctx.GetConfig().Initialize())
 
 	uploadToCreate := &common.Upload{}
 	reqBody, err := json.Marshal(uploadToCreate)

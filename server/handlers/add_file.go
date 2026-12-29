@@ -229,10 +229,6 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 
 	addDailyStats(ctx, common.DailyStats{Files: 1, TotalSize: file.Size})
 
-	// Remove all private information (ip, data backend details, ...) before
-	// sending metadata back to the client
-	file.Sanitize()
-
 	if ctx.IsQuick() {
 		// Do our best to print the file url in the response.
 		fileURL := ctx.GetConfig().GetFileURL(upload, file)
@@ -272,7 +268,7 @@ func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter *io.Pip
 			break
 		}
 
-		// Detect the content-type using the 512 first bytes
+		// Detect the content-type from the first bytes
 		if totalBytes == 0 {
 			if bytes.HasPrefix(buf[:bytesRead], []byte(ageHeader)) {
 				mimeType = "application/octet-stream"

@@ -289,7 +289,7 @@ async function createEmptyUpload() {
   } catch (err) {
     uploadError.value = err.status
       ? `${err.message} (HTTP ${err.status})`
-      : (err.message || $t('uploadView.failedToCreateUpload'))
+      : err.message
   } finally {
     isUploading.value = false
   }
@@ -316,7 +316,7 @@ async function doUpload() {
   } catch (err) {
     uploadError.value = err.status
       ? `${err.message} (HTTP ${err.status})`
-      : (err.message || $t('uploadView.failedToCreateUpload'))
+      : err.message
   } finally {
     isUploading.value = false
   }

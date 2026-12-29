@@ -2,10 +2,7 @@
 
 // gen.go generates getter/setter methods for the Context struct.
 //
-// Usage:
-//   go generate ./server/context/
-//
-// Or directly:
+// Usage, in this folder:
 //   go run gen.go > context.go
 
 package main
@@ -58,7 +55,6 @@ var fields = []field{
 	{"user", "*common.User", false, false},
 	{"originalUser", "*common.User", false, true},
 	{"token", "*common.Token", false, false},
-	{"isWhitelisted", "*bool", false, true},
 	{"isQuick", "bool", false, false},
 	{"req", "*http.Request", false, false},
 	{"resp", "http.ResponseWriter", false, false},

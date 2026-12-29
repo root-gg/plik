@@ -16,24 +16,6 @@ export function humanReadableSize(bytes) {
 }
 
 /**
- * Format a TTL (seconds) into a human-readable duration
- */
-export function humanDuration(seconds) {
-    if (!seconds || seconds <= 0) return 'unlimited'
-
-    const days = Math.floor(seconds / 86400)
-    const hours = Math.floor((seconds % 86400) / 3600)
-    const minutes = Math.floor((seconds % 3600) / 60)
-
-    const parts = []
-    if (days > 0) parts.push(`${days} day${days > 1 ? 's' : ''}`)
-    if (hours > 0) parts.push(`${hours} hour${hours > 1 ? 's' : ''}`)
-    if (minutes > 0) parts.push(`${minutes} minute${minutes > 1 ? 's' : ''}`)
-
-    return parts.join(' ') || '< 1 minute'
-}
-
-/**
  * Format a date for display
  */
 export function formatDate(dateStr) {
@@ -281,8 +263,7 @@ export function isTextFile(file) {
 
 /**
  * Determine if a file is a Markdown file (viewable with rendered preview).
- * Checks both the filename extension and that the MIME type is text/plain
- * (Go's http.DetectContentType returns text/plain for .md files).
+ * Checks the extension too: the server sees .md files as text/plain.
  */
 export function isMarkdownFile(file) {
     const name = (file.fileName || '').toLowerCase()

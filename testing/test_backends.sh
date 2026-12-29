@@ -10,7 +10,6 @@ BACKENDS=(
     mariadb
     mysql
     postgres
-    #mssql # There is currently an issue with reserved keyword user not being escaped from queries
     minio
     swift
     keycloak

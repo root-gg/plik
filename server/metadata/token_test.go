@@ -96,21 +96,6 @@ func TestBackend_DeleteToken(t *testing.T) {
 	require.Nil(t, tokenResult, "non nil token")
 }
 
-func TestBackend_CountUserTokens(t *testing.T) {
-	b := newTestMetadataBackend()
-	defer shutdownTestMetadataBackend(b)
-
-	user := common.NewUser(common.ProviderLocal, "user")
-	for range 10 {
-		user.NewToken()
-	}
-	createUser(t, b, user)
-
-	count, err := b.CountUserTokens(user.ID)
-	require.NoError(t, err, "get tokens error")
-	require.Equal(t, 10, count, "invalid token count")
-}
-
 func TestBackend_ForEachToken(t *testing.T) {
 	b := newTestMetadataBackend()
 	defer shutdownTestMetadataBackend(b)

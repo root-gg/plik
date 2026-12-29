@@ -16,8 +16,6 @@ const props = defineProps({
     title: { type: String, default: '' },
     /** Tailwind width class for the dropdown panel */
     dropdownWidth: { type: String, default: 'w-52' },
-    /** CSS class(es) applied to the trigger button when the dropdown is open */
-    activeClass: { type: String, default: 'bg-surface-700/50 text-surface-100' },
 })
 
 const emit = defineEmits(['select'])
@@ -49,7 +47,7 @@ onUnmounted(() => document.removeEventListener('click', onClickOutside, true))
     <!-- Trigger button -->
     <button
         :id="id"
-        :class="[buttonClass, open ? activeClass : '']"
+        :class="[buttonClass, open ? 'bg-surface-700/50 text-surface-100' : '']"
         @click.stop="toggle"
         :title="title">
       <!-- Icon slot -->

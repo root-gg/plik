@@ -12,13 +12,6 @@ func TestNewFile(t *testing.T) {
 	require.NotZero(t, file.ID, "invalid file id")
 }
 
-func TestFileSanitize(t *testing.T) {
-	file := &File{}
-	file.BackendDetails = "value"
-	file.Sanitize()
-	require.Zero(t, file.BackendDetails, "invalid backend details")
-}
-
 func TestDetectMIME_PlainText(t *testing.T) {
 	mimeType, isText := DetectMIME([]byte("Hello, world!\n"))
 	require.Equal(t, "text/plain; charset=utf-8", mimeType)

@@ -23,10 +23,6 @@ Plik automatically neutralizes content types that could execute code in the brow
 This protection is always active. Use the `?dl=true` query parameter to force a download with `Content-Disposition: attachment`.
 :::
 
-::: warning Office format detection limitation
-Office formats like `.pptx`, `.docx`, and `.xlsx` are ZIP archives internally, so Go's built-in MIME detector (`http.DetectContentType`) identifies them as `application/zip` instead of their proper types (e.g., `application/vnd.openxmlformats-officedocument.presentationml.presentation`).
-:::
-
 ## Download Security Headers
 
 Plik unconditionally sets the following HTTP security headers on **every file download** response:
@@ -228,9 +224,9 @@ Behind a reverse proxy, set `SourceIpHeader`, otherwise Plik checks the address 
 
 Set `FeatureAuthentication = "forced"` to require authentication for all uploads.
 
-### Upload Tokens
+### API Tokens
 
-Authenticated users can generate upload tokens to link CLI uploads to their account. Tokens are sent via the `X-PlikToken` HTTP header.
+Authenticated users can generate API tokens to link CLI uploads to their account. Tokens are sent via the `X-PlikToken` HTTP header.
 
 ## Link Preview Bot Protection
 

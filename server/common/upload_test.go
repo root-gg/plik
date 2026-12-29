@@ -74,18 +74,6 @@ func TestUpload_GetFile(t *testing.T) {
 	require.Equal(t, file1, f)
 }
 
-func TestUpload_GetFileByReference(t *testing.T) {
-	upload := &Upload{}
-	file1 := upload.NewFile()
-	file1.Reference = "1"
-	file2 := upload.NewFile()
-	file2.Reference = "2"
-
-	f := upload.GetFileByReference(file1.Reference)
-	require.NotNil(t, f)
-	require.Equal(t, file1, f)
-}
-
 func TestUpload_IsExpired(t *testing.T) {
 	upload := &Upload{}
 

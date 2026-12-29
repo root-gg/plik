@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
     humanReadableSize,
-    humanDuration,
     formatDate,
     ttlToSeconds,
     secondsToTTL,
@@ -59,43 +58,6 @@ describe('humanReadableSize', () => {
 
     it('formats terabytes', () => {
         expect(humanReadableSize(3_000_000_000_000)).toBe('3.00 TB')
-    })
-})
-
-// ── humanDuration ──
-
-describe('humanDuration', () => {
-    it('returns "unlimited" for 0', () => {
-        expect(humanDuration(0)).toBe('unlimited')
-    })
-
-    it('returns "unlimited" for negative', () => {
-        expect(humanDuration(-1)).toBe('unlimited')
-    })
-
-    it('returns "< 1 minute" for small values', () => {
-        expect(humanDuration(30)).toBe('< 1 minute')
-    })
-
-    it('formats minutes', () => {
-        expect(humanDuration(120)).toBe('2 minutes')
-    })
-
-    it('formats hours', () => {
-        expect(humanDuration(7200)).toBe('2 hours')
-    })
-
-    it('formats days', () => {
-        expect(humanDuration(172800)).toBe('2 days')
-    })
-
-    it('formats mixed durations', () => {
-        expect(humanDuration(90061)).toBe('1 day 1 hour 1 minute')
-    })
-
-    it('returns null/undefined as unlimited', () => {
-        expect(humanDuration(null)).toBe('unlimited')
-        expect(humanDuration(undefined)).toBe('unlimited')
     })
 })
 

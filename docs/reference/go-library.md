@@ -31,7 +31,7 @@ client := plik.NewClient("https://plik.server.url")
 
 // Optional client configuration
 client.OneShot = true
-client.Token = "xxxx-xxxx-xxxx-xxxx"
+client.Token = "plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
 upload := client.NewUpload()
 
@@ -42,7 +42,7 @@ upload.OneShot = false
 file1, err := upload.AddFileFromPath(path)
 
 // Create file from reader
-file2, err := upload.AddFileFromReader("filename", ioReader)
+file2 := upload.AddFileFromReader("filename", ioReader)
 
 // Create upload server side (optional step that is called by upload.Upload() / file.Upload() if omitted)
 err = upload.Create()
@@ -51,7 +51,7 @@ err = upload.Create()
 err = upload.Upload()
 
 // Upload a single file
-err = file.Upload()
+err = file1.Upload()
 
 // Get upload URL
 uploadURL, err := upload.GetURL()
@@ -68,7 +68,7 @@ Download, delete, and manage existing uploads:
 
 ```go
 // Get existing upload
-upload := client.GetUpload(id)
+upload, err := client.GetUpload(id)
 
 // Download file
 reader, err := upload.Files()[0].Download()
@@ -83,7 +83,7 @@ err = upload.Files()[0].Delete()
 err = upload.Delete()
 
 // Add more files to existing upload (requires authentication)
-err = upload.AddFileFromPath(path)
+file, err := upload.AddFileFromPath(path)
 err = upload.Upload()
 
 // Get remote server version
@@ -102,7 +102,7 @@ buildInfo, err := client.GetServerVersion()
 | `client.UploadReader(name, reader)` | Quick upload from io.Reader |
 | `client.GetUpload(id)` | Retrieve existing upload |
 | `client.Login` / `client.Password` | Set credentials |
-| `client.Token` | Set upload token |
+| `client.Token` | Set the API token of a user |
 
 ### Upload
 

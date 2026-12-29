@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- `plikd.SslEnabled`, `plikd.SslCert`, `plikd.SslKey` and `plikd.TlsVersion`: they never worked, because the chart can't mount a certificate and its probes use HTTP. Use the ingress for HTTPS
+- `autoscaling.minReplicas`, `autoscaling.maxReplicas` and `autoscaling.targetCPUUtilizationPercentage`: nothing used them. `autoscaling.enabled` still leaves the number of replicas to your own HorizontalPodAutoscaler
+
 ### Fixed
 - With `plikd.Path` or `plikd.NoWebInterface`, the pod was never ready: the probes now ask `/health` instead of `/`
 

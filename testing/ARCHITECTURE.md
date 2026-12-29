@@ -26,5 +26,4 @@ Each folder has a `plikd.cfg`, with the address of the container, and a `run.sh`
 - **The container keeps running after the tests.** Stop it with `testing/postgres/run.sh stop`. To try Plik by hand, `run.sh start` only starts the container.
 - `make test` skips the tests that need a real storage.
 - Google Cloud Storage has no container, so **no automatic test checks it**. Run its tests by hand with a real bucket: `PLIKD_CONFIG=/path/to/plikd.cfg go test ./server/data/gcs`.
-- `mssql/` is not used. Microsoft SQL Server isn't supported: the name of the column `user` is a reserved word there.
 - Keycloak only runs the tests of the OIDC login. See [testing/keycloak/ARCHITECTURE.md](https://github.com/root-gg/plik/blob/master/testing/keycloak/ARCHITECTURE.md).

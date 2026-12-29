@@ -30,8 +30,8 @@ git diff --cached
 # All local changes (staged + unstaged) vs HEAD
 git diff HEAD
 
-# Changes on branch vs main/master
-git diff main...HEAD
+# Changes on branch vs master
+git diff master...HEAD
 ```
 
 // turbo-all
@@ -103,7 +103,6 @@ For every modified file, evaluate against ALL of the following checklist:
 - [ ] Are `{placeholder}` tokens preserved exactly in every translation?
 - [ ] Are semantic distinctions preserved (e.g. "passphrase" ≠ "password")? See `/review-language` workflow.
 - [ ] Does each language follow its own punctuation rules? (e.g. French requires spaces before `:`, `?`, `!`, `;`)
-- [ ] Are `languagePicker` entries present for every supported language in every locale file?
 - [ ] Are new languages registered in both `settings.js` (`BUILTIN_LANGUAGES`) and `i18n.js` (import + messages)?
 - [ ] Does each new language have a matching flag SVG in `public/flags/`?
 - [ ] Are pipe-separated plurals (`{count} file | {count} files`) correct for the target language's plural rules?

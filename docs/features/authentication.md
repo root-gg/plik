@@ -150,7 +150,7 @@ Only approve a login that you started yourself: the person who started it gets a
 You can also create tokens manually in the web UI or via the API. Tokens are sent via the `X-PlikToken` header or configured in `.plikrc`:
 
 ```toml
-Token = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+Token = "plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 ## Disabling API Tokens

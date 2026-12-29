@@ -45,12 +45,9 @@ func TestCreateUpload(t *testing.T) {
 
 func TestCreateUploadNotWhitelisted(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
-	ctx.GetConfig().FeatureAuthentication = common.FeatureEnabled
-	ctx.SetWhitelisted(false)
-
+	ctx.GetConfig().UploadWhitelist = []string{"1.1.1.1"}
+	require.NoError(t, ctx.GetConfig().Initialize())
 	ctx.SetSourceIP(net.ParseIP("1.2.3.4"))
-	ctx.SetUser(&common.User{ID: "user"})
-	ctx.SetToken(&common.Token{Token: "token"})
 
 	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
 	require.NoError(t, err, "unable to create new request")

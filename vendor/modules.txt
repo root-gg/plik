@@ -284,9 +284,6 @@ github.com/jinzhu/inflection
 # github.com/jinzhu/now v1.1.5
 ## explicit; go 1.12
 github.com/jinzhu/now
-# github.com/kardianos/osext v0.0.0-20190222173326-2bc1f35cddc0
-## explicit
-github.com/kardianos/osext
 # github.com/klauspost/compress v1.20.2
 ## explicit; go 1.25
 github.com/klauspost/compress/internal/le

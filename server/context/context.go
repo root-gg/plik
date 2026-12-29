@@ -27,7 +27,6 @@ type Context struct {
 	user            *common.User
 	originalUser    *common.User
 	token           *common.Token
-	isWhitelisted   *bool
 	isQuick         bool
 	req             *http.Request
 	resp            http.ResponseWriter

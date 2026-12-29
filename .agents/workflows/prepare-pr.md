@@ -29,10 +29,10 @@ git log --oneline -5
 
 Identify:
 - Current branch name
-- Base branch (usually `master` or `main`)
+- Base branch (usually `master`)
 - What files changed and rough scope
 
-If on `master`/`main`, ask the user what branch name to use and create it.
+If on `master`, ask the user what branch name to use and create it.
 
 ### 2. Run `/review-changes`
 
@@ -47,7 +47,7 @@ When updating a PR **prefer amending** the existing commit on the branch unless:
 Check the current branch history first:
 
 ```bash
-git log --oneline main..HEAD
+git log --oneline master..HEAD
 ```
 
 #### If the branch already has a commit and the changes belong to the same logical unit:
@@ -78,7 +78,7 @@ Warn the user and propose squashing:
 > ⚠️ This branch has N commits. Some of them may not make sense individually. Would you like to squash them into a single commit?
 
 ```bash
-git rebase -i main
+git rebase -i master
 ```
 
 **Do NOT commit or amend without explicit user approval of the message and strategy.**

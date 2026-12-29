@@ -9,7 +9,3 @@ export function setToken(uploadId, token) {
 export function getToken(uploadId) {
     return tokens.get(uploadId) || ''
 }
-
-export function clearToken(uploadId) {
-    tokens.delete(uploadId)
-}

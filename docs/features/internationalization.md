@@ -99,10 +99,10 @@ Then edit `webapp/src/settings.js` and add your language to the `BUILTIN_LANGUAG
 ```javascript
 export const BUILTIN_LANGUAGES = [
     { name: 'auto', label: 'Auto' },
-    { name: 'en', label: 'English', flag: '/flags/en.svg' },
-    { name: 'fr', label: 'Français', flag: '/flags/fr.svg' },
+    { name: 'en', label: 'English', flag: 'flags/en.svg' },
+    { name: 'fr', label: 'Français', flag: 'flags/fr.svg' },
     // Add your language:
-    { name: 'XX', label: 'Your Language', flag: '/flags/XX.svg' },
+    { name: 'XX', label: 'Your Language', flag: 'flags/XX.svg' },
 ]
 ```
 
@@ -227,5 +227,5 @@ Error messages returned by the Plik server (e.g. "Invalid credentials", "Upload 
 
 If you're using an AI coding assistant, these workflows automate the i18n process:
 
-- **`/add-language`** — End-to-end workflow: create locale file, flag SVG, register in settings/i18n, update all languagePicker sections, run tests, update docs
+- **`/add-language`** — End-to-end workflow: create locale file, flag SVG, register in settings/i18n, run tests, update docs
 - **`/review-language`** — Quality review: automated key sync, loanword audit, punctuation rules, plural form validation, contextual spot-checks

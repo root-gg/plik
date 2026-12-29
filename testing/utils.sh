@@ -61,7 +61,7 @@ function run_tests {
     ( cd "$ROOT/server/server" && GORACE="halt_on_error=1" go test -count=1 $VERBOSE -race $RUN_FLAGS ./... )
 
     # Run metadata backend tests
-    if [[ "$BACKEND" == "postgres" ]] || [[ "$BACKEND" == "mariadb" ]] || [[ "$BACKEND" == "mysql" ]] || [[ "$BACKEND" == "mssql" ]]; then
+    if [[ "$BACKEND" == "postgres" ]] || [[ "$BACKEND" == "mariadb" ]] || [[ "$BACKEND" == "mysql" ]]; then
         ( cd "$ROOT/server/metadata" && GORACE="halt_on_error=1" go test -count=1 $VERBOSE -race $RUN_FLAGS ./... )
     fi
 

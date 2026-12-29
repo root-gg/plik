@@ -25,7 +25,6 @@ func newTestingContext(config *common.Configuration) (ctx *context.Context) {
 	config.Debug = true
 	ctx.SetConfig(config)
 	ctx.SetLogger(config.NewLogger())
-	ctx.SetWhitelisted(true)
 	ctx.SetDataBackend(data_test.NewBackend())
 	ctx.SetStreamBackend(data_test.NewBackend())
 	ctx.SetAuthenticator(&common.SessionAuthenticator{SignatureKey: "sigkey"})
