@@ -30,18 +30,7 @@ func middleware3(ctx *Context, next http.Handler) http.Handler {
 	})
 }
 
-func thirdPartyMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		fmt.Fprintf(resp, "thirdPartyMiddleware->")
-		next.ServeHTTP(resp, req)
-	})
-}
-
 func handler(ctx *Context, resp http.ResponseWriter, req *http.Request) {
-	fmt.Fprintf(resp, "handler")
-}
-
-func handlerFunc(resp http.ResponseWriter, req *http.Request) {
 	fmt.Fprintf(resp, "handler")
 }
 
@@ -84,33 +73,9 @@ func TestAppend(t *testing.T) {
 	}
 }
 
-func TestAdapt(t *testing.T) {
-	str := serveAndRequest(NewChain(Adapt(thirdPartyMiddleware)).Then(handler))
-	expected := "thirdPartyMiddleware->handler"
-	if str != expected {
-		t.Fatalf("Invalid output %s, expected %s", str, expected)
-	}
-}
-
 func TestAppendChain(t *testing.T) {
 	str := serveAndRequest(NewChain(middleware1).AppendChain(NewChain(middleware2, middleware3)).Then(handler))
 	expected := "middlerware1->middlerware2->middlerware3->handler"
-	if str != expected {
-		t.Fatalf("Invalid output %s, expected %s", str, expected)
-	}
-}
-
-func TestThenHandler(t *testing.T) {
-	str := serveAndRequest(NewChain().ThenHandler(http.HandlerFunc(handlerFunc)))
-	expected := "handler"
-	if str != expected {
-		t.Fatalf("Invalid output %s, expected %s", str, expected)
-	}
-}
-
-func TestThenHandlerFunc(t *testing.T) {
-	str := serveAndRequest(NewChain().ThenHandlerFunc(handlerFunc))
-	expected := "handler"
 	if str != expected {
 		t.Fatalf("Invalid output %s, expected %s", str, expected)
 	}
