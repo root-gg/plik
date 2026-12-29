@@ -61,33 +61,50 @@ func (b *Backend) GetUserFromProvider(profile *common.User) (user *common.User, 
 	return b.GetUser(profile.ID)
 }
 
-// GetUsers return all users
-// provider is an optional filter
-// admin is an optional filter ( nil = no filter, true = admins only, false = non-admins only )
-func (b *Backend) GetUsers(provider string, admin *bool, withTokens bool, pagingQuery *common.PagingQuery) (users []*common.User, cursor *paginator.Cursor, err error) {
+// UserFilters holds optional filters for querying users
+type UserFilters struct {
+	ID       string
+	Provider string
+	Admin    *bool // nil = no filter, true = admins only, false = non-admins only
+}
+
+func applyUserFilters(stmt *gorm.DB, f UserFilters) *gorm.DB {
+	stmt = stmt.Where(&common.User{ID: f.ID, Provider: f.Provider}) // GORM ignores the empty ones
+	if f.Admin != nil {
+		stmt = stmt.Where("is_admin = ?", *f.Admin)
+	}
+	return stmt
+}
+
+// UserWithSize is a user with the total size of their uploaded files, the one that MaxUserSize limits
+type UserWithSize struct {
+	common.User
+	TotalSize int64 `json:"totalSize"`
+}
+
+// GetUsers return users from DB sorted by creation date, or by total size
+func (b *Backend) GetUsers(filters UserFilters, sortBySize bool, pagingQuery *common.PagingQuery) (users []*UserWithSize, cursor *paginator.Cursor, err error) {
 	if pagingQuery == nil {
 		return nil, nil, fmt.Errorf("missing paging query")
 	}
 
+	sizes := b.db.Table("files").
+		Select("uploads.user AS user_id, SUM(files.size) AS total").
+		Joins("JOIN uploads ON uploads.id = files.upload_id").
+		Where("files.status = ?", common.FileUploaded).
+		Group("uploads.user")
+
+	stmt := b.db.Model(&common.User{}).
+		Select("users.*, COALESCE(sizes.total, 0) AS total_size").
+		Joins("LEFT JOIN (?) AS sizes ON sizes.user_id = users.id", sizes)
+	stmt = applyUserFilters(stmt, filters)
+
+	sort := paginator.Rule{Key: "CreatedAt", SQLRepr: "users.created_at"}
+	if sortBySize {
+		sort = paginator.Rule{Key: "TotalSize", SQLRepr: "COALESCE(sizes.total, 0)"}
+	}
 	p := pagingQuery.Paginator()
-	p.SetKeys("CreatedAt", "ID")
-
-	stmt := b.db.Model(&common.User{})
-
-	if withTokens {
-		stmt = stmt.Preload("Tokens")
-	}
-
-	if provider != "" {
-		stmt = stmt.Where(&common.User{Provider: provider})
-	}
-
-	if admin != nil {
-		// Use raw SQL instead of struct-based Where because GORM ignores zero-value
-		// fields in structs, and false is the zero value for bool. Using the struct
-		// pattern would silently skip the filter when querying for non-admin users.
-		stmt = stmt.Where("is_admin = ?", *admin)
-	}
+	p.SetRules(sort, paginator.Rule{Key: "ID", SQLRepr: "users.id"})
 
 	result, c, err := p.Paginate(stmt, &users)
 	if err != nil {
@@ -102,8 +119,7 @@ func (b *Backend) GetUsers(provider string, admin *bool, withTokens bool, paging
 
 // SearchUsers returns users matching a LIKE query on id, login, name, and email.
 // Results are always sorted by login and hard-capped at limit (max 20).
-// provider and admin are optional filters, same as GetUsers.
-func (b *Backend) SearchUsers(query string, provider string, admin *bool, limit int) (users []*common.User, err error) {
+func (b *Backend) SearchUsers(query string, filters UserFilters, limit int) (users []*common.User, err error) {
 	if query == "" {
 		return nil, fmt.Errorf("missing search query")
 	}
@@ -115,17 +131,7 @@ func (b *Backend) SearchUsers(query string, provider string, admin *bool, limit 
 	stmt := b.db.Model(&common.User{}).
 		Where("id LIKE ? OR login LIKE ? OR name LIKE ? OR email LIKE ?", pattern, pattern, pattern, pattern)
 
-	if provider != "" {
-		stmt = stmt.Where(&common.User{Provider: provider})
-	}
-
-	if admin != nil {
-		stmt = stmt.Where("is_admin = ?", *admin)
-	}
-
-	stmt = stmt.Order("login ASC").Limit(limit)
-
-	err = stmt.Find(&users).Error
+	err = applyUserFilters(stmt, filters).Order("login ASC").Limit(limit).Find(&users).Error
 	if err != nil {
 		return nil, err
 	}
@@ -190,18 +196,8 @@ func (b *Backend) DeleteUser(userID string) (deleted bool, err error) {
 }
 
 // CountUsers count the number of users matching the optional filters
-func (b *Backend) CountUsers(provider string, admin *bool) (count int64, err error) {
-	stmt := b.db.Model(&common.User{})
-
-	if provider != "" {
-		stmt = stmt.Where(&common.User{Provider: provider})
-	}
-
-	if admin != nil {
-		stmt = stmt.Where("is_admin = ?", *admin)
-	}
-
-	err = stmt.Count(&count).Error
+func (b *Backend) CountUsers(filters UserFilters) (count int64, err error) {
+	err = applyUserFilters(b.db.Model(&common.User{}), filters).Count(&count).Error
 	return count, err
 }
 

@@ -16,6 +16,7 @@ import (
 
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
+	"github.com/root-gg/plik/server/metadata"
 )
 
 // fakeProvider answers like Google, GitHub, OIDC and OVH
@@ -271,7 +272,7 @@ func TestLoginRefused(t *testing.T) {
 			ctx.SetWhitelisted(false)
 			context.TestForbidden(t, method.run(t, ctx, provider, method.profile), "unable to create user from untrusted source IP address")
 
-			count, err := ctx.GetMetadataBackend().CountUsers("", nil)
+			count, err := ctx.GetMetadataBackend().CountUsers(metadata.UserFilters{})
 			require.NoError(t, err)
 			require.Zero(t, count)
 

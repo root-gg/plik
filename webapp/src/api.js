@@ -140,16 +140,9 @@ export function getDailyStats() {
     return apiCall(`${base}/stats/daily`)
 }
 
-export function getAdminUsers({ provider, admin, sort, order, after, limit } = {}) {
-    const params = new URLSearchParams()
-    if (provider) params.set('provider', provider)
-    if (admin !== undefined && admin !== '') params.set('admin', admin)
-    if (sort) params.set('sort', sort)
-    if (order) params.set('order', order)
-    if (after) params.set('after', after)
-    if (limit) params.set('limit', limit)
-    const qs = params.toString()
-    return apiCall(`${base}/users${qs ? '?' + qs : ''}`)
+/** One page of the users, e.g. getAdminUsers({ provider: 'github', sort: 'size', limit: 50 }) */
+export function getAdminUsers(options) {
+    return getPage('/users', options)
 }
 
 export function searchUsers({ q, provider, admin, limit } = {}) {
@@ -172,18 +165,18 @@ export function deleteUser(userId) {
 
 /** One page of the uploads of all the users, e.g. getAdminUploads({ user: 'local:bob', sort: 'size', limit: 50 }) */
 export function getAdminUploads(options) {
-    return getUploads('/uploads', options)
+    return getPage('/uploads', options)
 }
 
 // ── User Uploads ──
 
 /** One page of my uploads, with the same options except the user */
 export function getUserUploads(options) {
-    return getUploads('/me/uploads', options)
+    return getPage('/me/uploads', options)
 }
 
 // The options without a value are not sent
-function getUploads(path, options) {
+function getPage(path, options) {
     const params = Object.entries(options).filter(([, value]) => value)
     return apiCall(`${base}${path}?${new URLSearchParams(params)}`)
 }

@@ -408,6 +408,24 @@ test.describe('Admin users filter controls', () => {
         await expect(mainContent.getByText('No users')).toBeVisible({ timeout: 5_000 })
     })
 
+    test('users are sorted by the space they use', async ({ authenticatedPage: page }) => {
+        await uploadTestFile(page)
+        const user = await apiCreateUser(page, 'nofiles', 'nofiles1234', false)
+
+        try {
+            await goToUsersTab(page)
+            const cards = page.locator('main .glass-card.p-4')
+            await expect(cards.first()).toContainText('nofiles')
+            await expect(cards.first()).toContainText('used: 0 B')
+
+            await page.getByRole('button', { name: 'Size', exact: true }).click()
+            await expect(cards.first()).toContainText(ADMIN_LOGIN)
+            await expect(cards.first()).toContainText(/used: [1-9]/)
+        } finally {
+            if (user?.id) await apiDeleteUser(page, user.id)
+        }
+    })
+
     test('Back comes back to the same filter, then to the list without it', async ({ authenticatedPage: page }) => {
         await goToUsersTab(page)
         await page.getByRole('button', { name: 'google' }).click()

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pilagod/gorm-cursor-paginator/v2/paginator"
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
@@ -194,18 +195,55 @@ func TestBackend_GetUsers(t *testing.T) {
 		createUser(t, b, user)
 	}
 
-	users, cursor, err := b.GetUsers("", nil, false, common.NewPagingQuery().WithLimit(100))
+	users, cursor, err := b.GetUsers(UserFilters{}, false, common.NewPagingQuery().WithLimit(100))
 	require.NoError(t, err, "get user error")
 	require.NotNil(t, cursor, "invalid nil cursor")
 	require.Len(t, users, 10, "invalid user length")
 
-	users, cursor, err = b.GetUsers(common.ProviderGoogle, nil, false, common.NewPagingQuery().WithLimit(100))
+	users, cursor, err = b.GetUsers(UserFilters{Provider: common.ProviderGoogle}, false, common.NewPagingQuery().WithLimit(100))
 	require.NoError(t, err, "get user error")
 	require.NotNil(t, cursor, "invalid nil cursor")
 	require.Len(t, users, 5, "invalid user length")
 
-	users, cursor, err = b.GetUsers("", nil, false, nil)
+	users, cursor, err = b.GetUsers(UserFilters{}, false, nil)
 	require.Error(t, err, "get user error expected")
+}
+
+func TestBackend_GetUsers_SortedBySize(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	// Size of the uploaded files of each user, one upload per file
+	sizes := map[string][]int64{"local:big": {300, 400}, "local:small": {500}, "local:none": {}}
+	for id, files := range sizes {
+		createUser(t, b, &common.User{ID: id, Provider: common.ProviderLocal})
+		for _, size := range files {
+			upload := &common.Upload{User: id}
+			uploaded, removed := upload.NewFile(), upload.NewFile()
+			uploaded.Status, uploaded.Size = common.FileUploaded, size
+			removed.Status, removed.Size = common.FileRemoved, 10000
+			createUpload(t, b, upload)
+		}
+	}
+
+	requireUsers := func(filters UserFilters, query *common.PagingQuery, ids ...string) *paginator.Cursor {
+		users, cursor, err := b.GetUsers(filters, true, query)
+		require.NoError(t, err)
+		require.Len(t, users, len(ids))
+		for i, user := range users {
+			require.Equal(t, ids[i], user.ID)
+			stats, err := b.GetUserStatistics(user.ID, nil)
+			require.NoError(t, err)
+			require.Equal(t, stats.TotalSize, user.TotalSize, "not the size that counts for MaxUserSize")
+		}
+		return cursor
+	}
+
+	requireUsers(UserFilters{}, common.NewPagingQuery().WithOrder("asc"), "local:none", "local:small", "local:big")
+	requireUsers(UserFilters{ID: "local:small"}, common.NewPagingQuery(), "local:small")
+
+	cursor := requireUsers(UserFilters{Provider: common.ProviderLocal}, common.NewPagingQuery().WithLimit(2), "local:big", "local:small")
+	requireUsers(UserFilters{Provider: common.ProviderLocal}, common.NewPagingQuery().WithLimit(2).WithAfterCursor(*cursor.After), "local:none")
 }
 
 func TestBackend_GetUsers_AdminFilter(t *testing.T) {
@@ -225,7 +263,7 @@ func TestBackend_GetUsers_AdminFilter(t *testing.T) {
 
 	// Filter admins only
 	adminTrue := true
-	users, _, err := b.GetUsers("", &adminTrue, false, common.NewPagingQuery().WithLimit(100))
+	users, _, err := b.GetUsers(UserFilters{Admin: &adminTrue}, false, common.NewPagingQuery().WithLimit(100))
 	require.NoError(t, err, "get admin users error")
 	require.Len(t, users, 3, "invalid admin user count")
 	for _, u := range users {
@@ -234,7 +272,7 @@ func TestBackend_GetUsers_AdminFilter(t *testing.T) {
 
 	// Filter non-admins only
 	adminFalse := false
-	users, _, err = b.GetUsers("", &adminFalse, false, common.NewPagingQuery().WithLimit(100))
+	users, _, err = b.GetUsers(UserFilters{Admin: &adminFalse}, false, common.NewPagingQuery().WithLimit(100))
 	require.NoError(t, err, "get non-admin users error")
 	require.Len(t, users, 5, "invalid non-admin user count")
 	for _, u := range users {
@@ -242,7 +280,7 @@ func TestBackend_GetUsers_AdminFilter(t *testing.T) {
 	}
 
 	// No filter (nil) returns all
-	users, _, err = b.GetUsers("", nil, false, common.NewPagingQuery().WithLimit(100))
+	users, _, err = b.GetUsers(UserFilters{}, false, common.NewPagingQuery().WithLimit(100))
 	require.NoError(t, err, "get all users error")
 	require.Len(t, users, 8, "invalid total user count")
 }
@@ -272,25 +310,25 @@ func TestBackend_SearchUsers(t *testing.T) {
 	createUser(t, b, charlie)
 
 	// Search by login prefix
-	users, err := b.SearchUsers("ali", "", nil, 5)
+	users, err := b.SearchUsers("ali", UserFilters{}, 5)
 	require.NoError(t, err)
 	require.Len(t, users, 1)
 	require.Equal(t, "alice", users[0].Login)
 
 	// Search matches name
-	users, err = b.SearchUsers("Builder", "", nil, 5)
+	users, err = b.SearchUsers("Builder", UserFilters{}, 5)
 	require.NoError(t, err)
 	require.Len(t, users, 1)
 	require.Equal(t, "bob", users[0].Login)
 
 	// Search matches email
-	users, err = b.SearchUsers("charlie@", "", nil, 5)
+	users, err = b.SearchUsers("charlie@", UserFilters{}, 5)
 	require.NoError(t, err)
 	require.Len(t, users, 1)
 	require.Equal(t, "charlie", users[0].Login)
 
 	// Search matches multiple — results sorted by login
-	users, err = b.SearchUsers("example.com", "", nil, 10)
+	users, err = b.SearchUsers("example.com", UserFilters{}, 10)
 	require.NoError(t, err)
 	require.Len(t, users, 3)
 	require.Equal(t, "alice", users[0].Login)
@@ -298,12 +336,12 @@ func TestBackend_SearchUsers(t *testing.T) {
 	require.Equal(t, "charlie", users[2].Login)
 
 	// No results
-	users, err = b.SearchUsers("zzz_no_match", "", nil, 5)
+	users, err = b.SearchUsers("zzz_no_match", UserFilters{}, 5)
 	require.NoError(t, err)
 	require.Len(t, users, 0)
 
 	// Empty query returns error
-	_, err = b.SearchUsers("", "", nil, 5)
+	_, err = b.SearchUsers("", UserFilters{}, 5)
 	require.Error(t, err)
 }
 
@@ -322,24 +360,24 @@ func TestBackend_SearchUsers_WithFilters(t *testing.T) {
 
 	// Both have "l" or "b" in their ID — search for common substring "local:" or just use broad search
 	// Search all, filter by provider
-	users, err := b.SearchUsers("alice", "local", nil, 5)
+	users, err := b.SearchUsers("alice", UserFilters{Provider: "local"}, 5)
 	require.NoError(t, err)
 	require.Len(t, users, 1)
 	require.Equal(t, "alice", users[0].Login)
 
-	users, err = b.SearchUsers("alice", "google", nil, 5)
+	users, err = b.SearchUsers("alice", UserFilters{Provider: "google"}, 5)
 	require.NoError(t, err)
 	require.Len(t, users, 0)
 
 	// Search all, filter by admin
 	adminTrue := true
-	users, err = b.SearchUsers("bob", "", &adminTrue, 5)
+	users, err = b.SearchUsers("bob", UserFilters{Admin: &adminTrue}, 5)
 	require.NoError(t, err)
 	require.Len(t, users, 1)
 	require.Equal(t, "bob", users[0].Login)
 
 	adminFalse := false
-	users, err = b.SearchUsers("bob", "", &adminFalse, 5)
+	users, err = b.SearchUsers("bob", UserFilters{Admin: &adminFalse}, 5)
 	require.NoError(t, err)
 	require.Len(t, users, 0)
 }
@@ -355,12 +393,12 @@ func TestBackend_SearchUsers_Limit(t *testing.T) {
 	}
 
 	// Limit 3
-	users, err := b.SearchUsers("user_", "", nil, 3)
+	users, err := b.SearchUsers("user_", UserFilters{}, 3)
 	require.NoError(t, err)
 	require.Len(t, users, 3)
 
 	// Limit > 20 gets capped to 20
-	users, err = b.SearchUsers("user_", "", nil, 50)
+	users, err = b.SearchUsers("user_", UserFilters{}, 50)
 	require.NoError(t, err)
 	require.Len(t, users, 10) // only 10 exist
 }
@@ -470,7 +508,7 @@ func TestBackend_CountUsers(t *testing.T) {
 	user := common.NewUser(common.ProviderLocal, "user")
 	createUser(t, b, user)
 
-	count, err := b.CountUsers("", nil)
+	count, err := b.CountUsers(UserFilters{})
 	require.NoError(t, err, "count users error")
 	require.Equal(t, int64(1), count, "invalid user count")
 }

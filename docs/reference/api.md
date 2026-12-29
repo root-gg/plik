@@ -263,5 +263,7 @@ User listing endpoints (`/users`) accept:
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
+| `sort` | `string` | `size` to sort by `totalSize`, the size of the uploaded files of the user (default: `createdAt`) |
+| `user` | `string` | Filter by user ID |
 | `provider` | `string` | Filter by auth provider (e.g. `google`, `ovh`, `oidc`, `local`) |
 | `admin` | `bool` | Filter admin/non-admin users |
