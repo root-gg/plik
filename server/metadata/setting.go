@@ -1,8 +1,6 @@
 package metadata
 
 import (
-	"fmt"
-
 	"gorm.io/gorm"
 
 	"github.com/root-gg/plik/server/common"
@@ -24,22 +22,4 @@ func (b *Backend) GetSetting(key string) (setting *common.Setting, err error) {
 		return nil, err
 	}
 	return setting, nil
-}
-
-// UpdateSetting update a setting in DB
-func (b *Backend) UpdateSetting(key string, oldValue string, newValue string) (err error) {
-	result := b.db.Model(&common.Setting{}).Where(&common.Setting{Key: key, Value: oldValue}).Update("value", newValue)
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected != int64(1) {
-		return fmt.Errorf("setting not found")
-	}
-
-	return nil
-}
-
-// DeleteSetting delete a setting from DB
-func (b *Backend) DeleteSetting(key string) (err error) {
-	return b.db.Delete(&common.Setting{Key: key}).Error
 }

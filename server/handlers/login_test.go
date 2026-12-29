@@ -98,11 +98,13 @@ func newLoginContext(t *testing.T) (*context.Context, *fakeProvider) {
 	provider.url = server.URL
 
 	config := common.NewConfiguration()
+	config.FeatureAuthentication = common.FeatureEnabled
 	config.GoogleAuthentication, config.GoogleAPIClientID, config.GoogleAPISecret = true, "id", "secret"
 	config.GitHubAuthentication, config.GitHubAPIClientID, config.GitHubAPISecret = true, "id", "secret"
 	config.OIDCAuthentication, config.OIDCClientID, config.OIDCClientSecret = true, "id", "secret"
 	config.OvhAuthentication, config.OvhAPIKey, config.OvhAPISecret = true, "id", "secret"
 	config.OvhAPIEndpoint = server.URL
+	config.OIDCProviderURL = server.URL
 	config.Path = "/plik"
 
 	googleEndpoint = oauth2.Endpoint{AuthURL: server.URL + "/authorize", TokenURL: server.URL + "/token"}
@@ -234,7 +236,8 @@ func TestLoginExistingUser(t *testing.T) {
 	for _, method := range loginMethods {
 		t.Run(method.name, func(t *testing.T) {
 			ctx, provider := newLoginContext(t)
-			ctx.SetWhitelisted(false)
+			ctx.GetConfig().UploadWhitelist = []string{"1.1.1.1"}
+			require.NoError(t, ctx.GetConfig().Initialize())
 
 			// This user didn't log in since Plik 1.5, which added the provider user ID
 			user := &common.User{ID: method.user.ID, Provider: method.name, Login: method.user.Login, Name: "Old Name", ProfilePicture: "old.jpg", IsAdmin: true, MaxTTL: 42}
@@ -269,7 +272,8 @@ func TestLoginRefused(t *testing.T) {
 			provider.down = false
 
 			// New users only come from the whitelist
-			ctx.SetWhitelisted(false)
+			ctx.GetConfig().UploadWhitelist = []string{"1.1.1.1"}
+			require.NoError(t, ctx.GetConfig().Initialize())
 			context.TestForbidden(t, method.run(t, ctx, provider, method.profile), "unable to create user from untrusted source IP address")
 
 			count, err := ctx.GetMetadataBackend().CountUsers(metadata.UserFilters{})

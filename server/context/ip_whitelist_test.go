@@ -9,49 +9,16 @@ import (
 	"github.com/root-gg/plik/server/common"
 )
 
-func TestIsWhitelistedAlreadyInContext(t *testing.T) {
-	ctx := &Context{}
-
-	ctx.SetWhitelisted(false)
-	require.False(t, ctx.IsWhitelisted(), "invalid whitelisted status")
-
-	ctx.SetWhitelisted(true)
-	require.True(t, ctx.IsWhitelisted(), "invalid whitelisted status")
-}
-
-func TestIsWhitelistedNoWhitelist(t *testing.T) {
-	config := common.NewConfiguration()
-	err := config.Initialize()
-	require.NoError(t, err, "unable to initialize config")
-
-	ctx := &Context{}
-	ctx.SetConfig(config)
-	ctx.SetSourceIP(net.ParseIP("1.1.1.1"))
-
-	require.True(t, ctx.IsWhitelisted(), "invalid whitelisted status")
-}
-
-func TestIsWhitelistedNoIp(t *testing.T) {
-	config := common.NewConfiguration()
-	config.UploadWhitelist = append(config.UploadWhitelist, "1.1.1.1")
-	err := config.Initialize()
-	require.NoError(t, err, "unable to initialize config")
-
-	ctx := &Context{}
-	ctx.SetConfig(config)
-
-	require.False(t, ctx.IsWhitelisted(), "invalid whitelisted status")
-}
-
 func TestIsWhitelisted(t *testing.T) {
 	config := common.NewConfiguration()
-	config.UploadWhitelist = append(config.UploadWhitelist, "1.1.1.1")
-	err := config.Initialize()
-	require.NoError(t, err, "unable to initialize config")
+	config.UploadWhitelist = []string{"1.1.1.1"}
+	require.NoError(t, config.Initialize(), "unable to initialize config")
 
 	ctx := &Context{}
 	ctx.SetConfig(config)
-	ctx.SetSourceIP(net.ParseIP("1.1.1.1"))
+	ctx.SetSourceIP(net.ParseIP("2.2.2.2"))
+	require.False(t, ctx.IsWhitelisted(), "the whitelist should apply to anonymous users")
 
-	require.True(t, ctx.IsWhitelisted(), "invalid whitelisted status")
+	ctx.SetUser(common.NewUser(common.ProviderLocal, "user"))
+	require.True(t, ctx.IsWhitelisted(), "the whitelist should not apply to authenticated users")
 }

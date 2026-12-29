@@ -93,17 +93,6 @@ func (upload *Upload) GetFile(ID string) (file *File) {
 	return nil
 }
 
-// GetFileByReference get file with Reference from upload files. Return nil if not found
-func (upload *Upload) GetFileByReference(ref string) (file *File) {
-	for _, file := range upload.Files {
-		if file.Reference == ref {
-			return file
-		}
-	}
-
-	return nil
-}
-
 // GetFileByName get file with this exact name from upload files. Return nil if not found
 // Removed and deleted files are ignored, so their name can be used again
 func (upload *Upload) GetFileByName(name string) (file *File) {
@@ -147,18 +136,14 @@ func (upload *Upload) Sanitize(config *Configuration) {
 
 	if !upload.IsAdmin {
 		upload.UploadToken = ""
-	}
-
-	upload.DownloadDomain = config.DownloadDomain // kept for backward compatibility
-	upload.DownloadURL = config.DownloadURL       // new: includes Path
-	for _, file := range upload.Files {
-		file.Sanitize()
-
-		if !upload.IsAdmin {
+		for _, file := range upload.Files {
 			file.Downloads = 0
 			file.LastDownloadedAt = nil
 		}
 	}
+
+	upload.DownloadDomain = config.DownloadDomain // kept for backward compatibility
+	upload.DownloadURL = config.DownloadURL       // new: includes Path
 }
 
 // ExtendExpirationDate extends the upload expiration date by TTL

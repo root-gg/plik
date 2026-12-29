@@ -17,9 +17,7 @@ import (
 // static file handlers (webapp, /clients/, /changelog/) which are served by
 // raw http.FileServer and don't go through any plik context middleware chain.
 //
-// When a non-file request hits the download domain (or alias):
-//   - If PlikDomain is set → 302 redirect to the same path on PlikDomain
-//   - If PlikDomain is not set → 403 Forbidden
+// Any other request to the download domain (or alias) is redirected to the same path on PlikDomain.
 func RestrictDownloadDomain(config *common.Configuration) func(http.Handler) http.Handler {
 	// Defensive check: PlikDomain matching DownloadDomain (or alias) would cause redirect loops.
 	// This should be caught by config.Initialize(), but panic here as a safety net.
@@ -57,13 +55,8 @@ func RestrictDownloadDomain(config *common.Configuration) func(http.Handler) htt
 				return
 			}
 
-			// Non-file request on the download domain → redirect or reject
-			if config.GetPlikDomain() != nil {
-				redirectURL := fmt.Sprintf("%s%s%s", config.PlikDomain, config.Path, req.URL.RequestURI())
-				http.Redirect(resp, req, redirectURL, http.StatusFound)
-			} else {
-				http.Error(resp, "This domain is reserved for file downloads", http.StatusForbidden)
-			}
+			redirectURL := fmt.Sprintf("%s%s%s", config.PlikDomain, config.Path, req.URL.RequestURI())
+			http.Redirect(resp, req, redirectURL, http.StatusFound)
 		})
 	}
 }

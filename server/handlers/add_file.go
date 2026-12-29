@@ -229,10 +229,6 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 
 	addDailyStats(ctx, common.DailyStats{Files: 1, TotalSize: file.Size})
 
-	// Remove all private information (ip, data backend details, ...) before
-	// sending metadata back to the client
-	file.Sanitize()
-
 	if ctx.IsQuick() {
 		// Do our best to print the file url in the response.
 		fileURL := ctx.GetConfig().GetFileURL(upload, file)

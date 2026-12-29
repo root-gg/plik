@@ -587,14 +587,6 @@ func (ps *PlikServer) WithStreamBackend(backend data.Backend) *PlikServer {
 	return ps
 }
 
-// WithAuthenticator configure the session authenticator to use ( call before Start() )
-func (ps *PlikServer) WithAuthenticator(authenticator *common.SessionAuthenticator) *PlikServer {
-	if ps.authenticator == nil {
-		ps.authenticator = authenticator
-	}
-	return ps
-}
-
 // Initialize the session authenticator
 func (ps *PlikServer) initializeAuthenticator() (err error) {
 	if ps.authenticator == nil {

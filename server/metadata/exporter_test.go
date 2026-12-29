@@ -49,9 +49,9 @@ func TestBackend_Export(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []*common.DailyStats{{Day: "2026-01-01", Downloads: 3}}, stats, "invalid daily statistics")
 
-	tokens, err := b.CountUserTokens("local:user")
+	tokens, _, err := b.GetTokens("local:user", common.NewPagingQuery())
 	require.NoError(t, err)
-	require.Equal(t, 1, tokens, "invalid token count")
+	require.Len(t, tokens, 1, "invalid token count")
 
 	setting, err := b.GetSetting("foo")
 	require.NoError(t, err)

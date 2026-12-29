@@ -39,7 +39,7 @@ func TestInitializeConfigUploadWhitelist(t *testing.T) {
 	err := config.Initialize()
 	require.NoError(t, err, "unable to initialize invalid config")
 
-	require.Equal(t, len(config.UploadWhitelist), len(config.GetUploadWhitelist()), "invalid parsed upload whitelist length")
+	require.Equal(t, len(config.UploadWhitelist), len(config.uploadWhitelist), "invalid parsed upload whitelist length")
 	require.Equal(t, config.UploadWhitelist[0]+"/32", config.uploadWhitelist[0].String(), "invalid parsed upload IP")
 	require.Equal(t, config.UploadWhitelist[1], config.uploadWhitelist[1].String(), "invalid parsed upload IP")
 	require.Equal(t, config.UploadWhitelist[1], config.uploadWhitelist[2].String(), "invalid parsed upload IP")
@@ -575,7 +575,7 @@ func TestInitialize_DownloadDomainAliasWithPath_StripsPath(t *testing.T) {
 	config.DownloadDomainAlias = []string{"https://dl2.plik.root.gg/also/bad"}
 	err := config.Initialize()
 	require.NoError(t, err)
-	aliases := config.GetDownloadDomainAlias()
+	aliases := config.downloadDomainURLAlias
 	require.Len(t, aliases, 1)
 	require.Empty(t, aliases[0].Path)
 }

@@ -50,7 +50,7 @@ type Backend struct {
 	dbStats *gormPrometheus.DBStats
 }
 
-// NewBackend instantiate a new File Data Backend
+// NewBackend connects to the metadata database
 // from configuration passed as argument
 func NewBackend(config *Config, log *logger.Logger) (b *Backend, err error) {
 	b = new(Backend)
@@ -69,16 +69,6 @@ func NewBackend(config *Config, log *logger.Logger) (b *Backend, err error) {
 			DefaultStringSize:         256,  // default size for string fields
 			SkipInitializeWithVersion: true, // auto configure based on currently MySQL version
 		})
-
-	//case "sqlserver":
-	//	dial = sqlserver.Open(config.ConnectionString)
-	//
-	// There is currently an issue with the reserved keyword user not being correctly escaped
-	// "SELECT count(*) FROM "uploads" WHERE uploads.user == "user" AND "uploads"."deleted_at" IS NULL"
-	//  -> returns : Incorrect syntax near the keyword 'user'
-	// "SELECT count(*) FROM "uploads" WHERE uploads.[user] = "user" AND "uploads"."deleted_at" IS NULL"
-	//  -> Would be OK
-	// TODO investigate how the query is generated and maybe open issue in https://github.com/denisenkom/go-mssqldb ?
 	default:
 		return nil, fmt.Errorf("Invalid metadata backend driver : %s", config.Driver)
 	}

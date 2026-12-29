@@ -57,17 +57,6 @@ func (b *Backend) DeleteToken(tokenStr string) (deleted bool, err error) {
 	return result.RowsAffected > 0, err
 }
 
-// CountUserTokens count how many token a user has
-func (b *Backend) CountUserTokens(userID string) (count int, err error) {
-	var c int64 // Gorm V2 needs int64 for counts
-	err = b.db.Model(&common.Token{}).Where(&common.Token{UserID: userID}).Count(&c).Error
-	if err != nil {
-		return -1, err
-	}
-
-	return int(c), nil
-}
-
 // ForEachToken execute f for every token in the database
 func (b *Backend) ForEachToken(f func(token *common.Token) error) (err error) {
 	return forEach(b.db, f)
