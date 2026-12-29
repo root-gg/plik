@@ -271,6 +271,24 @@ test.describe('Edit account button', () => {
         await page.getByRole('button', { name: 'Edit account', exact: true }).click()
         await expect(page.getByRole('heading', { name: 'Edit Account' })).toBeVisible({ timeout: 5_000 })
     })
+
+    test('asks for the current password to change it', async ({ authenticatedPage: page }) => {
+        await page.goto('/#/home')
+        await page.waitForLoadState('networkidle')
+
+        await page.getByRole('button', { name: 'Edit account', exact: true }).click()
+        await page.getByRole('button', { name: 'Change password', exact: true }).click()
+        await page.getByPlaceholder('Current password').fill('wrong password')
+        await page.getByPlaceholder('New password').fill('new password')
+        await page.getByRole('button', { name: 'Save', exact: true }).click()
+        await expect(page.getByText('invalid current password')).toBeVisible({ timeout: 5_000 })
+
+        // The server has accepted the current password when it checks the new one
+        await page.getByPlaceholder('Current password').fill(ADMIN_PASSWORD)
+        await page.getByPlaceholder('New password').fill('short')
+        await page.getByRole('button', { name: 'Save', exact: true }).click()
+        await expect(page.getByText('password is too short')).toBeVisible({ timeout: 5_000 })
+    })
 })
 
 test.describe('Delete account', () => {

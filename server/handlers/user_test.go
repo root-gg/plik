@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -155,11 +155,14 @@ func TestCreateUser_DuplicateUser(t *testing.T) {
 func TestUpdateUser(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
+	hash, err := common.HashPassword("password")
+	require.NoError(t, err, "unable to hash password")
+
 	originalUser := &common.User{
 		ID:          "local:user",
 		Provider:    "local",
 		Login:       "user",
-		Password:    "password",
+		Password:    hash,
 		Email:       "user@root.gg",
 		Name:        "user",
 		MaxFileSize: 1234,
@@ -168,30 +171,32 @@ func TestUpdateUser(t *testing.T) {
 	}
 	ctx.SetUser(originalUser)
 
-	err := ctx.GetMetadataBackend().CreateUser(originalUser)
+	err = ctx.GetMetadataBackend().CreateUser(originalUser)
 	require.NoError(t, err)
 
 	var updateParams = &struct {
-		ID       string `json:"id,omitempty"`
-		Provider string `json:"provider"`
-		Login    string `json:"login,omitempty"`
-		Password string `json:"password"` // Needed here because
-		Name     string `json:"name,omitempty"`
-		Email    string `json:"email,omitempty"`
-		IsAdmin  bool   `json:"admin"`
+		ID              string `json:"id,omitempty"`
+		Provider        string `json:"provider"`
+		Login           string `json:"login,omitempty"`
+		Password        string `json:"password"` // Needed here because it's json private
+		CurrentPassword string `json:"currentPassword"`
+		Name            string `json:"name,omitempty"`
+		Email           string `json:"email,omitempty"`
+		IsAdmin         bool   `json:"admin"`
 
 		MaxFileSize int64 `json:"maxFileSize"`
 		MaxTTL      int   `json:"maxTTL"`
 	}{
-		ID:          "local:user",
-		Provider:    "nope",
-		Login:       "nope",
-		Password:    "newpassword",
-		Email:       "new@email",
-		Name:        "newname",
-		MaxFileSize: -1,
-		MaxTTL:      -1,
-		IsAdmin:     false,
+		ID:              "local:user",
+		Provider:        "nope",
+		Login:           "nope",
+		Password:        "newpassword",
+		CurrentPassword: "password",
+		Email:           "new@email",
+		Name:            "newname",
+		MaxFileSize:     -1,
+		MaxTTL:          -1,
+		IsAdmin:         false,
 	}
 
 	userJSON, err := utils.ToJsonString(updateParams)
@@ -277,7 +282,9 @@ func TestUpdateUser_InvaliduserJSON(t *testing.T) {
 
 func TestUpdateUser_InvalidUserParams(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
-	ctx.SetUser(&common.User{Provider: common.ProviderLocal, IsAdmin: true})
+	ctx.SetUser(&common.User{ID: "local:admin", IsAdmin: true})
+	ctx.SaveOriginalUser()
+	ctx.SetUser(&common.User{Provider: common.ProviderLocal})
 
 	req, err := http.NewRequest("GET", "/", bytes.NewBufferString("{\"password\":\"short\"}"))
 	require.NoError(t, err, "unable to update new request")
@@ -505,28 +512,38 @@ func TestUpdateUser_PasswordSession(t *testing.T) {
 
 	user := common.NewUser(common.ProviderLocal, "user")
 	user.Login = "user"
-	err := ctx.GetMetadataBackend().CreateUser(user)
+	hash, err := common.HashPassword("old password")
+	require.NoError(t, err, "unable to hash password")
+	user.Password = hash
+	err = ctx.GetMetadataBackend().CreateUser(user)
 	require.NoError(t, err, "unable to create user")
 
-	changePassword := func() *http.Response {
-		req, err := http.NewRequest("POST", "/user/"+user.ID, bytes.NewBufferString(`{"id":"local:user","password":"new password"}`))
+	changePassword := func(currentPassword string) *httptest.ResponseRecorder {
+		body := `{"id":"local:user","password":"new password","currentPassword":"` + currentPassword + `"}`
+		req, err := http.NewRequest("POST", "/user/"+user.ID, bytes.NewBufferString(body))
 		require.NoError(t, err, "unable to create new request")
 		rr := ctx.NewRecorder(req)
 		UpdateUser(ctx, rr, req)
-		context.TestOK(t, rr)
-		return rr.Result()
+		return rr
 	}
 
 	ctx.SetUser(user)
-	cookies := changePassword().Cookies()
+	context.TestForbidden(t, changePassword("wrong password"), "invalid current password")
+	require.Equal(t, hash, user.Password, "the password has changed")
+
+	rr := changePassword("old password")
+	context.TestOK(t, rr)
+	cookies := rr.Result().Cookies()
 	require.Len(t, cookies, 2, "missing session cookies")
 	_, _, sessionDigest, err := ctx.GetAuthenticator().ParseSessionCookie(cookies[0].Value)
 	require.NoError(t, err, "invalid session cookie")
 	require.Equal(t, user.SessionDigest(), sessionDigest, "session of the old password")
 
-	// An admin must not get a session of the user
+	// An admin doesn't need the current password and must not get a session of the user
 	ctx.SetUser(&common.User{ID: "local:admin", IsAdmin: true})
 	ctx.SaveOriginalUser()
 	ctx.SetUser(user)
-	require.Empty(t, changePassword().Cookies(), "unexpected session cookies")
+	rr = changePassword("")
+	context.TestOK(t, rr)
+	require.Empty(t, rr.Result().Cookies(), "unexpected session cookies")
 }

@@ -221,6 +221,7 @@ export function buildEditForm(user) {
             name: user.name || '',
             email: user.email || '',
             password: '',
+            currentPassword: '',
             admin: user.admin || false,
             maxFileSize: bytesToGB(user.maxFileSize || 0),
             maxUserSize: bytesToGB(user.maxUserSize || 0),
@@ -233,11 +234,12 @@ export function buildEditForm(user) {
 /**
  * Convert an edit form back into an API-ready payload.
  * Converts GB → bytes and unit value → seconds.
- * Strips empty password field.
+ * Strips empty password fields.
  */
 export function buildEditPayload(form, ttlUnit) {
     const payload = { ...form }
     if (!payload.password) delete payload.password
+    if (!payload.currentPassword) delete payload.currentPassword
     payload.maxFileSize = gbToBytes(payload.maxFileSize)
     payload.maxUserSize = gbToBytes(payload.maxUserSize)
     payload.maxTTL = unitToSeconds(payload.maxTTL, ttlUnit)

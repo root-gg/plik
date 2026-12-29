@@ -334,7 +334,9 @@
         "displayName": "显示名称",
         "email": "邮箱",
         "password": "密码",
-        "leaveBlankToKeep": "留空以保持不变",
+        "changePassword": "修改密码",
+        "currentPassword": "当前密码",
+        "newPassword": "新密码",
         "maxFileSizeGB": "最大文件大小 (GB)",
         "maxUserSizeGB": "最大用户空间 (GB)",
         "maxTTL": "最大 TTL"

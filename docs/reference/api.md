@@ -188,7 +188,7 @@ Requires admin session cookie.
 |--------|------|-------------|
 | `POST` | `/user` | Create user (`409` if the login already exists) |
 | `GET` | `/user/{userID}` | Get user info |
-| `POST` | `/user/{userID}` | Update user |
+| `POST` | `/user/{userID}` | Update user, or yourself. Send the whole user: a field left out is reset, except the password. To change your own password, add `password` and `currentPassword` |
 | `DELETE` | `/user/{userID}` | Delete user |
 | `GET` | `/stats` | Server statistics |
 | `GET` | `/stats/daily` | [Daily statistics](#daily-statistics) |

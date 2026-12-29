@@ -1,4 +1,6 @@
 <script setup>
+import { ref, watch } from 'vue'
+import { auth } from '../authStore.js'
 import { config } from '../config.js'
 import { clampQuota, filterQuotaInput, defaultSizeHint, defaultTTLHint, TTL_UNITS } from '../utils.js'
 
@@ -14,6 +16,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'update:form', 'update:ttlUnit', 'save'])
+
+const changePassword = ref(false)
+watch(() => props.modelValue, () => { changePassword.value = false })
 
 function close() {
     emit('update:modelValue', false)
@@ -40,11 +45,6 @@ function clampField(field) {
          @mousedown.self="close">
       <div class="glass-card p-4 sm:p-6 max-w-md w-full space-y-5 animate-fade-in max-h-[90vh] overflow-y-auto">
         <h2 class="text-lg font-semibold text-surface-200">{{ title }}</h2>
-
-        <!-- Error -->
-        <div v-if="error" class="text-sm text-red-400 bg-red-500/10 rounded-lg px-3 py-2">
-          {{ error }}
-        </div>
 
         <!-- Provider & Login (read-only) -->
         <div class="grid grid-cols-2 gap-4">
@@ -73,11 +73,24 @@ function clampField(field) {
         </div>
 
         <!-- Password (local only) -->
-        <div v-if="form.provider === 'local'">
-          <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.password') }}</label>
-          <input type="password" :value="form.password" @input="updateField('password', $event.target.value)"
-                 class="input-field w-full" :placeholder="$t('editUser.leaveBlankToKeep')" />
-        </div>
+        <template v-if="form.provider === 'local'">
+          <button v-if="!changePassword" @click="changePassword = true" class="btn-ghost w-full border border-surface-700">
+            {{ $t('editUser.changePassword') }}
+          </button>
+          <template v-else>
+            <!-- Admins don't need the current password of another user -->
+            <div v-if="form.id === auth.originalUser?.id">
+              <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.currentPassword') }}</label>
+              <input type="password" :value="form.currentPassword" @input="updateField('currentPassword', $event.target.value)"
+                     class="input-field w-full" :placeholder="$t('editUser.currentPassword')" />
+            </div>
+            <div>
+              <label class="block text-xs text-surface-500 mb-1">{{ $t('editUser.newPassword') }}</label>
+              <input type="password" :value="form.password" @input="updateField('password', $event.target.value)"
+                     class="input-field w-full" :placeholder="$t('editUser.newPassword')" />
+            </div>
+          </template>
+        </template>
 
         <!-- Quotas -->
         <template v-if="showQuotas">
@@ -127,6 +140,11 @@ function clampField(field) {
             </label>
           </div>
         </template>
+
+        <!-- Error -->
+        <div v-if="error" class="text-sm text-red-400 bg-red-500/10 rounded-lg px-3 py-2">
+          {{ error }}
+        </div>
 
         <!-- Actions -->
         <div class="flex justify-end gap-2 pt-2">

@@ -334,7 +334,9 @@
         "displayName": "表示名",
         "email": "メールアドレス",
         "password": "パスワード",
-        "leaveBlankToKeep": "変更しない場合は空欄のままにしてください",
+        "changePassword": "パスワードを変更",
+        "currentPassword": "現在のパスワード",
+        "newPassword": "新しいパスワード",
         "maxFileSizeGB": "最大ファイルサイズ（GB）",
         "maxUserSizeGB": "ユーザーあたりの最大容量（GB）",
         "maxTTL": "最大 TTL"

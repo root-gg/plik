@@ -123,16 +123,24 @@ func UpdateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		}
 	}
 
-	// Deserialize password because it's a private field
-	password := &struct {
-		Password string `json:"password"`
+	// Deserialize passwords because they are private fields
+	passwords := &struct {
+		Password        string `json:"password"`
+		CurrentPassword string `json:"currentPassword"`
 	}{}
-	err = json.Unmarshal(body, password)
+	err = json.Unmarshal(body, passwords)
 	if err != nil {
 		ctx.BadRequest("unable to deserialize password : %s", err)
 		return
 	}
-	userParams.Password = password.Password
+	userParams.Password = passwords.Password
+
+	// A stolen session must not be enough to take the account over
+	changesOwnPassword := userParams.Password != "" && ctx.GetOriginalUser().ID == user.ID
+	if changesOwnPassword && !common.CheckPasswordHash(passwords.CurrentPassword, user.Password) {
+		ctx.Forbidden("invalid current password")
+		return
+	}
 
 	// Create user from user params
 	err = common.UpdateUser(user, userParams)
@@ -148,7 +156,7 @@ func UpdateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 	}
 
 	// Changing the password ends all the sessions of the user, open a new one for the current browser
-	if userParams.Password != "" && ctx.GetOriginalUser().ID == user.ID {
+	if changesOwnPassword {
 		if !setSessionCookies(ctx, resp, user) {
 			return
 		}
