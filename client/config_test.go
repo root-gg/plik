@@ -156,6 +156,31 @@ func TestUnmarshalArgs_JSON_ImpliesQuiet(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, config.JSON)
 	require.True(t, config.Quiet)
+
+	config = NewUploadConfig()
+	config.JSON = true // From .plikrc
+	require.NoError(t, config.UnmarshalArgs(makeOpts()))
+	require.True(t, config.Quiet)
+}
+
+// The options of the command line win over [ArchiveOptions] and [SecureOptions] of .plikrc
+func TestUnmarshalArgs_ArchiveAndSecureOptions(t *testing.T) {
+	config := NewUploadConfig()
+	config.SecureOptions = map[string]any{"Recipient": "@alice", "Cipher": "aes-128-cbc"}
+	opts := makeOpts()
+	opts["--compress"] = "bzip2"
+	opts["--archive-options"] = "--exclude-vcs"
+	opts["--recipient"] = "@bob"
+	opts["--cipher"] = ""
+
+	require.NoError(t, config.UnmarshalArgs(opts))
+	require.Equal(t, map[string]any{"Tar": "/bin/tar", "Compress": "bzip2", "Options": "--exclude-vcs"}, config.ArchiveOptions)
+	require.Equal(t, map[string]any{"Recipient": "@bob", "Cipher": "aes-128-cbc"}, config.SecureOptions)
+
+	opts["--recipient"] = "" // To use a passphrase instead
+	opts["--passphrase"] = "secret"
+	require.NoError(t, config.UnmarshalArgs(opts))
+	require.Equal(t, map[string]any{"Recipient": "", "Passphrase": "secret", "Cipher": "aes-128-cbc"}, config.SecureOptions)
 }
 
 // --- Server override ---
@@ -175,16 +200,17 @@ func TestUnmarshalArgs_ServerOverride(t *testing.T) {
 }
 
 func TestUnmarshalArgs_Insecure(t *testing.T) {
-	config := NewUploadConfig()
-	config.AutoUpdate = true
-	opts := makeOpts()
-	opts["--server"] = "https://plik.example.com"
-	opts["--insecure"] = true
+	for _, server := range []any{nil, "https://plik.example.com"} {
+		config := NewUploadConfig()
+		config.AutoUpdate = true
+		opts := makeOpts()
+		opts["--server"] = server
+		opts["--insecure"] = true
 
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.True(t, config.Insecure)
-	require.False(t, config.AutoUpdate, "the update could come from anyone")
+		require.NoError(t, config.UnmarshalArgs(opts))
+		require.True(t, config.Insecure)
+		require.False(t, config.AutoUpdate, "the update could come from anyone")
+	}
 }
 
 func TestUnmarshalArgs_ServerClearsToken(t *testing.T) {
@@ -215,7 +241,7 @@ func TestUnmarshalArgs_ServerWithToken(t *testing.T) {
 // --- Secure mode ---
 
 func TestUnmarshalArgs_SecureEnabled(t *testing.T) {
-	for option, value := range map[string]any{"-s": true, "--passphrase": "secret", "--recipient": "@bob", "--cipher": "aes-256-cbc", "--secure-options": "-pbkdf2"} {
+	for option, value := range map[string]any{"-s": true, "--passphrase": "", "--recipient": "@bob", "--cipher": "aes-256-cbc", "--secure-options": "-pbkdf2"} {
 		config := NewUploadConfig()
 		opts := makeOpts()
 		opts[option] = value

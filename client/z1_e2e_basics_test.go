@@ -33,7 +33,6 @@ func TestCLI_Debug(t *testing.T) {
 	})
 
 	// Debug output goes to stderr
-	require.Contains(t, result.Stderr, "Arguments")
 	require.Contains(t, result.Stderr, "Configuration")
 }
 

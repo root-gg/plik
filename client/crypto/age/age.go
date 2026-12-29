@@ -25,66 +25,30 @@ var randRunes = []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123
 // Backend object
 type Backend struct {
 	Config *Config
-	Stderr io.Writer // Diagnostic output writer (default: os.Stderr)
 }
 
-// NewAgeBackend instantiate a new Age Backend
-// from config map passed as argument
-func NewAgeBackend(config map[string]any) (backend *Backend) {
-	backend = new(Backend)
-	backend.Config = NewAgeBackendConfig(config)
-	backend.Stderr = os.Stderr
-	return
-}
+// NewAgeBackend creates an age backend.
+//
+//   - With a recipient, it gets the keys. yes: don't ask before using keys downloaded over plain http.
+//   - Without a recipient nor a passphrase, it generates a passphrase and prints it on stderr.
+func NewAgeBackend(options map[string]any, yes bool, stderr io.Writer) (ab *Backend, err error) {
+	config := NewAgeBackendConfig(options)
 
-// SetStderr sets the writer for diagnostic output.
-func (ab *Backend) SetStderr(w io.Writer) {
-	ab.Stderr = w
-}
-
-// Configure implementation for Age Backend
-func (ab *Backend) Configure(arguments map[string]any) (err error) {
-	// Check for passphrase from arguments (--passphrase flag)
-	if passphrase, ok := arguments["--passphrase"]; ok {
-		if passphrase != nil {
-			ab.Config.Passphrase = passphrase.(string)
-		}
+	if config.Passphrase != "" && config.Recipient != "" {
+		return nil, fmt.Errorf("cannot use both --passphrase and --recipient with age backend")
 	}
 
-	// Check for recipient from arguments (--recipient flag)
-	if recipient, ok := arguments["--recipient"]; ok {
-		if recipient != nil {
-			ab.Config.Recipient = recipient.(string)
-		}
-	}
-
-	// Check for --yes flag (auto-accept confirmation prompts)
-	if yes, ok := arguments["--yes"]; ok && yes.(bool) {
-		ab.Config.Yes = true
-	}
-
-	// Cannot use both passphrase and recipient
-	if ab.Config.Passphrase != "" && ab.Config.Recipient != "" {
-		return fmt.Errorf("cannot use both --passphrase and --recipient with age backend")
-	}
-
-	// If no passphrase or recipient specified, generate a random passphrase
-	if ab.Config.Passphrase == "" && ab.Config.Recipient == "" {
-		ab.Config.Passphrase = generatePassphrase(32)
-		fmt.Fprintf(ab.Stderr, "Passphrase : %s\n\n", ab.Config.Passphrase)
-	}
-
-	// Resolve recipient to age.Recipient objects
-	if ab.Config.Recipient != "" {
-		recipients, decryptHint, err := resolveRecipients(ab.Stderr, ab.Config.Recipient, ab.Config.Yes)
+	if config.Recipient != "" {
+		config.Recipients, config.DecryptHint, err = resolveRecipients(stderr, config.Recipient, yes)
 		if err != nil {
-			return fmt.Errorf("unable to resolve recipient: %s", err)
+			return nil, fmt.Errorf("unable to resolve recipient: %s", err)
 		}
-		ab.Config.Recipients = recipients
-		ab.Config.DecryptHint = decryptHint
+	} else if config.Passphrase == "" {
+		config.Passphrase = generatePassphrase(32)
+		fmt.Fprintf(stderr, "Passphrase : %s\n\n", config.Passphrase)
 	}
 
-	return nil
+	return &Backend{Config: config}, nil
 }
 
 // resolveRecipients resolves a recipient string to one or more age.Recipient objects.
@@ -281,7 +245,6 @@ func (ab *Backend) Encrypt(in io.Reader) (out io.Reader, err error) {
 		var encErr error
 
 		if len(ab.Config.Recipients) > 0 {
-			// SSH or X25519 recipient(s) resolved during Configure
 			w, encErr = age.Encrypt(writer, ab.Config.Recipients...)
 		} else {
 			// Passphrase (scrypt) mode
@@ -321,11 +284,6 @@ func (ab *Backend) Comments() string {
 		return "age --decrypt -i <private_key>"
 	}
 	return "age --decrypt"
-}
-
-// GetConfiguration implementation for Age Backend
-func (ab *Backend) GetConfiguration() any {
-	return ab.Config
 }
 
 // generatePassphrase generates a cryptographically secure random passphrase

@@ -18,9 +18,8 @@ type Config struct {
 	Recipient  string // Recipient: @github_user, ssh://host, URL, ssh public key, or native age1… key
 
 	// --- Runtime state (not configurable via .plikrc) ---
-	Yes         bool            // Auto-accept confirmation prompts (from --yes flag)
-	Recipients  []age.Recipient `json:"-"` // Resolved age.Recipient objects; set during Configure()
-	DecryptHint string          `json:"-"` // Decrypt command hint for Comments(); set during Configure()
+	Recipients  []age.Recipient // Keys of Recipient
+	DecryptHint string          // Decrypt command hint for Comments()
 }
 
 // NewAgeBackendConfig instantiate a new Backend Configuration

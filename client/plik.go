@@ -117,7 +117,7 @@ Examples:
 		os.Exit(0)
 	}
 
-	cli := NewPlikCLI(config, arguments)
+	cli := NewPlikCLI(config)
 
 	client := config.NewClient("plik_cli")
 
@@ -148,7 +148,7 @@ Examples:
 
 	// Login
 	if arguments["--login"].(bool) {
-		if arguments["--server"] != nil && arguments["--server"].(string) != "" {
+		if option(arguments, "--server") != "" {
 			fmt.Fprintf(os.Stderr, "Cannot use --login with --server: the login flow saves the token to ~/.plikrc and must use the server URL configured there.\n")
 			os.Exit(1)
 		}

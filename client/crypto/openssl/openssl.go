@@ -14,43 +14,23 @@ import (
 // Backend object
 type Backend struct {
 	Config *Config
-	Stderr io.Writer // Diagnostic output writer (default: os.Stderr)
 }
 
-// NewOpenSSLBackend instantiate a new OpenSSL Crypto Backend
-// and configure it from config map
-func NewOpenSSLBackend(config map[string]any) (ob *Backend, err error) {
+// NewOpenSSLBackend creates an OpenSSL crypto backend.
+// Without a passphrase, it generates one and prints it on stderr.
+func NewOpenSSLBackend(options map[string]any, stderr io.Writer) (ob *Backend, err error) {
 	ob = new(Backend)
-	ob.Config = NewOpenSSLBackendConfig(config)
-	ob.Stderr = os.Stderr
+	ob.Config = NewOpenSSLBackendConfig(options)
 	ob.Config.Openssl, err = common.LookupBinary(ob.Config.Openssl, "openssl")
-	return
-}
-
-// SetStderr sets the writer for diagnostic output.
-func (ob *Backend) SetStderr(w io.Writer) {
-	ob.Stderr = w
-}
-
-// Configure implementation for OpenSSL Crypto Backend
-func (ob *Backend) Configure(arguments map[string]any) (err error) {
-	if arguments["--openssl"] != nil && arguments["--openssl"].(string) != "" {
-		ob.Config.Openssl = arguments["--openssl"].(string)
+	if err != nil {
+		return nil, err
 	}
-	if arguments["--cipher"] != nil && arguments["--cipher"].(string) != "" {
-		ob.Config.Cipher = arguments["--cipher"].(string)
-	}
-	if arguments["--passphrase"] != nil && arguments["--passphrase"].(string) != "" {
-		ob.Config.Passphrase = arguments["--passphrase"].(string)
-	} else {
+
+	if ob.Config.Passphrase == "" {
 		ob.Config.Passphrase = common.GenerateRandomID(25)
-		fmt.Fprintln(ob.Stderr, "Passphrase : "+ob.Config.Passphrase)
+		fmt.Fprintln(stderr, "Passphrase : "+ob.Config.Passphrase)
 	}
-	if arguments["--secure-options"] != nil && arguments["--secure-options"].(string) != "" {
-		ob.Config.Options = arguments["--secure-options"].(string)
-	}
-
-	return
+	return ob, nil
 }
 
 // Encrypt implementation for OpenSSL Crypto Backend
@@ -106,9 +86,4 @@ func (ob *Backend) Encrypt(in io.Reader) (out io.Reader, err error) {
 // Comments implementation for OpenSSL Crypto Backend
 func (ob *Backend) Comments() string {
 	return fmt.Sprintf("openssl %s -d -pass %s %s", ob.Config.Cipher, common.ShellQuote("pass:"+ob.Config.Passphrase), ob.Config.Options)
-}
-
-// GetConfiguration implementation for OpenSSL Crypto Backend
-func (ob *Backend) GetConfiguration() any {
-	return ob.Config
 }

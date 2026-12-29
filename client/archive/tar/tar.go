@@ -25,17 +25,6 @@ func NewTarBackend(config map[string]any) (tb *Backend, err error) {
 	return
 }
 
-// Configure implementation for TAR Archive Backend
-func (tb *Backend) Configure(arguments map[string]any) (err error) {
-	if arguments["--compress"] != nil && arguments["--compress"].(string) != "" {
-		tb.Config.Compress = arguments["--compress"].(string)
-	}
-	if arguments["--archive-options"] != nil && arguments["--archive-options"].(string) != "" {
-		tb.Config.Options = arguments["--archive-options"].(string)
-	}
-	return
-}
-
 // Archive implementation for TAR Archive Backend
 func (tb *Backend) Archive(files []string) (reader io.Reader, err error) {
 	if len(files) == 0 {
@@ -86,11 +75,6 @@ func (tb *Backend) Comments() string {
 	}
 
 	return comment
-}
-
-// GetConfiguration implementation for TAR Archive Backend
-func (tb *Backend) GetConfiguration() any {
-	return tb.Config
 }
 
 // GetFileName returns the final archive file name

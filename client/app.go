@@ -22,20 +22,18 @@ import (
 // previously scattered across package-level variables.
 type PlikCLI struct {
 	Config         *CliConfig
-	Arguments      map[string]any
 	ArchiveBackend archive.Backend
 	CryptoBackend  crypto.Backend
 	Stdout         io.Writer // Output writer (default: os.Stdout)
 	Stderr         io.Writer // Error/diagnostic writer (default: os.Stderr)
 }
 
-// NewPlikCLI creates a new CLI instance from parsed arguments and config.
-func NewPlikCLI(config *CliConfig, arguments map[string]any) *PlikCLI {
+// NewPlikCLI creates a new CLI instance from the config.
+func NewPlikCLI(config *CliConfig) *PlikCLI {
 	return &PlikCLI{
-		Config:    config,
-		Arguments: arguments,
-		Stdout:    os.Stdout,
-		Stderr:    os.Stderr,
+		Config: config,
+		Stdout: os.Stdout,
+		Stderr: os.Stderr,
 	}
 }
 
@@ -43,8 +41,6 @@ func NewPlikCLI(config *CliConfig, arguments map[string]any) *PlikCLI {
 func (cli *PlikCLI) Run(client *plik.Client) error {
 
 	if cli.Config.Debug {
-		cli.errorf("Arguments : \n")
-		cli.errorf("%s\n", utils.Sdump(cli.Arguments))
 		cli.errorf("Configuration : \n")
 		cli.errorf("%s\n", utils.Sdump(cli.Config))
 	}
@@ -62,11 +58,6 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 			cli.ArchiveBackend, err = archive.NewArchiveBackend(cli.Config.ArchiveMethod, cli.Config.ArchiveOptions)
 			if err != nil {
 				return fmt.Errorf("unable to initialize archive backend: %w", err)
-			}
-
-			err = cli.ArchiveBackend.Configure(cli.Arguments)
-			if err != nil {
-				return fmt.Errorf("unable to configure archive backend: %w", err)
 			}
 
 			reader, err := cli.ArchiveBackend.Archive(cli.Config.filePaths)
@@ -95,38 +86,21 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 
 	// Initialize crypto backend
 	if cli.Config.Secure {
+		if cli.Config.SecureMethod == "openssl" {
+			cli.errorf("\nWARNING: The %q encryption backend is deprecated.\n", cli.Config.SecureMethod)
+			cli.errorf("You can switch to \"age\" by setting SecureMethod = \"age\" in %s\n\n", cli.Config.ConfigPath)
+		}
+
 		var err error
-		cli.CryptoBackend, err = crypto.NewCryptoBackend(cli.Config.SecureMethod, cli.Config.SecureOptions)
+		cli.CryptoBackend, err = crypto.NewCryptoBackend(cli.Config.SecureMethod, cli.Config.SecureOptions, cli.Config.Yes, cli.Stderr)
 		if err != nil {
 			return fmt.Errorf("unable to initialize crypto backend: %w", err)
-		}
-		cli.CryptoBackend.SetStderr(cli.Stderr)
-
-		if cli.Config.SecureMethod == "openssl" {
-			configHint := "~/.plikrc"
-			if cli.Config.ConfigPath != "" {
-				configHint = cli.Config.ConfigPath
-			}
-			cli.errorf("\nWARNING: The %q encryption backend is deprecated.\n", cli.Config.SecureMethod)
-			cli.errorf("You can switch to \"age\" by setting SecureMethod = \"age\" in %s\n\n", configHint)
-		}
-
-		if cli.Arguments["--passphrase"] == "-" {
-			cli.Arguments["--passphrase"], err = cli.Config.askSecret("passphrase")
-			if err != nil {
-				return err
-			}
-		}
-
-		err = cli.CryptoBackend.Configure(cli.Arguments)
-		if err != nil {
-			return fmt.Errorf("unable to configure crypto backend: %w", err)
 		}
 
 		// Set E2EE metadata on the upload when using age backend with passphrase mode.
 		// Recipient mode (--recipient or .plikrc) is not webapp-compatible — the webapp can't
 		// ask for the private key, so we don't flag the upload as E2EE.
-		if config, ok := cli.CryptoBackend.GetConfiguration().(*age.Config); ok && config.Recipient == "" {
+		if backend, ok := cli.CryptoBackend.(*age.Backend); ok && backend.Config.Recipient == "" {
 			upload.E2EE = "age"
 		}
 	}

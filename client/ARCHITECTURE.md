@@ -24,7 +24,7 @@ With `--quiet` and `--json`, the standard output only has the links or the JSON,
 
 - `cli.printf()` prints on the standard output, except with `--quiet` or `--json`.
 - `cli.printAlways()` always prints on the standard output: use it for the result only.
-- `cli.errorf()` prints on the standard error. The encryption packages don't have the `cli`: they write to the writer that `SetStderr()` gives them.
+- `cli.errorf()` prints on the standard error. The encryption packages don't have the `cli`: they write to the writer that `NewCryptoBackend()` gets.
 
 ### Download Commands
 
@@ -44,6 +44,8 @@ From the strongest to the weakest:
 4. The defaults of `NewUploadConfig()`.
 
 Only one file is read: `$PLIKRC`, else `~/.plikrc`, else `/etc/plik/plikrc`.
+
+`LoadConfig()` reads the file and its profiles, then `UnmarshalArgs()` adds the options of the command line. The rest of the client only reads the resulting `CliConfig`, for example `--passphrase` in `SecureOptions["Passphrase"]`.
 
 - **A token must never go to another server.** A profile with a `URL` must have a `Token`, even empty. `setServer()` is used for such a profile and for `--server`: it clears `Token`, `AutoUpdate` and `Insecure`, which were meant for the previous server.
 - A profile can set an empty value, such as `Token = ""`. `isDefinedInProfile()` tells it from a missing one. Don't compare with `""` or `0` to merge a profile.

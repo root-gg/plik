@@ -97,17 +97,12 @@ func post(client *plik.Client, URL string, request any, answer any) (status int,
 // If the settings come from /etc/plik/plikrc, they are copied to ~/.plikrc with the token:
 // the first file is shared by the users of the computer.
 func saveToken(cfg *CliConfig, token string) error {
-	path := cfg.ConfigPath
-	if path == "" {
-		path = configFilePath()
-	}
-
 	profileName, err := cfg.SingleProfile()
 	if err != nil {
 		return fmt.Errorf("--login: %s", err)
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(cfg.ConfigPath)
 	if err != nil {
 		return fmt.Errorf("unable to read config file: %s", err)
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -65,7 +66,7 @@ type CliConfig struct {
 	DefaultProfile string `profile:"-"` // Default profile name
 
 	// --- Runtime (not serialized, not merged from profiles) ---
-	ConfigPath        string   `toml:"-" profile:"-"` // Path to the loaded config file
+	ConfigPath        string   `toml:"-" profile:"-"` // Path to the config file
 	ActiveProfiles    []string `toml:"-" profile:"-"` // Resolved profile name(s) (set after loading)
 	AvailableProfiles []string `toml:"-" profile:"-"` // All profile names from config
 	ProfileSource     string   `toml:"-" profile:"-"` // How profile was selected: "flag", "env", "default", ""
@@ -303,7 +304,7 @@ func writeMapSection(w io.Writer, m map[string]any) {
 // which fields were explicitly set — preserving intentional zero values like `false` or `""`.
 // When metadata is not available (programmatic profiles), it falls back to writing
 // only non-zero fields.
-// Fields tagged `profile:"-"` or `toml:"-"` and unexported fields are skipped.
+// Fields tagged `profile:"-"` and unexported fields are skipped.
 func writeProfileSection(w io.Writer, profile *CliConfig, profileName string, md toml.MetaData) {
 	profVal := reflect.ValueOf(profile).Elem()
 	profType := profVal.Type()
@@ -311,19 +312,7 @@ func writeProfileSection(w io.Writer, profile *CliConfig, profileName string, md
 
 	for i := 0; i < profType.NumField(); i++ {
 		field := profType.Field(i)
-
-		// Skip unexported fields
-		if !field.IsExported() {
-			continue
-		}
-
-		// Skip fields tagged profile:"-"
-		if field.Tag.Get("profile") == "-" {
-			continue
-		}
-
-		// Skip fields tagged toml:"-"
-		if field.Tag.Get("toml") == "-" {
+		if !field.IsExported() || field.Tag.Get("profile") == "-" {
 			continue
 		}
 
@@ -401,10 +390,6 @@ func saveConfig(path string, plikrc *PlikrcFile) error {
 // cfg.Yes is set.
 func updatePlikrc(cfg *CliConfig) error {
 	path := cfg.ConfigPath
-	if path == "" {
-		path = configFilePath()
-	}
-
 	plikrc, _, err := loadPlikrc(path)
 	if err != nil {
 		return fmt.Errorf("unable to read %s: %s", path, err)
@@ -607,83 +592,43 @@ func mergeProfile(base *CliConfig, profile *CliConfig, md toml.MetaData, profile
 
 	for i := 0; i < baseType.NumField(); i++ {
 		field := baseType.Field(i)
-
-		// Skip unexported fields
-		if !field.IsExported() {
-			continue
-		}
-
-		// Skip fields tagged profile:"-"
-		if field.Tag.Get("profile") == "-" {
-			continue
-		}
-
-		if isDefinedInProfile(md, profileName, field.Name) {
+		if field.IsExported() && field.Tag.Get("profile") != "-" && isDefinedInProfile(md, profileName, field.Name) {
 			baseVal.Field(i).Set(profVal.Field(i))
 		}
 	}
 }
 
-// LoadConfig creates a new default configuration and override it with .plikrc file.
-// If .plikrc does not exist, ask domain, and create a new one in user HOMEDIR
+// LoadConfig reads .plikrc and its profiles. Without a .plikrc, it asks a few questions to create it.
 func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
-	// Resolve profile name from CLI flag (env var / config default handled in LoadConfigFromFile)
-	var profileName string
-	var fromFlag bool
-	if opts["--profile"] != nil && opts["--profile"].(string) != "" {
-		profileName = opts["--profile"].(string)
-		fromFlag = true
-	}
-
-	loadAndTag := func(path string) (*CliConfig, error) {
-		cfg, err := LoadConfigFromFile(path, profileName)
-		if err != nil {
-			return nil, err
-		}
-		if fromFlag {
-			cfg.ProfileSource = "flag"
-		}
-		return cfg, nil
-	}
-
-	// Load config file from environment variable
-	path := os.Getenv("PLIKRC")
-	if path != "" {
-		_, err := os.Stat(path)
-		if err != nil {
+	path := configFilePath()
+	if _, err = os.Stat(path); err != nil {
+		if os.Getenv("PLIKRC") != "" {
 			return nil, fmt.Errorf("Plikrc file %s not found", path)
 		}
-		return loadAndTag(path)
-	}
 
-	// Detect home dir
-	home, err := homedir.Dir()
-	if err != nil {
-		home = os.Getenv("HOME")
-		if home == "" {
-			home = "."
+		path = "/etc/plik/plikrc"
+		if _, err = os.Stat(path); err != nil {
+			return createPlikrc(opts)
 		}
 	}
 
-	// Load config file from ~/.plikrc
-	path = home + "/.plikrc"
-	_, err = os.Stat(path)
-	if err == nil {
-		// Config file found — return result or error directly
-		return loadAndTag(path)
+	profile := option(opts, "--profile")
+	config, err = LoadConfigFromFile(path, profile)
+	if err != nil {
+		return nil, err
 	}
-
-	// Load global config file from /etc directory
-	path = "/etc/plik/plikrc"
-	_, err = os.Stat(path)
-	if err == nil {
-		return loadAndTag(path)
+	if profile != "" {
+		config.ProfileSource = "flag"
 	}
+	return config, nil
+}
 
+// createPlikrc asks for the server and the login, and writes ~/.plikrc.
+// With --quiet, --yes or --server, it only returns the default settings.
+func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 	config = NewUploadConfig()
-
-	// Bypass ~/.plikrc file creation if quiet mode, --yes mode, and/or --server flag
-	if opts["--quiet"].(bool) || opts["--yes"].(bool) || (opts["--server"] != nil && opts["--server"].(string) != "") {
+	config.ConfigPath = configFilePath()
+	if opts["--quiet"].(bool) || opts["--yes"].(bool) || option(opts, "--server") != "" {
 		return config, nil
 	}
 
@@ -691,9 +636,6 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 		// The answers would be the first lines of the data to upload
 		return nil, errors.New("no ~/.plikrc yet, run plik in a terminal to create it, or use --server")
 	}
-
-	// Config file not found. Create one.
-	path = home + "/.plikrc"
 
 	// Ask for domain
 	var domain string
@@ -798,175 +740,159 @@ func LoadConfig(opts docopt.Opts) (config *CliConfig, err error) {
 	}
 
 	// Write config file
-	plikrc := &PlikrcFile{CliConfig: *config}
-	if err = saveConfig(path, plikrc); err != nil {
+	if err = saveConfig(config.ConfigPath, &PlikrcFile{CliConfig: *config}); err != nil {
 		return nil, fmt.Errorf("Failed to save ~/.plikrc : %s", err)
 	}
 
-	fmt.Println("Plik client settings successfully saved to " + path)
+	fmt.Println("Plik client settings successfully saved to " + config.ConfigPath)
 	return config, nil
 }
 
-// UnmarshalArgs turns command line arguments into upload settings
-// Command line arguments override config file settings
+// UnmarshalArgs applies the options of the command line, which win over .plikrc.
+// An empty value doesn't change the setting, except for --passphrase and --recipient.
 func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
-	if opts["--debug"].(bool) {
-		config.Debug = true
-	}
-	if opts["--yes"].(bool) {
-		config.Yes = true
-	}
-	if opts["--quiet"].(bool) {
-		config.Quiet = true
-	}
-	if opts["--json"].(bool) {
-		config.JSON = true
-		config.Quiet = true
+	config.filePaths = opts["FILE"].([]string)
+	for _, path := range config.filePaths {
+		fileInfo, err := os.Stat(path)
+		if err != nil {
+			return fmt.Errorf("File %s not found", path)
+		}
+		// A directory is always archived
+		if fileInfo.IsDir() {
+			config.Archive = true
+		}
 	}
 
-	// Plik server url
-	if opts["--server"] != nil && opts["--server"].(string) != "" {
-		// Only warn if --token is not also provided (it will restore the value later)
-		if config.Token != "" && (opts["--token"] == nil || opts["--token"].(string) == "") {
+	// Before --token and --insecure, which are for the new server
+	if server := option(opts, "--server"); server != "" {
+		if config.Token != "" && option(opts, "--token") == "" {
 			fmt.Fprintf(os.Stderr, "Warning: --server overrides URL — token cleared (use --token to set explicitly)\n")
 		}
-		config.setServer(opts["--server"].(string))
+		config.setServer(server)
 	}
-
 	if opts["--insecure"].(bool) {
 		config.Insecure = true
 		// The update could come from anyone
 		config.AutoUpdate = false
 	}
 
-	// Paths
-	if _, ok := opts["FILE"].([]string); ok {
-		config.filePaths = opts["FILE"].([]string)
-	} else {
-		return fmt.Errorf("No files specified")
-	}
-
-	for _, path := range config.filePaths {
-		// Test if file exists
-		fileInfo, err := os.Stat(path)
-		if err != nil {
-			return fmt.Errorf("File %s not found", path)
-		}
-
-		// Automatically enable archive mode is at least one file is a directory
-		if fileInfo.IsDir() {
-			config.Archive = true
+	for name, setting := range map[string]*bool{
+		"--debug":      &config.Debug,
+		"--quiet":      &config.Quiet,
+		"--json":       &config.JSON,
+		"--yes":        &config.Yes,
+		"--oneshot":    &config.OneShot,
+		"--removable":  &config.Removable,
+		"--stream":     &config.Stream,
+		"--extend-ttl": &config.ExtendTTL,
+		"--short-link": &config.ShortLink,
+		"-a":           &config.Archive,
+		"-s":           &config.Secure,
+	} {
+		if opts[name].(bool) {
+			*setting = true
 		}
 	}
-
-	// Override file name if specified
-	if opts["--name"] != nil && opts["--name"].(string) != "" {
-		config.filenameOverride = opts["--name"].(string)
+	if opts["--stdin"].(bool) {
+		config.DisableStdin = false
+	}
+	if config.JSON {
+		config.Quiet = true
 	}
 
-	// Upload options
-	if opts["--oneshot"].(bool) {
-		config.OneShot = true
+	config.filenameOverride = option(opts, "--name")
+	config.Token = cmp.Or(option(opts, "--token"), config.Token)
+	config.Comments = cmp.Or(option(opts, "--comments"), config.Comments)
+	config.ArchiveMethod = cmp.Or(option(opts, "--archive"), config.ArchiveMethod)
+	config.SecureMethod = cmp.Or(option(opts, "--secure"), config.SecureMethod)
+	if compress := option(opts, "--compress"); compress != "" {
+		config.ArchiveOptions["Compress"] = compress
 	}
-	if opts["--removable"].(bool) {
-		config.Removable = true
+	if options := option(opts, "--archive-options"); options != "" {
+		config.ArchiveOptions["Options"] = options
 	}
-
-	if opts["--stream"].(bool) {
-		config.Stream = true
-	}
-
-	if opts["--comments"] != nil && opts["--comments"].(string) != "" {
-		config.Comments = opts["--comments"].(string)
-	}
-
-	// Configure upload expire date
-	if opts["--ttl"] != nil && opts["--ttl"].(string) != "" {
-		ttlStr := opts["--ttl"].(string)
-		mul := 1
-		if string(ttlStr[len(ttlStr)-1]) == "m" {
-			mul = 60
-		} else if string(ttlStr[len(ttlStr)-1]) == "h" {
-			mul = 3600
-		} else if string(ttlStr[len(ttlStr)-1]) == "d" {
-			mul = 86400
+	for name, key := range map[string]string{
+		"--passphrase":     "Passphrase",
+		"--recipient":      "Recipient",
+		"--cipher":         "Cipher",
+		"--secure-options": "Options",
+	} {
+		value, ok := opts[name].(string)
+		if !ok {
+			continue
 		}
-		if mul != 1 {
-			ttlStr = ttlStr[:len(ttlStr)-1]
+		// Even with an empty value, the user wants to encrypt
+		config.Secure = true
+		// --recipient "" removes the one of .plikrc, to use a passphrase instead
+		if value != "" || key == "Passphrase" || key == "Recipient" {
+			config.SecureOptions[key] = value
 		}
-		ttl, err := strconv.Atoi(ttlStr)
-		if err != nil {
-			return fmt.Errorf("Invalid TTL %s", opts["--ttl"].(string))
-		}
-		config.TTL = ttl * mul
 	}
 
-	if opts["--extend-ttl"].(bool) {
-		config.ExtendTTL = true
-	}
-
-	if opts["--short-link"].(bool) {
-		config.ShortLink = true
-	}
-
-	// Enable archive mode ?
-	if opts["-a"].(bool) || opts["--archive"] != nil || config.Archive {
+	if opts["--archive"] != nil {
 		config.Archive = true
-
-		if opts["--archive"] != nil && opts["--archive"] != "" {
-			config.ArchiveMethod = opts["--archive"].(string)
-		}
 	}
-
-	// Enable secure mode ?
+	if opts["--secure"] != nil {
+		config.Secure = true
+	}
 	if opts["--not-secure"].(bool) {
 		config.Secure = false
-	} else if opts["-s"].(bool) || opts["--secure"] != nil || opts["--passphrase"] != nil || opts["--recipient"] != nil ||
-		opts["--cipher"] != nil || opts["--secure-options"] != nil || config.Secure {
-		config.Secure = true
-		if opts["--secure"] != nil && opts["--secure"].(string) != "" {
-			config.SecureMethod = opts["--secure"].(string)
+	}
+
+	if ttl := option(opts, "--ttl"); ttl != "" {
+		config.TTL, err = parseTTL(ttl)
+		if err != nil {
+			return err
 		}
 	}
 
-	// Enable password protection ?
+	if credentials := option(opts, "--password"); credentials != "" {
+		login, password, found := strings.Cut(credentials, ":")
+		if !found || login == "" {
+			login, password = "plik", credentials
+		}
+		config.Login, config.Password = login, password
+	}
+
+	// Secrets to type
 	if opts["-p"].(bool) {
 		config.Login = "plik"
 		config.Password, err = config.askSecret("password")
 		if err != nil {
 			return err
 		}
-	} else if opts["--password"] != nil && opts["--password"].(string) != "" {
-		credentials := opts["--password"].(string)
-		sepIndex := strings.Index(credentials, ":")
-		var login, password string
-		if sepIndex > 0 {
-			login = credentials[:sepIndex]
-			password = credentials[sepIndex+1:]
-		} else {
-			login = "plik"
-			password = credentials
-		}
-		config.Login = login
-		config.Password = password
 	}
-
-	// Override upload token ?
-	if opts["--token"] != nil && opts["--token"].(string) != "" {
-		config.Token = opts["--token"].(string)
-	}
-
-	// Ask for token
 	if config.Token == "-" {
 		config.Token, err = config.askSecret("token")
 		if err != nil {
 			return err
 		}
 	}
-
-	if opts["--stdin"].(bool) {
-		config.DisableStdin = false
+	if config.Secure && opts["--passphrase"] == "-" {
+		config.SecureOptions["Passphrase"], err = config.askSecret("passphrase")
+		if err != nil {
+			return err
+		}
 	}
+	return nil
+}
 
-	return
+// option returns the value of a command line option, or "" without it
+func option(opts docopt.Opts, name string) string {
+	value, _ := opts[name].(string)
+	return value
+}
+
+// parseTTL returns a number of seconds, e.g. 3600 for "1h" and for "3600"
+func parseTTL(value string) (int, error) {
+	units := map[string]int{"m": 60, "h": 3600, "d": 86400}
+	number, seconds := value, 1
+	if unit, ok := units[value[len(value)-1:]]; ok {
+		number, seconds = value[:len(value)-1], unit
+	}
+	ttl, err := strconv.Atoi(number)
+	if err != nil {
+		return 0, fmt.Errorf("Invalid TTL %s", value)
+	}
+	return ttl * seconds, nil
 }

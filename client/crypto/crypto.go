@@ -11,23 +11,22 @@ import (
 // Backend interface describe methods that the different
 // types of crypto backend must implement to work.
 type Backend interface {
-	Configure(arguments map[string]any) (err error)
 	Encrypt(in io.Reader) (out io.Reader, err error)
 	Comments() string
-	GetConfiguration() any
-	SetStderr(w io.Writer)
 }
 
-// NewCryptoBackend instantiate the wanted archive backend with the name provided in configuration file
-// We are passing its configuration found in .plikrc file or arguments
-func NewCryptoBackend(name string, config map[string]any) (backend Backend, err error) {
+// NewCryptoBackend creates the encryption backend, "age" or "openssl", with the SecureOptions of the configuration.
+//
+//   - yes: don't ask before using keys downloaded over plain http
+//   - stderr: to print the generated passphrase and the warnings
+func NewCryptoBackend(name string, options map[string]any, yes bool, stderr io.Writer) (backend Backend, err error) {
 	switch name {
 	case "openssl":
-		backend, err = openssl.NewOpenSSLBackend(config)
+		backend, err = openssl.NewOpenSSLBackend(options, stderr)
 	case "pgp":
 		err = errors.New("the pgp backend was removed in Plik 1.5, use age instead. Recipient must change too, to an SSH or age key like @github_user")
 	case "age":
-		backend = agebackend.NewAgeBackend(config)
+		backend, err = agebackend.NewAgeBackend(options, yes, stderr)
 	default:
 		err = errors.New("Invalid crypto backend")
 	}
