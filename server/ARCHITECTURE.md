@@ -1,261 +1,190 @@
 # Architecture — Server (`server/`)
 
-> Internals of the Plik HTTP server. For system-wide overview, see the root [ARCHITECTURE.md](../ARCHITECTURE.md).
+> How the Plik HTTP server works inside, and what not to break. For the states of a file, the access rules and the limits, see the root [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ---
 
-## Package Structure
+## Packages
 
-```
-server/
-├── main.go         ← entry point (calls cmd.Execute())
-├── plikd.cfg       ← default configuration file
-├── cmd/            ← CLI commands (cobra)
-├── common/         ← shared types, config, feature flags, utilities
-├── context/        ← custom request context
-├── data/           ← data backend interface + implementations
-├── handlers/       ← HTTP handler functions
-├── metadata/       ← metadata backend (GORM)
-├── middleware/     ← middleware chain components
-└── server/         ← HTTP server setup + router
-```
+Each package only imports the ones above it in this table.
+
+| Package | Role |
+|---------|------|
+| `common` | `Upload`, `File`, `User`, `Token`..., configuration, feature flags, cookies. The Go library and the client import it too |
+| `data`, `metadata` | Storage of the content of the files, and of everything else |
+| `context` | The Plik `Context` of a request, the errors, and the rules to create an upload or a file (limits, options, time to live) |
+| `middleware`, `handlers` | The code that runs for each request |
+| `server` | `PlikServer`: starts everything, declares the routes, runs the cleaning |
+| `cmd` | The [commands of `plikd`](https://root-gg.github.io/plik/operations/server-cli): start the server, manage users, tokens and files, import, export |
 
 ---
 
-## `cmd/` — CLI Commands (Cobra)
+## A Request
 
-The server binary `plikd` uses [cobra](https://github.com/spf13/cobra) for CLI management.
+All the routes are in `getHTTPHandler` in `server/server.go`. A route has a chain of middlewares and a handler. The middlewares fill the `Context`: user, token, upload, file. The handler reads them there.
 
-| File | Command | Description |
-|------|---------|-------------|
-| `root.go` | `plikd` | Start the server (default command) |
-| `user.go` | `plikd user create/show/update/list/delete` | Manage users |
-| `token.go` | `plikd token create/list/delete` | Manage user tokens |
-| `file.go` | `plikd file list/show/delete` | Manage uploads/files (`delete` requires `--file`, `--upload`, or `--all`) |
-| `clean.go` | `plikd clean` | Run metadata cleanup |
-| `import.go` | `plikd import [input-file]` | Import metadata from gob + Snappy binary |
-| `export.go` | `plikd export [output-file]` | Export metadata to gob + Snappy binary |
+| Chain | Who can call it | Routes |
+|-------|-----------------|--------|
+| `emptyChain` | Everybody | `/health` only: no log, no source IP |
+| `stdChain` | Everybody. Adds source IP, log, panic recovery, limit of the body | `/config`, login callbacks |
+| `authChain` | Everybody, and knows the user from the session cookie | Start of a login, `/version` |
+| `tokenChain` | Same, and also accepts an API token | Uploads and files |
+| `authenticatedChain` | Users with a session | `/me` |
+| `userChain` | The user itself, or an administrator | `/user/{userID}` |
+| `adminChain` | Administrators | `/stats`, `/users`, `/uploads` |
 
-Config loading order: `--config` flag → `PLIKD_CONFIG` env → `./plikd.cfg` → `/etc/plikd.cfg` → `/etc/plik/plikd.cfg` (Debian package).
+`authChain` and `tokenChain` accept anonymous requests: the handler, or the `Upload` middleware, decides what they can do.
 
----
+To add a route:
 
-## `common/` — Shared Types & Config
+- **An API token must not give access to the account.** Only the routes of uploads and files use `tokenChain`.
+- `LimitBody` refuses a `POST` or `PATCH` body over 1 MiB, except on the paths that receive files. A new path that receives files must be added there, and must limit the size itself.
+- With `PlikDomain` and `DownloadDomain`, `RestrictDownloadDomain` only lets the paths of files through on `DownloadDomain`. A new download path must be added to `isFileEndpoint`.
+- The web interface is the last route, because it matches everything.
+- Add it to the proxy of `webapp/vite.config.js`, and to the [HTTP API reference](https://root-gg.github.io/plik/reference/api).
 
-Core types used throughout the server:
+The order of the middlewares matters:
 
-| File | Content |
-|------|---------|
-| `upload.go` | `Upload` struct — container for files with TTL, options, password, E2EE scheme. `Sanitize()` populates `DownloadURL` (= `config.DownloadURL`) alongside the legacy `DownloadDomain` field for backward compatibility. `ShortID` is only set for uploads with a short link. `GetURLPath()` and `GetFileURLPath()` build the links to the upload and its files. |
-| `file.go` | `File` struct + status constants (`missing`/`uploading`/`uploaded`/`removed`/`deleted`). `Downloads` and `LastDownloadedAt` are cleared by `Upload.Sanitize()` unless the caller is an upload admin |
-| `link_preview_bot.go` | `IsLinkPreviewBot()` — detects messaging apps link preview bots from their User-Agent |
-| `user.go` | `User` struct + provider constants (`local`/`google`/`ovh`/`oidc`/`github`), includes `Theme` field for webapp theme preference |
-| `token.go` | `Token` struct — prefixed opaque tokens (`plik_` + Base62 random + CRC32 checksum). Backward-compatible with legacy UUIDv4 tokens. |
-| `cli_auth_session.go` | `CLIAuthSession` struct — ephemeral device auth sessions for CLI login, and the messages of `/auth/cli/*` (e.g. `CLIAuthInitRequest`), shared with the client |
-| `config.go` | `Configuration` struct — TOML parsing + env var override. `Initialize(*logger.Logger)` strips path components from `PlikDomain`/`DownloadDomain`/aliases (warns if found) and computes `DownloadURL = DownloadDomain + Path`. URL helpers: `GetServerURL()`, `GetDownloadBaseURL()` (returns `DownloadDomain+Path` or `GetServerURL()`), `GetFileURL(upload, file)` — centralise all download link construction. |
-| `feature_flags.go` | Feature flag types: `disabled`/`enabled`/`default`/`forced` |
-| `settings.go` | `Setting` struct — server-level key/value (e.g., auth signing key) |
-| `authentication.go` | `SessionAuthenticator` — signs and checks the JWT cookies: user session (ends when the password or the account changes), and unlock cookie of a password-protected upload |
-| `paging.go` | `PagingQuery` — pagination parameters |
-| `stats.go` | `ServerStats` — current upload/file/user counts. `DailyStats` — files uploaded, data uploaded and downloads of one day (`daily_stats` table, one row per UTC day with some activity) |
-| `metrics.go` | `PlikMetrics` — Prometheus metric registry |
-| `version.go` | Build info (version, git commit, build date) |
-| `no_cache.go` | `NoCache()` — makes browsers check that the webapp files are up to date before using their copy (`/assets/` excepted) |
-| `utils.go` | `GenerateRandomID()`, `StripPrefix()`, `IsPlikWebapp()`, etc. |
+- `Recover` comes after `Log`, so that a panic is logged as an error 500.
+- `CORSPreflight` comes before `Upload`: a preflight request never has the password of the upload.
+- `RestrictDownloadDomain` is on the router, not in the chains. The static files have no chain, and must be blocked too.
 
----
+### Context
 
-## `context/` — Custom Request Context
+`context.Context` is a Plik type, not the one of the Go standard library.
 
-> **Historical note**: This package predates Go's stdlib `context.Context` (added in Go 1.7). It provides a typed, mutex-protected struct that carries request-scoped values through the middleware chain.
+- `context.go` is generated. Change the list of fields in `gen.go`, then run `go run gen.go > context.go` in this folder.
+- The getters of what the server always has, such as `GetConfig()`, panic when it's missing. `GetUser()`, `GetToken()`, `GetUpload()` and `GetFile()` return nil: check it.
+- When an administrator acts as another user (`X-Plik-Impersonate`, or `/user/{userID}`), `GetUser()` returns that user. **Check the rights with `ctx.IsAdmin()`**, which looks at the user who really sent the request, never with `ctx.GetUser().IsAdmin`. The routes of `adminChain` ignore `X-Plik-Impersonate`.
+- Answer an error with `ctx.Fail()` or its helpers, such as `ctx.BadRequest()`. The details of an error 500 are always logged, and only sent to the user in debug mode.
+- To cut a download that fails halfway, panic with `http.ErrAbortHandler`. Otherwise the client takes the file for a complete one.
 
-The `Context` struct holds:
+### Source IP
 
-| Field | Type | Set By |
-|-------|------|--------|
-| `config` | `*Configuration` | Server init |
-| `logger` | `*Logger` | Server init |
-| `metadataBackend` | `*metadata.Backend` | Server init |
-| `dataBackend` | `data.Backend` | Server init |
-| `streamBackend` | `data.Backend` | Server init |
-| `authenticator` | `*SessionAuthenticator` | Server init |
-| `metrics` | `*PlikMetrics` | Server init |
-| `sourceIP` | `net.IP` | `SourceIP` middleware |
-| `upload` | `*Upload` | `Upload` middleware |
-| `file` | `*File` | `File` middleware |
-| `user` | `*User` | `Authenticate` middleware |
-| `token` | `*Token` | `Authenticate` middleware |
-| `pagingQuery` | `*PagingQuery` | `Paginate` middleware |
+Behind a proxy, `SourceIpHeader` gives the address of the client. Only the last address of this header is used: the client can forge the others.
 
-All fields are accessed via getter/setter methods protected by a `sync.RWMutex`. Getters panic if a required field is nil (fail-fast pattern).
-
-The `context` package also provides `Chain` — a composable middleware chain builder: `NewChain(mw...).Append(mw...).Then(handler)`.
+`UploadWhitelist` is for the anonymous uploads, and for the logins that create a user. It doesn't apply to a user who is logged in.
 
 ---
 
-## `data/` — Data Backend
+## Access to an Upload
 
-The `Backend` interface is minimal (3 methods):
+The `Upload` middleware loads the upload, checks its password, and sets `upload.IsAdmin`: true for whoever can change this upload. The handlers must check it, except to read or when the upload is `Removable`.
 
-```go
-type Backend interface {
-    AddFile(file *common.File, reader io.Reader) (err error)
-    GetFile(file *common.File) (reader io.ReadSeekCloser, err error)
-    RemoveFile(file *common.File) (err error)
-}
-```
+- The upload token always gives this right. Without it, a request with an API token only has it on the uploads created with this API token, even if the user is an administrator or owns the upload.
+- The password isn't asked to an admin of the upload. The unlock cookie replaces it for 24 hours.
+- Getting an unlock cookie always takes the password or the upload token. `UnlockPassword` drops the cookies of the request, or a cookie could be renewed forever.
+- The files of a protected upload have `Cache-Control: private`, or a CDN could serve them without the password.
 
-### Implementations
+How the password is asked depends on the caller:
 
-| Package | Backend | Notes |
-|---------|---------|-------|
-| `data/file` | Local filesystem | Files stored in configurable directory. |
-| `data/s3` | Amazon S3 / MinIO | Supports SSE-C/S3 encryption. |
-| `data/swift` | OpenStack Swift | |
-| `data/gcs` | Google Cloud Storage | |
-| `data/stream` | In-memory pipe | Blocks uploader until downloader connects — nothing stored. Configurable `StreamTimeoutStr` releases blocked goroutines. On error, file resets to `missing` (retryable). `RemoveFile` closes the pipe to unblock cancelled uploads. |
-| `data/testing` | In-memory map | For tests only |
+| Caller | Answer |
+|--------|--------|
+| Browser that opens a direct link | Redirect to the page of the upload, which shows the form, then downloads the file |
+| Web app | 401 with `X-Plik-Password: required`, to show its form |
+| Others | 401 with HTTP Basic |
+
+Without web interface, or with a `DownloadDomain`, everybody gets HTTP Basic: that domain doesn't get the cookie of the form.
+
+**Never send an `Upload` without `Sanitize()`**: it removes the IP address, the password and the owner. For those who are not admin of the upload, it also removes the upload token and the download counters. Only the lists of uploads don't use it, because they show the user and the token.
 
 ---
 
-## `metadata/` — Metadata Backend (GORM)
+## Logins
 
-Uses GORM with gormigrate for schema management across SQLite3, PostgreSQL, and MySQL.
+Google, GitHub and OIDC share their steps in `handlers/login.go`. A provider only has its settings, the profile that it returns, and who can log in. OVH has its own API, and shares the login cookie and the end of the login.
 
-### Key behaviors
+- **A login only works in the browser that started it.** The `plik-login` cookie has the state, the PKCE verifier and the redirect address for 5 minutes. Otherwise the callback link of an attacker would log the victim in to the account of the attacker, who would then get their uploads. For the same reason, the local login refuses a request that the browser says comes from another site.
+- Nothing is kept in memory: the callback can reach another server.
+- The addresses for the provider use `PlikDomain`. Without it, they use the `Referer` header.
+- The email domains and the GitHub organizations are checked at each login, not only when the user is created.
+- A GitHub username or a Google address can be given to someone else later. `AcceptsProviderUserID` compares the permanent ID of the account, and refuses the new owner.
+- The signature of the OIDC `id_token` isn't checked, because it comes straight from the provider. Its `sub` must be the one of the user info.
+- When OIDC is configured, its provider must answer when Plik starts, or Plik doesn't start.
 
-- **SQLite3**: WAL mode + foreign keys enabled on connect
-- **Schema init**: Auto-migrates `Upload`, `File`, `User`, `Token`, `Setting`, `CLIAuthSession` tables
-- **Migrations**: Versioned via gormigrate — see `migrations.go`
-- **Cleaning**: `Clean()` removes orphan files and tokens and CLI auth sessions
-- **Metrics**: GORM Prometheus plugin for DB stats
+A user ID is the provider and the name there: `local:{login}`, `google:{email}`, `github:{login}`, `ovh:{nichandle}`, `oidc:{sub}`, or the email for OIDC without `sub`.
 
-### Files
+### Sessions
 
-| File | Purpose |
-|------|---------|
-| `metadata.go` | Backend init, config, shutdown, clean |
-| `migrations.go` | Schema migration definitions |
-| `upload.go` | Upload CRUD + listing + expiration |
-| `file.go` | File CRUD + status updates |
-| `user.go` | User CRUD + listing; `RemoveUserUploads` bulk soft-deletes uploads + files in a single transaction |
-| `token.go` | Token CRUD + listing |
-| `cli_auth_session.go` | CLI auth session CRUD (create, get by code, update, delete expired) |
-| `setting.go` | Server settings key/value store |
-| `stats.go` | Aggregate statistics queries, and daily statistics |
-| `exporter.go` | gob + Snappy export of all metadata |
-| `importer.go` | gob + Snappy import |
+The session cookie is a JWT signed with a key of the `settings` table, so all the servers that share the database accept it. There is no list of sessions: `session_digest`, computed from the password and the permanent ID of the user, ends them all when one of the two changes.
 
-### Import / Export
+An invalid session logs the browser out. A failure of the database must not: the session is still valid.
 
-The `plikd export` and `plikd import` commands dump and restore all metadata (users, tokens, uploads, files, settings, daily statistics) to/from a single binary file.
+### CLI Login
 
-- **Format**: Go [gob](https://pkg.go.dev/encoding/gob) encoding compressed with [Snappy](https://github.com/golang/snappy). Architecture-independent (portable across `amd64`/`arm64`), streaming (constant memory), Go-specific (not human-readable).
-- **Export order**: users → tokens → uploads (including soft-deleted) → files → settings → daily statistics. CLI auth sessions are intentionally excluded (ephemeral).
-- **Import**: decodes sequentially, calls `Create*` on the metadata backend (daily statistics are added to the existing ones). Supports `--ignore-errors` to skip problematic records.
-- **Use cases**: backend migration (e.g. SQLite → PostgreSQL), backups, disaster recovery.
-
-> **Note**: Only metadata is exported — file data in the data backend must be migrated separately.
-
-### Migration Dump Tests
-
-When adding a new migration, `TestGenerateSQLDump` and `TestGenerateExport` in `migrations_test.go` auto-generate dump files on first run. Each dump captures the full DB state after all migrations and test data have been applied. `TestMigrationsFromSQLDumps` and `TestLoadExports` then load **all** existing dumps and verify migrations can be replayed forward to the current schema.
-
-**Dump directory structure**:
-```
-metadata/dumps/
-├── sqlite3/      ← sqlite3 .dump output (generated by make test)
-├── export/       ← gob + Snappy export   (generated by make test)
-├── postgres/     ← pg_dump output        (generated by make test-backends)
-├── mysql/        ← mysqldump output      (generated by make test-backends)
-└── mariadb/      ← mariadb-dump output   (generated by make test-backends)
-```
-
-**Two-stage generation process**:
-
-| Stage | Command | Backends | Infrastructure |
-|-------|---------|----------|----------------|
-| 1 | `make test` | `sqlite3` + `export` | Local, requires `sqlite3` CLI (`apt install sqlite3`) |
-| 2 | `make test-backends` | `postgres`, `mysql`, `mariadb` | Docker containers (e.g., `plik.postgres`), dumps via `docker exec` |
-
-1. Run `make test` locally → generates `sqlite3` + `export` dumps
-2. Run `make test-backends` locally → generates `postgres`, `mysql`, `mariadb` dumps
-
-> **[!IMPORTANT] Always commit dump files** in `server/metadata/dumps/` After adding a new migration
-
-**CI workflow** (`.github/workflows/tests.yaml`):
-Both jobs run a **"Check for uncommitted changes"** step after tests — `git diff --exit-code` + `git ls-files --others` — which **fails the build** if any files were generated but not committed (e.g., missing dump files for a new migration)
-
-**PostgreSQL 18+ compatibility**: `pg_dump` now emits `\restrict`/`\unrestrict` psql meta-commands (CVE-2025-8714 sandbox). Since `loadSQLDump` executes dumps via `sqlDB.Exec()` (not `psql`), these are not valid SQL. The loader filters out all lines starting with `\` before execution.
+`plik --login` uses three routes: `/auth/cli/init` gives a code and a secret, `/auth/cli/approve` needs a session, and `/auth/cli/poll` needs the secret. The code is shown to the user, the secret never is. The API token is given only once, then the row is deleted. A code is valid for 5 minutes.
 
 ---
 
-## `middleware/` — Middleware Chain
+## Files
 
-Each middleware is a function that takes a `context.Context` and optionally calls the next handler.
+- **Upload** (`add_file.go`): the content goes through a goroutine that limits the size, finds the content type, and computes the MD5 sum, then to the data backend. The type sent by the client is only used for a stream, and its size only serves to refuse an upload early.
+- The total size of the user is checked again after the upload, as the real size is only known then.
+- If a file is deleted while it's uploaded, the handler deletes what it has just saved: nothing else would.
+- **Download** (`get_file.go`): the types that can run code in a browser are replaced, and the security headers are always set. See [Uploaded Files Are Not Trusted](../ARCHITECTURE.md#uploaded-files-are-not-trusted).
+- A link to an encrypted file, opened in a browser, goes to the page of the upload: only the web app can decrypt it.
+- `BlockBotDownload` refuses the link previews of the messaging apps for one-shot and streamed files: a preview would take the only download.
+- `countDownload` decides what is a [download](https://root-gg.github.io/plik/reference/api#download-counters): previews of the web app, bots and `Range` requests are not.
 
-| File | Middleware | Purpose |
-|------|-----------|---------|
-| `context.go` | `Context()` | Initialize context with server-level values |
-| `log.go` | `Log` | Request/response logging |
-| `recover.go` | `Recover` | Panic recovery → HTTP error response |
-| `source_ip.go` | `SourceIP` | Extract client IP (supports `X-Forwarded-For` header) |
-| `authenticate.go` | `Authenticate(acceptToken)` | Parse session cookie / X-PlikToken header → set user/token |
-| `impersonate.go` | `Impersonate` | Admin impersonation support |
-| `unlock.go` | `UnlockPassword` | Pass the password of the request body to `Upload`, which checks it |
-| `upload.go` | `Upload` | Resolve `{uploadID}`, an ID or a short ID → load upload + check auth. `askPassword()` answers a request without the right password: form in the web app, redirect to it for a direct link in a browser, HTTP Basic for other clients |
-| `file.go` | `File` | Resolve `{fileID}`, or `{filename}` for short links → load file from upload |
-| `create_upload.go` | `CreateUpload` | Parse upload creation params for quick upload |
-| `paginate.go` | `Paginate` | Parse pagination query params |
-| `block_bot_download.go` | `BlockBotDownload` | Block messaging app link preview bots from downloading one-shot/streaming files (returns 406) |
-| `user.go` | `User` | Resolve `{userID}` → load user (admin or self) |
-| `cors.go` | `CORSPreflight` | Short-circuits OPTIONS preflight requests with CORS headers (runs before Upload/File middleware). Allows `X-UploadToken` so the webapp can fetch files as the upload admin from the download domain |
-| `limit_body.go` | `LimitBody` | Wraps request body with `http.MaxBytesReader` (1 MiB) to reject oversized payloads on JSON API endpoints. In `stdChain` — auto-skips GET/HEAD/DELETE/OPTIONS and file uploads (`PUT`, and the paths `/`, `/file/*`, `/stream/*`) which have their own stream-based size limiting. |
-| `download_domain.go` | `RestrictDownloadDomain` | Router-level middleware: blocks non-file routes on the download domain when PlikDomain is also set (redirects to PlikDomain) |
+Always build a link with `config.GetFileURL()`, `config.GetDownloadURL()` or `config.GetServerURL()`. They know the domains, `Path` and the short links.
 
----
+### Cleaning
 
-## `handlers/` — HTTP Handlers
+Deleting an upload only marks it, then the cleaning does the rest. If the data backend fails or the server stops, the next cleaning continues. In this order:
 
-Each handler file contains one or more `http.Handler` functions.
+1. Expired uploads are marked as deleted, and their files become `removed`.
+2. The content of the `removed` files is deleted from the data backend, then they become `deleted`.
+3. The uploads marked as deleted leave the database, once all their files are `deleted`.
+4. Files without an upload, tokens without a user, and expired CLI logins are deleted.
 
-| File | Handlers | Description |
-|------|----------|-------------|
-| `create_upload.go` | `CreateUpload` | Create upload with options, validate config/quotas |
-| `create_short_link.go` | `CreateShortLink` | Give a short link to an existing upload |
-| `add_file.go` | `AddFile` | Upload file to existing upload (multipart). Without a file ID, sends the file declared under this name when the upload was created, or adds a new one (`Context.CreateFile` refuses a name already used). Detects content type via [`gabriel-vasile/mimetype`](https://github.com/gabriel-vasile/mimetype) magic-number sniffing (200+ formats). E2EE uploads, and all of them with `FeatureE2EE = "forced"`, only accept files that start with the age header. Those are saved as `application/octet-stream`. On stream upload error, resets file to `missing` (retryable); on regular upload error, purges partial data and marks the file `deleted`. |
-| `get_upload.go` | `GetUpload` | Return upload metadata |
-| `get_file.go` | `GetFile` | Download file, handle OneShot, extend TTL, support HTTP range requests (via `http.ServeContent` for non-stream/non-oneshot). A download that fails halfway cuts the connection (`http.ErrAbortHandler`), so that the client doesn't take the file for a complete one. E2EE uploads: redirects webapp to download page, forces `application/octet-stream` |
-| `get_archive.go` | `GetArchive` | Download all files as zip. Compression method controlled by `EnableArchiveCompression` (default: `zip.Deflate`). Disable to prevent CPU exhaustion DoS on public instances. Cuts the connection on error, like `GetFile`. |
-| `remove_file.go` | `RemoveFile` | Mark file as removed. Also mapped to `DELETE /stream/...` to allow cancelling a blocked stream upload (closes the in-memory pipe). |
-| `remove_upload.go` | `RemoveUpload` | Soft-delete upload |
-| `misc.go` | `GetConfiguration`, `GetVersion`, `Logout`, `GetQrCode`, `Health` | Utility endpoints. Also holds the shared helpers `writeUploads()` (upload listings), `getUploadBackend()` (stream or data backend of an upload), `countDownload()` (decides what counts as a download) and `addDailyStats()` |
-| `local.go` | `LocalLogin` | Local auth |
-| `login.go` | — | Steps shared by all the logins: login cookie, OAuth2 with PKCE S256 (RFC 7636), email domains, account creation and update, session |
-| `google.go` | `GoogleLogin`, `GoogleCallback` | Google settings and profile |
-| `github.go` | `GitHubLogin`, `GitHubCallback` | GitHub settings and profile; optional org restriction |
-| `oidc.go` | `OIDCLogin`, `OIDCCallback` | OpenID Connect settings and claims. The discovery document is read once, when Plik starts |
-| `ovh.go` | `OvhLogin`, `OvhCallback` | OVH API, not OAuth2 |
-| `cli_auth.go` | `CLIAuthInit`, `CLIAuthApprove`, `CLIAuthPoll` | CLI device auth flow |
-| `me.go` | `UserInfo`, `PatchMe`, `DeleteAccount`, `GetUserStatistics`, `GetUserUploads`, `RemoveUserUploads` | Current user; token filter param accepts both prefixed and legacy UUID formats (no DB lookup, works for revoked tokens) |
-| `token.go` | `GetUserTokens`, `CreateToken`, `RevokeToken` | Token management |
-| `user.go` | `GetUsers`, `CreateUser`, `UpdateUser` | User management |
-| `admin.go` | `GetServerStatistics`, `GetDailyStatistics`, `GetUploads` | Admin endpoints |
+It runs every 5 to 10 minutes. The delay is random, so that several servers don't do it at the same time. `plikd clean` runs it by hand.
+
+After a one-shot download, a failed upload, or the deletion of a single file, `purge` deletes the content without waiting for the cleaning.
 
 ---
 
-## `server/` — HTTP Server Setup
+## Data Backends
 
-`PlikServer` is the main server struct. It:
+A [data backend](https://root-gg.github.io/plik/backends/data) implements the three methods of `data.Backend`. To add one, also add it to `NewDataBackend` in `server/server.go`.
 
-1. Initializes backends (metadata, data, stream) and authenticator
-2. Calls `ensureDefaultAdmin()` — creates a local admin user if `DefaultAdminLogin` is configured and the user does not yet exist (idempotent)
-3. Builds middleware chains (see root ARCHITECTURE.md for chain table)
-4. Configures gorilla/mux router with all routes
-5. Starts HTTP server via `net.Listen` + `httpServer.Serve` (supports ephemeral port allocation with `ListenPort: 0`)
-6. Starts cleaning routine (if auto-clean enabled)
-7. Starts metrics HTTP server (if configured)
+- `RemoveFile` must not fail if the file doesn't exist: the cleaning would try again forever.
+- What a backend needs to read a file again, such as the encryption key of S3, goes in `file.BackendDetails`. It never leaves the server.
+- `stream` isn't chosen in the configuration: it's there for the streamed uploads, unless `FeatureStream` is `disabled`. It keeps no content: the uploader waits until a download starts, or until `StreamTimeoutStr`. `RemoveFile` cancels the upload.
+- `testing` keeps the files in memory, for the tests.
 
-After start, call `GetListenPort()` to retrieve the actual listen port (useful when configured with port 0).
+## Metadata Backend
 
-Shutdown: graceful with configurable timeout, closes HTTP server + metadata backend.
+One implementation, with GORM, for SQLite, PostgreSQL and MySQL. See [Metadata Backends](https://root-gg.github.io/plik/backends/metadata).
+
+- **GORM ignores the zero values of a struct**, in a condition and in an update. To write or filter on `false`, `0` or `""`, use `Select("Column")` or `Where("is_admin = ?", false)`. Otherwise the filter is silently dropped.
+- `UpdateFileStatus` and `UpdateFile` take the status that the file should have now, and fail if another request changed it first. Don't change a status without this check.
+- MySQL doesn't see the difference between `github:Jane` and `github:jane`. Use the ID of the user found, not the one you asked for.
+- `ShortID` is a pointer, nil without a short link: the column is unique, and only accepts several rows without a value if they are null.
+
+### Add a Column or a Table
+
+A new database is created from the types of `common`, an existing one goes through the migrations. Do both:
+
+1. Change the type in `common`, and add a migration at the end of `migrations.go`. The migration declares its own copy of the type: the one of `common` will change again. `UpdateFile` and `UpdateUserProfile` only write the columns that they list. Remove a private column in `Sanitize()`.
+2. For a new table, also change `initializeSchema`, the list of tables of `EraseFirst` in `metadata.go`, and the exporter and the importer.
+3. Run `make test`, which needs `sqlite3`, then `make test-backends`, which needs Docker. They write a dump of the new schema in `metadata/dumps/`, for each database.
+4. **Commit the dumps**, or the CI fails. The next versions load them all, to check that an old database can still be updated.
+
+### Import and Export
+
+[`plikd export` and `plikd import`](https://root-gg.github.io/plik/operations/import-export) copy the metadata, for example from SQLite to PostgreSQL.
+
+- The export reads all the tables in one transaction: a file without its upload can't be imported.
+- It includes the uploads that wait for the cleaning, for the same reason, but not the CLI logins.
+
+---
+
+## Start and Stop
+
+`Start()` opens the metadata backend, creates the default administrator, then opens the data backends, reads the endpoints of the OIDC provider, and starts to listen.
+
+- With `ListenPort = 0`, the system chooses the port, and `config.ListenPort` gets the real one. The tests use it.
+- The default administrator is only created if it doesn't exist: changing `DefaultAdminPassword` later does nothing.
+- A server can't be started twice.
+
+`Configuration.Initialize()` checks the settings and computes the others, such as `DownloadURL`. `MaxFileSizeStr` and the other settings that end with `Str` win over the number without `Str`. `FeatureClients` depends on `FeatureApiTokens` and `FeatureAuthentication`: without tokens, a client can't log in.
