@@ -47,13 +47,13 @@ func loginWithFakeServer(t *testing.T, plikDomain string, verifyURL string, expi
 	server := httptest.NewServer(mux)
 	defer server.Close()
 
-	stdout, err := os.Create(filepath.Join(t.TempDir(), "stdout"))
+	stderr, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
 	require.NoError(t, err)
-	defer func(old *os.File) { os.Stdout = old }(os.Stdout)
-	os.Stdout = stdout
+	defer func(old *os.File) { os.Stderr = old }(os.Stderr)
+	os.Stderr = stderr
 
 	token, err = login(server.URL, plik.NewClient(server.URL))
-	printed, readErr := os.ReadFile(stdout.Name())
+	printed, readErr := os.ReadFile(stderr.Name())
 	require.NoError(t, readErr)
 	return token, string(printed), err
 }

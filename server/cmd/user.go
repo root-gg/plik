@@ -376,16 +376,7 @@ func deleteUser(cmd *cobra.Command, args []string) {
 		os.Exit(1)
 	}
 
-	// Ask confirmation
-	fmt.Printf("Do you really want to delete this user %s and all its uploads ? [y/N]\n", userID)
-	ok, err := common.AskConfirmation(false)
-	if err != nil {
-		fmt.Printf("Unable to ask for confirmation : %s", err)
-		os.Exit(1)
-	}
-	if !ok {
-		os.Exit(0)
-	}
+	confirmOrExit("Do you really want to delete this user %s and all its uploads ?", userID)
 
 	initializeDataBackend()
 

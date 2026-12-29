@@ -156,6 +156,31 @@ func TestUnmarshalArgs_JSON_ImpliesQuiet(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, config.JSON)
 	require.True(t, config.Quiet)
+
+	config = NewUploadConfig()
+	config.JSON = true // From .plikrc
+	require.NoError(t, config.UnmarshalArgs(makeOpts()))
+	require.True(t, config.Quiet)
+}
+
+// The options of the command line win over [ArchiveOptions] and [SecureOptions] of .plikrc
+func TestUnmarshalArgs_ArchiveAndSecureOptions(t *testing.T) {
+	config := NewUploadConfig()
+	config.SecureOptions = map[string]any{"Recipient": "@alice", "Cipher": "aes-128-cbc"}
+	opts := makeOpts()
+	opts["--compress"] = "bzip2"
+	opts["--archive-options"] = "--exclude-vcs"
+	opts["--recipient"] = "@bob"
+	opts["--cipher"] = ""
+
+	require.NoError(t, config.UnmarshalArgs(opts))
+	require.Equal(t, map[string]any{"Tar": "/bin/tar", "Compress": "bzip2", "Options": "--exclude-vcs"}, config.ArchiveOptions)
+	require.Equal(t, map[string]any{"Recipient": "@bob", "Cipher": "aes-128-cbc"}, config.SecureOptions)
+
+	opts["--recipient"] = "" // To use a passphrase instead
+	opts["--passphrase"] = "secret"
+	require.NoError(t, config.UnmarshalArgs(opts))
+	require.Equal(t, map[string]any{"Recipient": "", "Passphrase": "secret", "Cipher": "aes-128-cbc"}, config.SecureOptions)
 }
 
 // --- Server override ---
@@ -175,16 +200,17 @@ func TestUnmarshalArgs_ServerOverride(t *testing.T) {
 }
 
 func TestUnmarshalArgs_Insecure(t *testing.T) {
-	config := NewUploadConfig()
-	config.AutoUpdate = true
-	opts := makeOpts()
-	opts["--server"] = "https://plik.example.com"
-	opts["--insecure"] = true
+	for _, server := range []any{nil, "https://plik.example.com"} {
+		config := NewUploadConfig()
+		config.AutoUpdate = true
+		opts := makeOpts()
+		opts["--server"] = server
+		opts["--insecure"] = true
 
-	err := config.UnmarshalArgs(opts)
-	require.NoError(t, err)
-	require.True(t, config.Insecure)
-	require.False(t, config.AutoUpdate, "the update could come from anyone")
+		require.NoError(t, config.UnmarshalArgs(opts))
+		require.True(t, config.Insecure)
+		require.False(t, config.AutoUpdate, "the update could come from anyone")
+	}
 }
 
 func TestUnmarshalArgs_ServerClearsToken(t *testing.T) {
@@ -215,7 +241,7 @@ func TestUnmarshalArgs_ServerWithToken(t *testing.T) {
 // --- Secure mode ---
 
 func TestUnmarshalArgs_SecureEnabled(t *testing.T) {
-	for option, value := range map[string]any{"-s": true, "--passphrase": "secret", "--recipient": "@bob", "--cipher": "aes-256-cbc", "--secure-options": "-pbkdf2"} {
+	for option, value := range map[string]any{"-s": true, "--passphrase": "", "--recipient": "@bob", "--cipher": "aes-256-cbc", "--secure-options": "-pbkdf2"} {
 		config := NewUploadConfig()
 		opts := makeOpts()
 		opts[option] = value
@@ -313,7 +339,6 @@ DownloadBinary = "wget"
 	require.True(t, config.OneShot)
 	require.Equal(t, 3600, config.TTL)
 	require.Equal(t, "wget", config.DownloadBinary)
-	require.Empty(t, config.ProfileSource)
 	require.Empty(t, config.ActiveProfiles)
 	require.Empty(t, config.AvailableProfiles)
 }
@@ -460,7 +485,6 @@ Token = ""
 	require.Equal(t, "https://prod.example.com", config.URL)
 	require.Equal(t, "prod-token", config.Token)
 	require.Equal(t, []string{"prod"}, config.ActiveProfiles)
-	require.Equal(t, "default", config.ProfileSource)
 }
 
 func TestLoadConfigFromFile_MissingProfile(t *testing.T) {
@@ -557,10 +581,10 @@ Token = "env-token"
 	require.Equal(t, "http://env-test.local:8080", config.URL)
 	require.Equal(t, "env-token", config.Token)
 	require.Equal(t, []string{"envtest"}, config.ActiveProfiles)
-	require.Equal(t, "env", config.ProfileSource)
+	require.False(t, config.ProfileLocked)
 }
 
-func TestProfileSource_Flag(t *testing.T) {
+func TestProfileLocked(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".plikrc")
 	err := os.WriteFile(path, []byte(`
@@ -577,7 +601,7 @@ Token = ""
 	opts["--profile"] = "work"
 	config, err := LoadConfig(opts)
 	require.NoError(t, err)
-	require.Equal(t, "flag", config.ProfileSource)
+	require.True(t, config.ProfileLocked)
 	require.Equal(t, []string{"work"}, config.ActiveProfiles)
 }
 
@@ -1225,7 +1249,8 @@ func TestSaveToken_RejectsMultipleProfiles(t *testing.T) {
 	require.Contains(t, err.Error(), "single profile")
 }
 
-// firstRun loads the config without any .plikrc, input answers the questions
+// firstRun loads the config without any .plikrc, input answers the questions.
+// The questions must not be in the standard output, e.g. for url=$(plik file)
 func firstRun(t *testing.T, opts docopt.Opts, input string) (*CliConfig, error) {
 	homedir.DisableCache = true
 	defer func() { homedir.DisableCache = false }()
@@ -1234,13 +1259,20 @@ func firstRun(t *testing.T, opts docopt.Opts, input string) (*CliConfig, error) 
 
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
-	defer func(stdin *os.File) { os.Stdin = stdin }(os.Stdin)
-	os.Stdin = r
+	stdout, err := os.Create(filepath.Join(t.TempDir(), "stdout"))
+	require.NoError(t, err)
+	defer func(stdin, stdout *os.File) { os.Stdin, os.Stdout = stdin, stdout }(os.Stdin, os.Stdout)
+	os.Stdin, os.Stdout = r, stdout
 
 	_, err = w.WriteString(input)
 	require.NoError(t, err)
 	require.NoError(t, w.Close())
-	return LoadConfig(opts)
+	config, err := LoadConfig(opts)
+
+	printed, readErr := os.ReadFile(stdout.Name())
+	require.NoError(t, readErr)
+	require.Empty(t, string(printed))
+	return config, err
 }
 
 // The answers must not be the first lines of the piped data

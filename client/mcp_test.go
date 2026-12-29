@@ -83,7 +83,7 @@ Token = ""
 	require.NoError(t, err)
 
 	// Simulate MCP started with -P work
-	cfg := &CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}, ProfileSource: "flag"}
+	cfg := &CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}, ProfileLocked: true}
 
 	// Switching to a different profile should be rejected
 	_, err = clientForProfile(cfg, "local")
@@ -113,9 +113,9 @@ Token = ""
 	require.NoError(t, err)
 
 	// Simulate MCP started with DefaultProfile (not -P)
-	cfg := &CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}, ProfileSource: "default"}
+	cfg := &CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}}
 
-	// Switching should be allowed when source is "default"
+	// Switching should be allowed
 	client, err := clientForProfile(cfg, "local")
 	require.NoError(t, err)
 	require.Equal(t, "http://localhost:8080", client.URL)
@@ -196,8 +196,8 @@ ArchiveMethod = "zip"
 	})
 
 	t.Run("locked_by_flag", func(t *testing.T) {
-		// When ProfileSource is "flag", the handler returns empty (no profiles listed)
-		cfg := &CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}, ProfileSource: "flag"}
+		// With ProfileLocked, the handler returns empty (no profiles listed)
+		cfg := &CliConfig{ConfigPath: path, ActiveProfiles: []string{"work"}, ProfileLocked: true}
 		handler := makeListProfilesHandler(cfg)
 		result, _, err := handler(context.Background(), nil, ListProfilesInput{})
 		require.NoError(t, err)

@@ -12,6 +12,7 @@ import (
 
 	"github.com/kardianos/osext"
 	"github.com/root-gg/utils"
+	"golang.org/x/term"
 
 	"github.com/root-gg/plik/plik"
 	"github.com/root-gg/plik/server/common"
@@ -29,7 +30,7 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 	}
 
 	// Nobody to answer, and the answer would be the first line of the piped data
-	if !updateFlag && !cli.Config.Yes && !stdinIsTerminal() {
+	if !updateFlag && !cli.Config.Yes && !(stdinIsTerminal() && term.IsTerminal(int(os.Stderr.Fd()))) {
 		return
 	}
 
@@ -72,25 +73,17 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 	// Check if the client is up to date
 	if currentMD5 == newMD5 {
 		if updateFlag {
-			if newVersion != "" {
-				cli.printf("Plik client %s is up to date\n", newVersion)
-			} else {
-				cli.printf("Plik client is up to date\n")
-			}
+			cli.printf("Plik client %s is up to date\n", newVersion)
 			os.Exit(0)
 		}
 		return
 	}
 
 	// Ask for permission
-	if newVersion != "" {
-		cli.printAlways("Update Plik client from %s to %s ? [Y/n] ", currentVersion, newVersion)
-	} else {
-		cli.printAlways("Update Plik client to match server version ? [Y/n] ")
-	}
-	ok, err := cli.askConfirmation(true)
+	question := fmt.Sprintf("Update Plik client from %s to %s ?", currentVersion, newVersion)
+	ok, err := cli.Config.askConfirmation(question, true)
 	if err != nil {
-		return fmt.Errorf("Unable to ask for confirmation : %s", err)
+		return err
 	}
 	if !ok {
 		if updateFlag {
@@ -159,10 +152,9 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 			}
 
 			// Ask to display the release notes
-			cli.printAlways("Do you want to browse the release notes of version %s ? [Y/n] ", release.Name)
-			browseOk, err := cli.askConfirmation(true)
+			browseOk, err := cli.Config.askConfirmation(fmt.Sprintf("Do you want to browse the release notes of version %s ?", release.Name), true)
 			if err != nil {
-				return fmt.Errorf("Unable to ask for confirmation : %s", err)
+				return err
 			}
 			if !browseOk {
 				continue
@@ -170,15 +162,14 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 
 			// Display the release notes
 			releaseDate := time.Unix(release.Date, 0).Format("Mon Jan 2 2006 15:04")
-			cli.printAlways("Plik %s has been released %s\n\n", release.Name, releaseDate)
-			cli.printAlways("%s\n", string(body))
+			cli.errorf("Plik %s has been released %s\n\n", release.Name, releaseDate)
+			cli.errorf("%s\n", string(body))
 
 			// Let user review the last release notes and ask to confirm update
 			if release.Name == newVersion {
-				cli.printAlways("\nUpdate Plik client from %s to %s ? [Y/n] ", currentVersion, newVersion)
-				confirmOk, err := cli.askConfirmation(true)
+				confirmOk, err := cli.Config.askConfirmation("\n"+question, true)
 				if err != nil {
-					return fmt.Errorf("Unable to ask for confirmation : %s", err)
+					return err
 				}
 				if !confirmOk {
 					if updateFlag {
@@ -243,11 +234,7 @@ func (cli *PlikCLI) update(client *plik.Client, updateFlag bool) (err error) {
 		return fmt.Errorf("Unable to replace client : %s", err)
 	}
 
-	if newVersion != "" {
-		cli.printAlways("Plik client successfully updated to %s\n", newVersion)
-	} else {
-		cli.printAlways("Plik client successfully updated\n")
-	}
+	cli.errorf("Plik client successfully updated to %s\n", newVersion)
 
 	return
 }

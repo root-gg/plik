@@ -163,7 +163,7 @@ func buildCLI(t *testing.T, config *CliConfig, opts map[string]any) (*PlikCLI, *
 		return nil, nil, nil, nil, err
 	}
 
-	cli := NewPlikCLI(config, arguments)
+	cli := NewPlikCLI(config)
 	client := config.NewClient("plik_test")
 
 	var outBuf, errBuf bytes.Buffer
@@ -212,7 +212,7 @@ func runInfo(t *testing.T, config *CliConfig) string {
 	t.Helper()
 	dumpServerLogs(t)
 
-	cli := NewPlikCLI(config, makeOpts())
+	cli := NewPlikCLI(config)
 	client := config.NewClient("plik_test")
 
 	var buf bytes.Buffer

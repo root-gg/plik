@@ -22,7 +22,8 @@ import (
 // webURLRe matches the address of a web page. Opening anything else could run a program, e.g. C:\evil.exe
 var webURLRe = regexp.MustCompile(`^https?://`)
 
-// login shows the page where the user approves the login, waits for it and returns the new token
+// login shows the page where the user approves the login, waits for it and returns the new token.
+// It prints on stderr, like the questions
 func login(serverURL string, client *plik.Client) (token string, err error) {
 	start := time.Now()
 	hostname, _ := os.Hostname() // Default description of the token
@@ -40,10 +41,10 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 		verifyURL = session.VerifyURL
 	}
 
-	fmt.Printf("\n  Open this URL in your browser to authenticate:\n\n")
-	fmt.Printf("    %s\n\n", verifyURL)
-	fmt.Printf("  Your one-time code: %s\n\n", session.Code)
-	fmt.Printf("  Waiting for authentication...")
+	fmt.Fprintf(os.Stderr, "\n  Open this URL in your browser to authenticate:\n\n")
+	fmt.Fprintf(os.Stderr, "    %s\n\n", verifyURL)
+	fmt.Fprintf(os.Stderr, "  Your one-time code: %s\n\n", session.Code)
+	fmt.Fprintf(os.Stderr, "  Waiting for authentication...")
 
 	// Best-effort: try to open the browser
 	openBrowser(verifyURL)
@@ -57,14 +58,14 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 		}
 		// Other errors don't stop the login, e.g. the server is restarting
 		if poll.Status == "approved" && poll.Token != "" {
-			fmt.Printf("\n\n  ✓ Authenticated!\n")
+			fmt.Fprintf(os.Stderr, "\n\n  ✓ Authenticated!\n")
 			return poll.Token, nil
 		}
 
 		time.Sleep(2 * time.Second)
 	}
 
-	fmt.Printf("\n\n")
+	fmt.Fprintf(os.Stderr, "\n\n")
 	return "", fmt.Errorf("authentication timed out after %s — please try again", timeout)
 }
 
@@ -97,17 +98,12 @@ func post(client *plik.Client, URL string, request any, answer any) (status int,
 // If the settings come from /etc/plik/plikrc, they are copied to ~/.plikrc with the token:
 // the first file is shared by the users of the computer.
 func saveToken(cfg *CliConfig, token string) error {
-	path := cfg.ConfigPath
-	if path == "" {
-		path = configFilePath()
-	}
-
 	profileName, err := cfg.SingleProfile()
 	if err != nil {
 		return fmt.Errorf("--login: %s", err)
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(cfg.ConfigPath)
 	if err != nil {
 		return fmt.Errorf("unable to read config file: %s", err)
 	}

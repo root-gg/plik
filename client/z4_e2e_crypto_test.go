@@ -54,29 +54,30 @@ func TestCLI_OpenSSL_CustomPassphrase(t *testing.T) {
 	dir := t.TempDir()
 	createTestFile(t, dir, "FILE1", testContent)
 
-	config := newTestConfig()
-	config.Quiet = false
+	for _, option := range []any{"foobar", nil} { // Without the option, .plikrc has the passphrase
+		config := newTestConfig()
+		config.Quiet = false
+		if option == nil {
+			config.SecureOptions["Passphrase"] = "foobar"
+		}
+		result := runCLI(t, config, map[string]any{
+			"FILE":         []string{dir + "/FILE1"},
+			"--secure":     "openssl",
+			"--passphrase": option,
+		})
 
-	result := runCLI(t, config, map[string]any{
-		"FILE":         []string{dir + "/FILE1"},
-		"--secure":     "openssl",
-		"--passphrase": "foobar",
-	})
+		// Custom passphrase should NOT trigger "Passphrase : " display
+		require.NotContains(t, result.Stderr, "Passphrase : ",
+			"custom passphrase should not be displayed to stderr")
 
-	// Custom passphrase should NOT trigger "Passphrase : " display
-	require.NotContains(t, result.Stderr, "Passphrase : ",
-		"custom passphrase should not be displayed to stderr")
+		// But the download command should contain it
+		require.Contains(t, result.Stdout, "pass:foobar",
+			"download command should contain custom passphrase")
 
-	// But the download command should contain it
-	require.Contains(t, result.Stdout, "pass:foobar",
-		"download command should contain custom passphrase")
-
-	// Full decrypt round-trip
-	fileURL := extractFileURLFromOutput(t, result.Stdout)
-	encBytes := downloadFileBytes(t, fileURL)
-
-	decrypted := opensslDecrypt(t, encBytes, "foobar")
-	require.Equal(t, testContent, string(decrypted))
+		// Full decrypt round-trip
+		encBytes := downloadFileBytes(t, extractFileURLFromOutput(t, result.Stdout))
+		require.Equal(t, testContent, string(opensslDecrypt(t, encBytes, "foobar")))
+	}
 }
 
 func TestCLI_PromptedPassphrase(t *testing.T) {

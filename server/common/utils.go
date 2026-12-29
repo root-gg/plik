@@ -187,15 +187,22 @@ func WriteJSONResponse(resp http.ResponseWriter, obj any) {
 	_, _ = resp.Write(json)
 }
 
-// AskConfirmation from process input
-func AskConfirmation(defaultValue bool) (bool, error) {
+// AskConfirmation asks a yes/no question, on the standard error to leave the standard output to the result.
+// The default value is for an empty answer: AskConfirmation("Continue ?", false) shows "Continue ? [y/N] "
+func AskConfirmation(question string, defaultValue bool) (bool, error) {
+	choices := "[y/N]"
+	if defaultValue {
+		choices = "[Y/n]"
+	}
+	fmt.Fprintf(os.Stderr, "%s %s ", question, choices)
+
 	var input string
 	_, err := fmt.Scanln(&input)
 	if err != nil {
 		if err.Error() == "unexpected newline" {
 			return defaultValue, nil
 		}
-		return false, err
+		return false, fmt.Errorf("unable to ask for confirmation : %w", err)
 	}
 
 	if strings.HasPrefix(strings.ToLower(input), "y") {

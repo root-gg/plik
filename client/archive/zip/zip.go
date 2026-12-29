@@ -25,14 +25,6 @@ func NewZipBackend(config map[string]any) (zb *Backend, err error) {
 	return
 }
 
-// Configure implementation for ZIP Archive Backend
-func (zb *Backend) Configure(arguments map[string]any) (err error) {
-	if arguments["--archive-options"] != nil && arguments["--archive-options"].(string) != "" {
-		zb.Config.Options = arguments["--archive-options"].(string)
-	}
-	return
-}
-
 // Archive implementation for ZIP Archive Backend
 func (zb *Backend) Archive(files []string) (reader io.Reader, err error) {
 	if len(files) == 0 {
@@ -86,9 +78,4 @@ func (zb *Backend) GetFileName(files []string) (name string) {
 	}
 	name += ".zip"
 	return
-}
-
-// GetConfiguration implementation for ZIP Archive Backend
-func (zb *Backend) GetConfiguration() any {
-	return zb.Config
 }

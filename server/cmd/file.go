@@ -90,6 +90,18 @@ func getUpload(uploadID string) *common.Upload {
 	return upload
 }
 
+// confirmOrExit asks a question, and exits if the answer isn't yes
+func confirmOrExit(format string, args ...any) {
+	ok, err := common.AskConfirmation(fmt.Sprintf(format, args...), false)
+	if err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+	if !ok {
+		os.Exit(0)
+	}
+}
+
 func listFiles(cmd *cobra.Command, args []string) {
 	initializeMetadataBackend()
 
@@ -204,16 +216,7 @@ func deleteFiles(cmd *cobra.Command, args []string) {
 			os.Exit(1)
 		}
 
-		// Ask confirmation
-		fmt.Printf("Do you really want to remove this file %s %s ? [y/N]\n", file.ID, file.Name)
-		ok, err := common.AskConfirmation(false)
-		if err != nil {
-			fmt.Printf("Unable to ask for confirmation : %s", err)
-			os.Exit(1)
-		}
-		if !ok {
-			os.Exit(0)
-		}
+		confirmOrExit("Do you really want to remove this file %s %s ?", file.ID, file.Name)
 
 		err = metadataBackend.RemoveFile(file)
 		if err != nil {
@@ -225,18 +228,9 @@ func deleteFiles(cmd *cobra.Command, args []string) {
 	} else if fileParams.uploadID != "" {
 		upload := getUpload(fileParams.uploadID)
 
-		// Ask confirmation
-		fmt.Printf("Do you really want to remove this upload %s ? [y/N]\n", fileParams.uploadID)
-		ok, err := common.AskConfirmation(false)
-		if err != nil {
-			fmt.Printf("Unable to ask for confirmation : %s", err)
-			os.Exit(1)
-		}
-		if !ok {
-			os.Exit(0)
-		}
+		confirmOrExit("Do you really want to remove this upload %s ?", fileParams.uploadID)
 
-		err = metadataBackend.RemoveUpload(upload.ID)
+		err := metadataBackend.RemoveUpload(upload.ID)
 		if err != nil {
 			fmt.Printf("Unable to remove upload %s : %s\n", fileParams.uploadID, err)
 			os.Exit(1)
@@ -245,21 +239,12 @@ func deleteFiles(cmd *cobra.Command, args []string) {
 		fmt.Printf("Upload %s has been removed\n", fileParams.uploadID)
 	} else if fileParams.all {
 
-		// Ask confirmation
-		fmt.Printf("Do you really want to remove ALL uploads ? [y/N]\n")
-		ok, err := common.AskConfirmation(false)
-		if err != nil {
-			fmt.Printf("Unable to ask for confirmation : %s", err)
-			os.Exit(1)
-		}
-		if !ok {
-			os.Exit(0)
-		}
+		confirmOrExit("Do you really want to remove ALL uploads ?")
 
 		deleteUpload := func(upload *common.Upload) error {
 			return metadataBackend.RemoveUpload(upload.ID)
 		}
-		err = metadataBackend.ForEachUpload(deleteUpload)
+		err := metadataBackend.ForEachUpload(deleteUpload)
 		if err != nil {
 			fmt.Printf("Unable to delete uploads : %s\n", err)
 			os.Exit(1)

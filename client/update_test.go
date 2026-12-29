@@ -16,7 +16,7 @@ func TestUpdate_AutoUpdateDisabled(t *testing.T) {
 	config := NewUploadConfig()
 	config.AutoUpdate = false
 
-	cli := NewPlikCLI(config, nil)
+	cli := NewPlikCLI(config)
 	client := plik.NewClient(config.URL)
 
 	// Should return nil immediately when AutoUpdate is false and updateFlag is false
@@ -29,7 +29,7 @@ func TestUpdate_QuietMode(t *testing.T) {
 	config.AutoUpdate = true
 	config.Quiet = true
 
-	cli := NewPlikCLI(config, nil)
+	cli := NewPlikCLI(config)
 	client := plik.NewClient(config.URL)
 
 	// Should return nil immediately when quiet mode and updateFlag is false
@@ -48,7 +48,7 @@ func TestUpdate_PipedData(t *testing.T) {
 	config.URL = "http://localhost:1" // Unreachable port
 	config.AutoUpdate = true
 
-	cli := NewPlikCLI(config, nil)
+	cli := NewPlikCLI(config)
 	require.NoError(t, cli.update(plik.NewClient(config.URL), false))
 }
 
@@ -56,7 +56,7 @@ func TestUpdate_ServerUnreachable(t *testing.T) {
 	config := NewUploadConfig()
 	config.URL = "http://localhost:1" // Unreachable port
 
-	cli := NewPlikCLI(config, nil)
+	cli := NewPlikCLI(config)
 	client := plik.NewClient(config.URL)
 
 	err := cli.update(client, true)
@@ -82,7 +82,7 @@ func TestUpdate_NoPlatformClient(t *testing.T) {
 	config := NewUploadConfig()
 	config.URL = server.URL
 
-	cli := NewPlikCLI(config, nil)
+	cli := NewPlikCLI(config)
 	client := plik.NewClient(server.URL)
 
 	err := cli.update(client, true)
