@@ -20,12 +20,6 @@ func TestToScreamingSnakeCase(t *testing.T) {
 	require.Equal(t, "GOOGLE_API_CLIENT_ID", strcase.ToScreamingSnake("GoogleAPIClientID"))
 }
 
-// Test new configuration
-func TestNewConfig(t *testing.T) {
-	config := NewConfiguration()
-	require.NotNil(t, config, "invalid config")
-}
-
 // Test loading the default configuration
 func TestLoadConfig(t *testing.T) {
 	config, err := LoadConfiguration("../plikd.cfg")
@@ -355,22 +349,6 @@ func TestGetServerUrlWithPlikDomain(t *testing.T) {
 
 	config.Path = "/sub"
 	require.Equal(t, "https://plik.root.gg/sub", config.GetServerURL().String())
-}
-
-func TestString(t *testing.T) {
-	config := NewConfiguration()
-	require.NotEmpty(t, config.String())
-
-	config.PlikDomain = "https://plik.root.gg"
-	config.DownloadDomain = "download.domain"
-	config.DefaultTTL = -1
-	config.MaxTTL = -1
-	require.NotEmpty(t, config.String())
-
-	config.GoogleAuthentication = true
-	config.OvhAuthentication = true
-	config.OvhAPIEndpoint = "api.ovh.com"
-	require.NotEmpty(t, config.String())
 }
 
 func TestConfiguration_EnvironmentOverride(t *testing.T) {

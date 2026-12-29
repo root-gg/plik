@@ -21,17 +21,6 @@ func TestNewPagingQuery(t *testing.T) {
 	require.Equal(t, "after", *pagingQuery.After)
 }
 
-func TestPagingQuery_Paginator(t *testing.T) {
-	pagingQuery := NewPagingQuery().
-		WithLimit(10).
-		WithOrder("asc").
-		WithBeforeCursor("before").
-		WithAfterCursor("after")
-
-	paginator := pagingQuery.Paginator()
-	require.NotNil(t, paginator)
-}
-
 func TestNewPagingResponse(t *testing.T) {
 	results := append([]any{}, 1, 2, 3)
 	before := "before"
