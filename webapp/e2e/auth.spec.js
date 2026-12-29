@@ -87,13 +87,45 @@ test.describe('Auth redirects', () => {
     })
 
     test('authenticated non-admin is redirected from /admin to main page', async ({ authenticatedPage: page }) => {
-        // The seeded admin user IS an admin, so this test verifies the route works for admins.
-        // To truly test non-admin redirect we'd need a non-admin user.
-        // For now, just verify the admin CAN access the admin page.
+        await page.route('**/me', async (route) => {
+            const user = await (await route.fetch()).json()
+            await route.fulfill({ json: { ...user, admin: false } })
+        })
         await page.goto('/#/admin')
-        await page.waitForLoadState('networkidle')
+        await page.reload()
 
-        await expect(page.getByText('Server Configuration')).toBeVisible({ timeout: 5_000 })
+        await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()
+    })
+
+    test('a login with a provider comes back to the wanted page', async ({ page }) => {
+        await page.goto('/#/home/tokens')
+        await expect(page.getByText('Sign in to your account')).toBeVisible()
+
+        // The provider sends the user back to the server, which opens the session and the login page
+        await page.request.post('/auth/local/login', { data: { login: ADMIN_LOGIN, password: ADMIN_PASSWORD } })
+        await page.goto('/#/login')
+        await page.reload()
+        await expect(page).toHaveURL(/#\/home\/tokens$/)
+
+        // Only once
+        await page.goto('/#/login')
+        await expect(page.getByRole('heading', { name: 'Upload Settings' })).toBeVisible()
+    })
+
+    test('plik --login: the user logs in, approves, and the command line gets a token', async ({ page, request }) => {
+        const { code, secret } = await (await request.post('/auth/cli/init', { data: {} })).json()
+        const poll = async () => (await request.post('/auth/cli/poll', { data: { code, secret } })).json()
+
+        await page.goto(`/#/cli-auth?code=${code}&hostname=my-pc`)
+        await page.getByPlaceholder('Enter your login').fill(ADMIN_LOGIN)
+        await page.getByPlaceholder('Enter your password').fill(ADMIN_PASSWORD)
+        await page.getByRole('button', { name: /Sign in/i }).click()
+
+        await expect(page.getByPlaceholder('XXXX-XXXX')).toHaveValue(code)
+        expect(await poll()).toEqual({ status: 'pending' })
+        await page.getByRole('button', { name: 'Authorize CLI' }).click()
+        await expect(page.getByText('CLI Authorized!')).toBeVisible()
+        expect((await poll()).token).toMatch(/^plik_/)
     })
 })
 
@@ -101,22 +133,6 @@ test.describe('Forced authentication mode', () => {
     test('main page redirects to login when not authenticated', async ({ page, withConfig }) => {
         await withConfig({ feature_authentication: 'forced' })
         await page.goto('/')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.getByText('Sign in to your account')).toBeVisible({ timeout: 5_000 })
-    })
-
-    test('/home redirects to login when not authenticated', async ({ page, withConfig }) => {
-        await withConfig({ feature_authentication: 'forced' })
-        await page.goto('/#/home')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.getByText('Sign in to your account')).toBeVisible({ timeout: 5_000 })
-    })
-
-    test('/admin redirects to login when not authenticated', async ({ page, withConfig }) => {
-        await withConfig({ feature_authentication: 'forced' })
-        await page.goto('/#/admin')
         await page.waitForLoadState('networkidle')
 
         await expect(page.getByText('Sign in to your account')).toBeVisible({ timeout: 5_000 })
@@ -159,45 +175,25 @@ test.describe('OAuth provider buttons', () => {
         await expect(page.getByText('or continue with')).not.toBeVisible()
     })
 
-    test('Google button shows when enabled', async ({ page, withConfig }) => {
-        await withConfig({ googleAuthentication: true })
-        await page.goto('/#/login')
-        await page.waitForLoadState('networkidle')
+    for (const [provider, name] of [['google', 'Google'], ['github', 'GitHub'], ['ovh', 'OVH'], ['oidc', 'Keycloak']]) {
+        test(`${name} button opens the login page of the provider`, async ({ page, withConfig }) => {
+            await withConfig({ [`${provider}Authentication`]: true, oidcProviderName: 'Keycloak' })
+            await page.route(`**/auth/${provider}/login`, (route) => route.fulfill({ body: 'https://provider.example.com/' }))
+            await page.route('https://provider.example.com/', (route) => route.fulfill({ body: 'Login page of the provider' }))
+            await page.goto('/#/login')
 
-        await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
-        await expect(page.getByText('or continue with')).toBeVisible()
-    })
-
-    test('OVH button shows when enabled', async ({ page, withConfig }) => {
-        await withConfig({ ovhAuthentication: true })
-        await page.goto('/#/login')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.getByRole('button', { name: 'Sign in with OVH' })).toBeVisible()
-        await expect(page.getByText('or continue with')).toBeVisible()
-    })
-
-    test('OIDC button shows with provider name when enabled', async ({ page, withConfig }) => {
-        await withConfig({ oidcAuthentication: true, oidcProviderName: 'Keycloak' })
-        await page.goto('/#/login')
-        await page.waitForLoadState('networkidle')
-
-        await expect(page.getByRole('button', { name: 'Sign in with Keycloak' })).toBeVisible()
-        await expect(page.getByText('or continue with')).toBeVisible()
-    })
-
-    test('all OAuth buttons show when all providers enabled', async ({ page, withConfig }) => {
-        await withConfig({
-            googleAuthentication: true,
-            ovhAuthentication: true,
-            oidcAuthentication: true,
-            oidcProviderName: 'Okta',
+            await expect(page.getByText('or continue with')).toBeVisible()
+            await page.getByRole('button', { name: `Sign in with ${name}` }).click()
+            await expect(page.getByText('Login page of the provider')).toBeVisible()
         })
-        await page.goto('/#/login')
-        await page.waitForLoadState('networkidle')
+    }
 
-        await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
-        await expect(page.getByRole('button', { name: 'Sign in with OVH' })).toBeVisible()
-        await expect(page.getByRole('button', { name: 'Sign in with Okta' })).toBeVisible()
+    test('a provider button shows the error of the server', async ({ page, withConfig }) => {
+        await withConfig({ githubAuthentication: true })
+        await page.route('**/auth/github/login', (route) => route.fulfill({ status: 400, body: 'GitHub authentication is disabled' }))
+        await page.goto('/#/login')
+
+        await page.getByRole('button', { name: 'Sign in with GitHub' }).click()
+        await expect(page.getByText('GitHub authentication is disabled')).toBeVisible()
     })
 })

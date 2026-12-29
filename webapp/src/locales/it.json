@@ -292,18 +292,10 @@
         "signingIn": "Accesso in corso...",
         "signIn": "Accedi",
         "orContinueWith": "oppure continua con",
-        "signInWithGoogle": "Accedi con Google",
-        "signInWithOvh": "Accedi con OVH",
         "signInWithProvider": "Accedi con {provider}",
         "backToUpload": "← Torna al caricamento",
         "pleaseEnterCredentials": "Inserisci nome utente e password",
-        "invalidCredentials": "Credenziali non valide",
-        "loginFailed": "Accesso fallito",
-        "googleLoginFailed": "Accesso con Google fallito",
-        "ovhLoginFailed": "Accesso con OVH fallito",
-        "oidcLoginFailed": "Accesso OIDC fallito",
-        "signInWithGithub": "Accedi con GitHub",
-        "githubLoginFailed": "Accesso con GitHub fallito"
+        "invalidCredentials": "Credenziali non valide"
     },
     "clientsView": {
         "title": "Client CLI",
@@ -326,7 +318,6 @@
         "authorizedDescription": "Il tuo client CLI è stato autenticato. Puoi chiudere questa pagina e tornare al terminale.",
         "returnToPlik": "Torna a Plik",
         "authorizationFailed": "Autorizzazione fallita",
-        "failedToApprove": "Impossibile approvare l'accesso CLI",
         "tryAgain": "Riprova",
         "defaultComment": "Accesso CLI"
     },

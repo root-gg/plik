@@ -97,8 +97,9 @@ export function login(loginName, password) {
     return apiCall(`${base}/auth/local/login`, 'POST', { login: loginName, password })
 }
 
-export function oidcLogin() {
-    return apiCall(`${base}/auth/oidc/login`)
+/** Starts a login with google, github, oidc or ovh. Returns the address of its login page. */
+export function getProviderLoginURL(provider) {
+    return apiCall(`${base}/auth/${provider}/login`)
 }
 
 export function logout() {

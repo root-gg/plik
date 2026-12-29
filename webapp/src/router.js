@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { base, toAddress, toRoute } from './address.js'
-import { config } from './config.js'
+import { config, isFeatureForced } from './config.js'
 import { auth } from './authStore.js'
 import RootView from './views/RootView.vue'
 import LoginView from './views/LoginView.vue'
@@ -49,6 +49,7 @@ const routes = [
         path: '/cli-auth',
         name: 'cli-auth',
         component: CLIAuthView,
+        meta: { requiresAuth: true },
     },
     {
         path: '/upload/:id',
@@ -74,46 +75,33 @@ const router = createRouter({
     routes,
 })
 
-// Redirect to login when authentication is required and user is not logged in.
-// The intended destination is saved in sessionStorage so it survives OAuth round-trips.
+// Users who must log in go to the login page, then come back to the page they wanted.
+// It's kept in sessionStorage: a login with Google or GitHub leaves the webapp.
 router.beforeEach((to) => {
     // App.vue shows the error instead of the page
     if (config.error || auth.error) return true
 
-    // If already authenticated and visiting login, redirect to the intended destination
-    if (to.name === 'login' && auth.user) {
+    if (!auth.user && requiresLogin(to)) {
+        sessionStorage.setItem('plik-auth-redirect', to.fullPath)
+        return { name: 'login' }
+    }
+
+    if (auth.user && to.name === 'login') {
         const redirect = sessionStorage.getItem('plik-auth-redirect') || '/'
         sessionStorage.removeItem('plik-auth-redirect')
         return redirect
     }
 
-    // CLI auth approval always requires authentication (regardless of auth mode)
-    if (to.name === 'cli-auth' && !auth.user) {
-        sessionStorage.setItem('plik-auth-redirect', to.fullPath)
-        return { name: 'login' }
-    }
-
-    // Pages marked requiresAuth need a logged-in user
-    if (to.meta.requiresAuth && !auth.user) {
-        sessionStorage.setItem('plik-auth-redirect', to.fullPath)
-        return { name: 'login' }
-    }
-
-    // Admin pages require an admin user (user is authenticated at this point)
-    if (to.meta.requiresAdmin && !auth.user?.admin) {
-        return '/'
-    }
-
-    // Forced authentication: redirect everything else to login unless exempted
-    if (config.feature_authentication !== 'forced') return true
-    if (auth.user) return true
-    if (to.name === 'login') return true
-    // Allow CLI client download page without authentication
-    if (to.name === 'clients') return true
-    // Allow download pages — they have ?id= query
-    if (to.name === 'root' && to.query.id) return true
-    sessionStorage.setItem('plik-auth-redirect', to.fullPath)
-    return { name: 'login' }
+    if (to.meta.requiresAdmin && !auth.user.admin) return '/'
+    return true
 })
+
+// When authentication is forced, only the login page, the downloads and the command line clients are public
+function requiresLogin(to) {
+    if (to.meta.requiresAuth) return true
+    if (!isFeatureForced('authentication')) return false
+    const isDownload = to.name === 'root' && to.query.id
+    return to.name !== 'login' && to.name !== 'clients' && !isDownload
+}
 
 export default router

@@ -292,18 +292,10 @@
         "signingIn": "Giriş yapılıyor...",
         "signIn": "Giriş yap",
         "orContinueWith": "veya şununla devam edin",
-        "signInWithGoogle": "Google ile giriş yap",
-        "signInWithOvh": "OVH ile giriş yap",
         "signInWithProvider": "{provider} ile giriş yap",
         "backToUpload": "← Yüklemeye dön",
         "pleaseEnterCredentials": "Lütfen kullanıcı adınızı ve parolanızı girin",
-        "invalidCredentials": "Kullanıcı adı veya parola hatalı",
-        "loginFailed": "Giriş başarısız",
-        "googleLoginFailed": "Google ile giriş başarısız",
-        "ovhLoginFailed": "OVH ile giriş başarısız",
-        "oidcLoginFailed": "OIDC ile giriş başarısız",
-        "signInWithGithub": "GitHub ile giriş yap",
-        "githubLoginFailed": "GitHub ile giriş başarısız"
+        "invalidCredentials": "Kullanıcı adı veya parola hatalı"
     },
     "clientsView": {
         "title": "CLI istemcileri",
@@ -326,7 +318,6 @@
         "authorizedDescription": "CLI istemcinizin kimliği doğrulandı. Bu sayfayı kapatıp terminalinize dönebilirsiniz.",
         "returnToPlik": "Plik'e dön",
         "authorizationFailed": "Yetkilendirme başarısız",
-        "failedToApprove": "CLI girişi onaylanamadı",
         "tryAgain": "Tekrar dene",
         "defaultComment": "CLI istemcisinden oluşturuldu"
     },

@@ -292,18 +292,10 @@
         "signingIn": "ログイン中…",
         "signIn": "ログイン",
         "orContinueWith": "または次の方法で続行",
-        "signInWithGoogle": "Google でログイン",
-        "signInWithOvh": "OVH でログイン",
         "signInWithProvider": "{provider} でログイン",
         "backToUpload": "← アップロードに戻る",
         "pleaseEnterCredentials": "ログインIDとパスワードを入力してください",
-        "invalidCredentials": "ログインIDまたはパスワードが正しくありません",
-        "loginFailed": "ログインに失敗しました",
-        "googleLoginFailed": "Google ログインに失敗しました",
-        "ovhLoginFailed": "OVH ログインに失敗しました",
-        "oidcLoginFailed": "OIDC ログインに失敗しました",
-        "signInWithGithub": "GitHub でログイン",
-        "githubLoginFailed": "GitHub ログインに失敗しました"
+        "invalidCredentials": "ログインIDまたはパスワードが正しくありません"
     },
     "clientsView": {
         "title": "CLI クライアント",
@@ -326,7 +318,6 @@
         "authorizedDescription": "CLI クライアントの認証が完了しました。このページを閉じてターミナルに戻ってください。",
         "returnToPlik": "Plik に戻る",
         "authorizationFailed": "許可に失敗しました",
-        "failedToApprove": "CLI ログインの許可に失敗しました",
         "tryAgain": "再試行",
         "defaultComment": "CLI クライアントから作成"
     },
