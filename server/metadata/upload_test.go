@@ -476,6 +476,10 @@ func TestBackend_DeleteExpiredUploads(t *testing.T) {
 	removed, err := b.RemoveExpiredUploads()
 	require.Nil(t, err, "delete expired upload error")
 	require.Equal(t, 1, removed, "removed expired upload count mismatch")
+
+	upload3, err = b.GetUpload(upload3.ID)
+	require.NoError(t, err, "get upload error")
+	require.Nil(t, upload3, "the expired upload must be removed")
 }
 
 func TestBackend_PurgeDeletedUploads(t *testing.T) {
