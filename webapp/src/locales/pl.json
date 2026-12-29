@@ -157,6 +157,7 @@
         "creatingUpload": "Tworzenie wysyłki...",
         "commentRequired": "Komentarz jest wymagany",
         "e2eePassphraseEmpty": "Szyfrowanie E2EE jest włączone, ale passphrase jest puste",
+        "sessionEnded": "Twoja sesja wygasła. Zaloguj się ponownie w innej karcie, a następnie spróbuj jeszcze raz",
         "passwordEmpty": "Ochrona hasłem jest włączona, ale hasło jest puste",
         "failedToCreateUpload": "Nie udało się utworzyć wysyłki",
         "textUpload": "Wysyłka tekstu",

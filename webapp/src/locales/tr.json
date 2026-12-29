@@ -157,6 +157,7 @@
         "creatingUpload": "Yükleme oluşturuluyor...",
         "commentRequired": "Yorum zorunludur",
         "e2eePassphraseEmpty": "E2EE etkin ancak şifreleme parolası boş",
+        "sessionEnded": "Oturumunuz sona erdi. Başka bir sekmede yeniden giriş yapın, ardından tekrar deneyin",
         "passwordEmpty": "Parola koruması etkin ancak parola boş",
         "failedToCreateUpload": "Yükleme oluşturulamadı",
         "textUpload": "Metin yükleme",

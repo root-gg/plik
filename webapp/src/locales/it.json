@@ -157,6 +157,7 @@
         "creatingUpload": "Creazione caricamento...",
         "commentRequired": "È richiesto un commento",
         "e2eePassphraseEmpty": "La crittografia E2EE è attiva ma la passphrase è vuota",
+        "sessionEnded": "La tua sessione è terminata. Accedi di nuovo in un'altra scheda, poi riprova",
         "passwordEmpty": "La protezione con password è attiva ma la password è vuota",
         "failedToCreateUpload": "Impossibile creare il caricamento",
         "textUpload": "Caricamento testo",

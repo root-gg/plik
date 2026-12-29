@@ -157,6 +157,7 @@
         "creatingUpload": "Création de l'envoi...",
         "commentRequired": "Un commentaire est requis",
         "e2eePassphraseEmpty": "Le chiffrement E2EE est activé mais la passphrase est vide",
+        "sessionEnded": "Votre session est terminée. Reconnectez-vous dans un autre onglet, puis réessayez",
         "passwordEmpty": "La protection par mot de passe est activée mais le mot de passe est vide",
         "failedToCreateUpload": "Échec de la création de l'envoi",
         "textUpload": "Envoi de texte",

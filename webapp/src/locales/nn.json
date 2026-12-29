@@ -157,6 +157,7 @@
         "creatingUpload": "Opprettar opplasting...",
         "commentRequired": "Kommentar er påkravd",
         "e2eePassphraseEmpty": "E2EE er aktivert, men passordfrasen er tom",
+        "sessionEnded": "Økta di er avslutta. Logg inn att i ei anna fane, og prøv på nytt",
         "passwordEmpty": "Passord er aktivert, men passordet er tomt",
         "failedToCreateUpload": "Kunne ikkje oppretta opplasting",
         "textUpload": "Tekstopplasting",

@@ -157,6 +157,7 @@
         "creatingUpload": "Skapar uppladdning…",
         "commentRequired": "En kommentar krävs",
         "e2eePassphraseEmpty": "E2EE är aktiverat men lösenfrasen är tom",
+        "sessionEnded": "Din session har avslutats. Logga in igen i en annan flik och försök sedan igen",
         "passwordEmpty": "Lösenordsskydd är aktiverat men lösenordet är tomt",
         "failedToCreateUpload": "Kunde inte skapa uppladdning",
         "textUpload": "Textuppladdning",

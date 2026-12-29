@@ -157,6 +157,7 @@
         "creatingUpload": "Criando envio...",
         "commentRequired": "Um comentário é obrigatório",
         "e2eePassphraseEmpty": "A criptografia E2EE está ativada, mas a passphrase está vazia",
+        "sessionEnded": "Sua sessão terminou. Entre novamente em outra aba e tente de novo",
         "passwordEmpty": "A proteção por senha está ativada, mas a senha está vazia",
         "failedToCreateUpload": "Não foi possível criar o envio",
         "textUpload": "Envio de texto",

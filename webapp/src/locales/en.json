@@ -157,6 +157,7 @@
         "creatingUpload": "Creating upload...",
         "commentRequired": "A comment is required",
         "e2eePassphraseEmpty": "E2EE is enabled but the passphrase is empty",
+        "sessionEnded": "Your session has ended. Sign in again in another tab, then retry",
         "passwordEmpty": "Password is enabled but empty",
         "failedToCreateUpload": "Failed to create upload",
         "textUpload": "Text Upload",

@@ -157,6 +157,7 @@
         "creatingUpload": "अपलोड बनाया जा रहा है…",
         "commentRequired": "टिप्पणी आवश्यक है",
         "e2eePassphraseEmpty": "E2EE सक्षम है लेकिन कूटवाक्य खाली है",
+        "sessionEnded": "आपका सत्र समाप्त हो गया है। किसी दूसरे टैब में फिर से साइन इन करें, फिर दोबारा प्रयास करें",
         "passwordEmpty": "पासवर्ड सक्षम है लेकिन खाली है",
         "failedToCreateUpload": "अपलोड बनाने में विफल",
         "textUpload": "पाठ अपलोड",

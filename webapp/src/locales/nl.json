@@ -157,6 +157,7 @@
         "creatingUpload": "Upload aanmaken...",
         "commentRequired": "Een opmerking is vereist",
         "e2eePassphraseEmpty": "E2EE is ingeschakeld maar de passphrase is leeg",
+        "sessionEnded": "Uw sessie is beëindigd. Log opnieuw in op een ander tabblad en probeer het dan nog eens",
         "passwordEmpty": "Wachtwoordbeveiliging is ingeschakeld maar het wachtwoord is leeg",
         "failedToCreateUpload": "Kon upload niet aanmaken",
         "textUpload": "Tekst-upload",

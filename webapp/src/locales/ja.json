@@ -157,6 +157,7 @@
         "creatingUpload": "アップロードを作成中…",
         "commentRequired": "コメントは必須です",
         "e2eePassphraseEmpty": "E2EE が有効ですが、パスフレーズが空です",
+        "sessionEnded": "セッションが終了しました。別のタブで再度ログインしてから、もう一度お試しください",
         "passwordEmpty": "パスワードが有効ですが、空です",
         "failedToCreateUpload": "アップロードの作成に失敗しました",
         "textUpload": "テキストのアップロード",
