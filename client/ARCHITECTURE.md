@@ -24,6 +24,7 @@ With `--quiet` and `--json`, the standard output only has the links or the JSON,
 
 - `cli.printf()` prints on the standard output, except with `--quiet` or `--json`.
 - `cli.printAlways()` always prints on the standard output: use it for the result only.
+- `askConfirmation()` and `askSecret()` ask the questions, on the standard error. With `url=$(plik file)`, nobody would see a question on the standard output, and the command would wait forever.
 - `cli.errorf()` prints on the standard error. The encryption packages don't have the `cli`: they write to the writer that `NewCryptoBackend()` gets.
 
 ### Download Commands

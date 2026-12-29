@@ -316,8 +316,8 @@ func (cli *PlikCLI) errorf(format string, args ...any) {
 	fmt.Fprintf(cli.Stderr, format, args...)
 }
 
-// printAlways writes to stdout regardless of quiet mode.
-// Use for interactive prompts and status messages that must always be visible.
+// printAlways prints the result on stdout, even in quiet mode.
+// Questions and messages go to stderr, e.g. for url=$(plik -q file)
 func (cli *PlikCLI) printAlways(format string, args ...any) {
 	fmt.Fprintf(cli.Stdout, format, args...)
 }

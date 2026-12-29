@@ -1251,7 +1251,8 @@ func TestSaveToken_RejectsMultipleProfiles(t *testing.T) {
 	require.Contains(t, err.Error(), "single profile")
 }
 
-// firstRun loads the config without any .plikrc, input answers the questions
+// firstRun loads the config without any .plikrc, input answers the questions.
+// The questions must not be in the standard output, e.g. for url=$(plik file)
 func firstRun(t *testing.T, opts docopt.Opts, input string) (*CliConfig, error) {
 	homedir.DisableCache = true
 	defer func() { homedir.DisableCache = false }()
@@ -1260,13 +1261,20 @@ func firstRun(t *testing.T, opts docopt.Opts, input string) (*CliConfig, error) 
 
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
-	defer func(stdin *os.File) { os.Stdin = stdin }(os.Stdin)
-	os.Stdin = r
+	stdout, err := os.Create(filepath.Join(t.TempDir(), "stdout"))
+	require.NoError(t, err)
+	defer func(stdin, stdout *os.File) { os.Stdin, os.Stdout = stdin, stdout }(os.Stdin, os.Stdout)
+	os.Stdin, os.Stdout = r, stdout
 
 	_, err = w.WriteString(input)
 	require.NoError(t, err)
 	require.NoError(t, w.Close())
-	return LoadConfig(opts)
+	config, err := LoadConfig(opts)
+
+	printed, readErr := os.ReadFile(stdout.Name())
+	require.NoError(t, readErr)
+	require.Empty(t, string(printed))
+	return config, err
 }
 
 // The answers must not be the first lines of the piped data

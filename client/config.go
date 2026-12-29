@@ -395,18 +395,16 @@ func updatePlikrc(cfg *CliConfig) error {
 		return fmt.Errorf("unable to read %s: %s", path, err)
 	}
 
-	if !cfg.Yes {
-		fmt.Printf("This will rewrite %s in canonical format.\n", path)
-		fmt.Printf("All values and profiles are preserved; custom comments will be replaced.\n")
-		fmt.Printf("Continue? [y/N] ")
-		ok, err := common.AskConfirmation(false)
-		if err != nil {
-			return fmt.Errorf("unable to ask for confirmation: %s", err)
-		}
-		if !ok {
-			fmt.Println("Aborted.")
-			return nil
-		}
+	question := fmt.Sprintf("This will rewrite %s in canonical format.\n"+
+		"All values and profiles are preserved; custom comments will be replaced.\n"+
+		"Continue?", path)
+	ok, err := cfg.askConfirmation(question, false)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		fmt.Println("Aborted.")
+		return nil
 	}
 
 	if err := saveConfig(path, plikrc); err != nil {
@@ -639,7 +637,7 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 
 	// Ask for domain
 	var domain string
-	fmt.Println("Please enter your plik domain [default:http://127.0.0.1:8080] : ")
+	fmt.Fprintln(os.Stderr, "Please enter your plik domain [default:http://127.0.0.1:8080] : ")
 	_, err = fmt.Scanln(&domain)
 	if err == nil {
 		domain = strings.TrimRight(domain, "/")
@@ -667,12 +665,10 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 
 	finalURL := resp.Request.URL.String()
 	if finalURL != "" && finalURL != config.URL {
-		fmt.Printf("We have been redirected to : %s\n", finalURL)
-		fmt.Printf("Replace current url (%s) with the new one ? [Y/n] ", config.URL)
-
-		ok, err := common.AskConfirmation(true)
+		question := fmt.Sprintf("We have been redirected to : %s\nReplace current url (%s) with the new one ?", finalURL, config.URL)
+		ok, err := config.askConfirmation(question, true)
 		if err != nil {
-			return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
+			return nil, err
 		}
 		if ok {
 			config.URL = strings.TrimSuffix(finalURL, "/")
@@ -682,7 +678,7 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 	// Try to get server config to sync default values
 	serverConfig, err := client.GetServerConfig()
 	if err != nil {
-		fmt.Printf("Unable to get server configuration : %s", err)
+		fmt.Fprintf(os.Stderr, "Unable to get server configuration : %s\n", err)
 	} else {
 		config.OneShot = common.IsFeatureDefault(serverConfig.FeatureOneShot)
 		config.Removable = common.IsFeatureDefault(serverConfig.FeatureRemovable)
@@ -690,53 +686,35 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 		config.ExtendTTL = common.IsFeatureDefault(serverConfig.FeatureExtendTTL)
 		config.ShortLink = common.IsFeatureDefault(serverConfig.FeatureShortLink)
 
-		// Skip interactive login during first-run setup when --login is set,
-		// the --login handler in main() will perform the login flow.
-		if !opts["--login"].(bool) {
-			switch serverConfig.FeatureAuthentication {
-			case common.FeatureForced:
-				fmt.Printf("\nAuthentication is required on this server.\n")
-				fmt.Printf("Would you like to authenticate with your browser? [Y/n] ")
-				ok, err := common.AskConfirmation(true)
+		// With --login, main() does the login
+		forced := serverConfig.FeatureAuthentication == common.FeatureForced
+		enabled := serverConfig.FeatureAuthentication == common.FeatureEnabled
+		if !opts["--login"].(bool) && (forced || enabled) {
+			question := "\nAuthentication is available on this server."
+			if forced {
+				question = "\nAuthentication is required on this server."
+			}
+			ok, err := config.askConfirmation(question+"\nWould you like to authenticate with your browser?", forced)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				config.Token, err = login(config.URL, client)
 				if err != nil {
-					return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
+					fmt.Fprintf(os.Stderr, "Login failed: %s\n", err)
 				}
-				if ok {
-					config.Token, err = login(config.URL, client)
-					if err != nil {
-						fmt.Printf("Login failed: %s\n", err)
-						fmt.Printf("You can provide a token manually instead.\n")
-					}
-				}
-				if config.Token == "" {
-					fmt.Printf("Please enter a valid user token : \n")
-					config.Token, _ = readSecret()
-				}
-			case common.FeatureEnabled:
-				fmt.Printf("\nAuthentication is available on this server.\n")
-				fmt.Printf("Would you like to authenticate with your browser? [y/N] ")
-				ok, err := common.AskConfirmation(false)
-				if err != nil {
-					return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
-				}
-				if ok {
-					config.Token, err = login(config.URL, client)
-					if err != nil {
-						fmt.Printf("Login failed: %s\n", err)
-					}
-				}
+			}
+			if forced && config.Token == "" {
+				fmt.Fprintln(os.Stderr, "Please enter a valid user token :")
+				config.Token, _ = readSecret()
 			}
 		}
 	}
 
 	// Enable client updates ?
-	fmt.Println("Do you want to enable client auto update ? [Y/n] ")
-	ok, err := common.AskConfirmation(true)
+	config.AutoUpdate, err = config.askConfirmation("Do you want to enable client auto update ?", true)
 	if err != nil {
-		return nil, fmt.Errorf("Unable to ask for confirmation : %s", err)
-	}
-	if ok {
-		config.AutoUpdate = true
+		return nil, err
 	}
 
 	// Write config file
@@ -744,7 +722,7 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 		return nil, fmt.Errorf("Failed to save ~/.plikrc : %s", err)
 	}
 
-	fmt.Println("Plik client settings successfully saved to " + config.ConfigPath)
+	fmt.Fprintln(os.Stderr, "Plik client settings successfully saved to "+config.ConfigPath)
 	return config, nil
 }
 

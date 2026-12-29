@@ -17,13 +17,12 @@ func stdinIsTerminal() bool {
 	return term.IsTerminal(int(os.Stdin.Fd()))
 }
 
-// askConfirmation prompts the user for confirmation.
-// When --yes is set, it returns defaultValue immediately without prompting.
-func (cli *PlikCLI) askConfirmation(defaultValue bool) (bool, error) {
-	if cli.Config.Yes {
-		return defaultValue, nil
+// askConfirmation asks a yes/no question. With --yes, the answer is yes.
+func (config *CliConfig) askConfirmation(question string, defaultValue bool) (bool, error) {
+	if config.Yes {
+		return true, nil
 	}
-	return common.AskConfirmation(defaultValue)
+	return common.AskConfirmation(question, defaultValue)
 }
 
 // askSecret asks for a password, a token or a passphrase

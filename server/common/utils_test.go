@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -187,6 +188,39 @@ func TestGenerateRandomID(t *testing.T) {
 func BenchmarkGenerateRandomID(b *testing.B) {
 	for b.Loop() {
 		GenerateRandomID(32)
+	}
+}
+
+func TestAskConfirmation(t *testing.T) {
+	defer func(stdin, stderr *os.File) { os.Stdin, os.Stderr = stdin, stderr }(os.Stdin, os.Stderr)
+
+	for _, test := range []struct {
+		answer       string
+		defaultValue bool
+		expected     bool
+		question     string
+	}{
+		{"\n", true, true, "Continue ? [Y/n] "},
+		{"\n", false, false, "Continue ? [y/N] "},
+		{"Yes\n", false, true, "Continue ? [y/N] "},
+		{"n\n", true, false, "Continue ? [Y/n] "},
+	} {
+		stdin, input, err := os.Pipe()
+		require.NoError(t, err)
+		output, stderr, err := os.Pipe()
+		require.NoError(t, err)
+		_, err = input.WriteString(test.answer)
+		require.NoError(t, err)
+
+		os.Stdin, os.Stderr = stdin, stderr
+		ok, err := AskConfirmation("Continue ?", test.defaultValue)
+		require.NoError(t, err)
+		require.Equal(t, test.expected, ok, test)
+
+		require.NoError(t, stderr.Close())
+		question, err := io.ReadAll(output)
+		require.NoError(t, err)
+		require.Equal(t, test.question, string(question))
 	}
 }
 

@@ -114,10 +114,9 @@ func resolveRecipients(stderr io.Writer, recipient string, yes bool) ([]age.Reci
 				// The answer would be the first line of the piped data
 				return nil, "", fmt.Errorf("can't ask for a confirmation without a terminal, use --yes")
 			} else {
-				fmt.Fprintf(stderr, "Continue? [y/N] : ")
-				ok, err := common.AskConfirmation(false)
+				ok, err := common.AskConfirmation("Continue?", false)
 				if err != nil {
-					return nil, "", fmt.Errorf("unable to ask for confirmation: %s", err)
+					return nil, "", err
 				}
 				if !ok {
 					return nil, "", fmt.Errorf("aborted: user declined insecure HTTP key fetch")
