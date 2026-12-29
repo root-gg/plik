@@ -1,74 +1,30 @@
 # Keycloak OIDC Testing for Plik
 
-This directory contains a complete test setup for Plik's OIDC authentication using Keycloak.
+Keycloak is a login provider, to test the OIDC login of Plik.
 
-## Quick Start
+## Automatic Tests
 
-### 1. Start Keycloak and auto-configure realm
 ```bash
-./testing/keycloak/run.sh start
+make test-backend keycloak
 ```
 
-This will:
-- Pull and start Keycloak on port 2607
-- Auto-configure realm `plik`, client `plik`, and test user `testuser`
+This starts Keycloak in Docker, configures it, and runs the `TestOIDC*` tests of `plik/`. The other tests are not run: this `plikd.cfg` forces the authentication, which would break them. The script needs `jq`.
 
-### 2. Build and start Plikd with OIDC
+## Try It by Hand
+
 ```bash
+testing/keycloak/run.sh start
 make
-server/plikd --config testing/keycloak/plikd.cfg
+cd server && ./plikd --config ../testing/keycloak/plikd.cfg
 ```
 
-### 3. Test the login flow
-Open http://localhost:8080 in your browser and login with:
-- **Username**: `testuser`
-- **Password**: `password`
+Open http://localhost:8080 and log in as `testuser` with the password `password`.
 
-## Configuration Details
+The administration of Keycloak is at http://localhost:2607, with the login `admin` and the password `admin`. Everything is in the realm `plik`.
 
-### Keycloak
-- **URL**: http://localhost:2607
-- **Admin Console**: http://localhost:2607 (admin/admin)
-- **Realm**: plik
-- **Client ID**: plik
-- **Client Secret**: plik-secret
-- **Test User**: testuser / password
+Then stop Keycloak with `testing/keycloak/run.sh stop`.
 
-### Plikd OIDC Settings
-- **Provider URL**: http://localhost:2607/realms/plik
-- **Provider Name**: Keycloak
-- **Authentication**: forced (anonymous uploads disabled)
-- **Local Login**: disabled (OIDC only)
+## Traps
 
-## Management Commands
-
-```bash
-# Check status
-./testing/keycloak/run.sh status
-
-# Stop Keycloak
-./testing/keycloak/run.sh stop
-
-# Restart Keycloak
-./testing/keycloak/run.sh restart
-```
-
-## Testing
-
-Unlike other backends (mariadb, postgres, minio, etc.) which run the full test suite with a backend-specific config, keycloak only runs the `TestOIDC*` tests from `plik/z5_e2e_browser_auth_test.go`. This is because keycloak is an auth provider, not a data/metadata backend, and its `plikd.cfg` uses `FeatureAuthentication = "forced"` which would break unrelated tests.
-
-```bash
-# Run OIDC tests only (starts keycloak, configures realm, runs tests)
-./testing/keycloak/run.sh test
-
-# Or via the test-backends script
-./testing/test_backends.sh keycloak
-```
-
-Keycloak is included in `make test-backends`, which runs all backend tests including OIDC.
-
-## Notes
-- The realm configuration is fully automated via REST API on startup
-- FeatureLocalLogin is set to "disabled", so only OIDC login is available
-- Domain validation is disabled by default (OIDCValidDomains is commented out)
-- The Keycloak client is configured with **`pkce.code.challenge.method: S256`** enforcement. This means Keycloak will reject any token exchange that does not include a valid `code_verifier`, making `TestOIDCLoginBrowser` a live validation of Plik's PKCE implementation.
+- **Port 8080 must be free**, also for the automatic tests: Keycloak only accepts to send users back to `localhost:8080` or `127.0.0.1:8080`.
+- Keycloak refuses a login without PKCE S256 (`pkce.code.challenge.method`). Keep this setting: this is how `TestOIDCLoginBrowser` checks the PKCE of Plik.
