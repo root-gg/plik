@@ -389,7 +389,6 @@
         "failedToLoadUsers": "Impossible de charger les utilisateurs",
         "failedToLoadVersion": "Impossible de charger les informations de version",
         "failedToDeleteUser": "Impossible de supprimer l'utilisateur",
-        "failedToFindUser": "Impossible de trouver l'utilisateur",
         "createUserTitle": "Créer un utilisateur",
         "loginPlaceholder": "min. 4 caractères",
         "passwordPlaceholder": "min. 8 caractères",

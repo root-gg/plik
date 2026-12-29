@@ -389,7 +389,6 @@
         "failedToLoadUsers": "Kon gebruikers niet laden",
         "failedToLoadVersion": "Kon versie-informatie niet laden",
         "failedToDeleteUser": "Kon gebruiker niet verwijderen",
-        "failedToFindUser": "Kon gebruiker niet vinden",
         "createUserTitle": "Gebruiker aanmaken",
         "loginPlaceholder": "min. 4 tekens",
         "passwordPlaceholder": "min. 8 tekens",

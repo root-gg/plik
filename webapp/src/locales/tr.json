@@ -389,7 +389,6 @@
         "failedToLoadUsers": "Kullanıcılar yüklenemedi",
         "failedToLoadVersion": "Sürüm bilgisi yüklenemedi",
         "failedToDeleteUser": "Kullanıcı silinemedi",
-        "failedToFindUser": "Kullanıcı bulunamadı",
         "createUserTitle": "Kullanıcı oluştur",
         "loginPlaceholder": "en az 4 karakter",
         "passwordPlaceholder": "en az 8 karakter",

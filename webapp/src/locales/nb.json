@@ -389,7 +389,6 @@
         "failedToLoadUsers": "Kunne ikke laste brukere",
         "failedToLoadVersion": "Kunne ikke laste versjonsinfo",
         "failedToDeleteUser": "Kunne ikke slette bruker",
-        "failedToFindUser": "Kunne ikke finne bruker",
         "createUserTitle": "Opprett bruker",
         "loginPlaceholder": "min. 4 tegn",
         "passwordPlaceholder": "min. 8 tegn",

@@ -389,7 +389,6 @@
         "failedToLoadUsers": "Kunne ikkje lasta brukarar",
         "failedToLoadVersion": "Kunne ikkje lasta versjonsinformasjon",
         "failedToDeleteUser": "Kunne ikkje sletta brukar",
-        "failedToFindUser": "Kunne ikkje finna brukar",
         "createUserTitle": "Opprett brukar",
         "loginPlaceholder": "min. 4 teikn",
         "passwordPlaceholder": "min. 8 teikn",

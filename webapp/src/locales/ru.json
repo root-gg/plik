@@ -389,7 +389,6 @@
         "failedToLoadUsers": "Не удалось загрузить пользователей",
         "failedToLoadVersion": "Не удалось загрузить информацию о версии",
         "failedToDeleteUser": "Не удалось удалить пользователя",
-        "failedToFindUser": "Не удалось найти пользователя",
         "createUserTitle": "Создать пользователя",
         "loginPlaceholder": "мин. 4 символа",
         "passwordPlaceholder": "мин. 8 символов",

@@ -389,7 +389,6 @@
         "failedToLoadUsers": "加载用户失败",
         "failedToLoadVersion": "加载版本信息失败",
         "failedToDeleteUser": "删除用户失败",
-        "failedToFindUser": "查找用户失败",
         "createUserTitle": "创建用户",
         "loginPlaceholder": "至少4个字符",
         "passwordPlaceholder": "至少8个字符",

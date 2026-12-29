@@ -389,7 +389,6 @@
         "failedToLoadUsers": "Kunde inte ladda användare",
         "failedToLoadVersion": "Kunde inte ladda versionsinformation",
         "failedToDeleteUser": "Kunde inte radera användare",
-        "failedToFindUser": "Kunde inte hitta användare",
         "createUserTitle": "Skapa användare",
         "loginPlaceholder": "minst 4 tecken",
         "passwordPlaceholder": "minst 8 tecken",

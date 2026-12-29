@@ -389,7 +389,6 @@
         "failedToLoadUsers": "उपयोगकर्ता लोड नहीं हो सके",
         "failedToLoadVersion": "संस्करण जानकारी लोड नहीं हो सकी",
         "failedToDeleteUser": "उपयोगकर्ता मिटा नहीं सका",
-        "failedToFindUser": "उपयोगकर्ता नहीं मिला",
         "createUserTitle": "उपयोगकर्ता बनाएँ",
         "loginPlaceholder": "कम से कम 4 अक्षर",
         "passwordPlaceholder": "कम से कम 8 अक्षर",

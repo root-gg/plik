@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, watch, nextTick } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { auth, impersonate as doImpersonate, setUser } from '../authStore.js'
@@ -23,7 +23,7 @@ const route = useRoute()
 const { t: $t } = useI18n()
 
 // ── Display mode ──
-const display = computed(() => route.params.tab || 'stats')
+const display = computed(() => route.params.tab)
 
 // ── Version info ──
 const version = ref(null)
@@ -35,14 +35,22 @@ const mostDownloaded = ref([])
 const statsLoading = ref(false)
 
 // ── Users ──
-const users = ref([])
-const usersCursor = ref(null)
-const usersTotal = ref(null)
-const usersLoading = ref(false)
-const usersProviderFilter = ref('')
-const usersAdminFilter = ref('')   // '' | 'true' | 'false'
-const usersSortBy = ref('date')    // 'date' | 'size'
-const usersSortOrder = ref('desc') // 'desc' | 'asc'
+// The filters are in the address, like /#/admin/users?provider=github&order=asc
+// A click changes the address, and the list loads when the address changes.
+const usersFilters = computed(() => ({
+    user: route.query.user || '', // show only this user, e.g. local:jane
+    provider: route.query.provider || '',
+    admin: route.query.admin || '', // '' | 'true' | 'false'
+    order: route.query.order || 'desc', // 'desc' | 'asc'
+}))
+
+/** setUsersFilter('order', 'asc') adds ?order=asc to the address, a default value is removed from it */
+function setUsersFilter(name, value) {
+    const isDefault = !value || value === 'desc'
+    router.push({ query: { ...route.query, user: undefined, [name]: isDefault ? undefined : value } })
+}
+
+const userList = ref(null) // { users, total, after, loading }
 
 // ── User search ──
 const usersSearchQuery = ref('')
@@ -83,70 +91,28 @@ async function loadStats() {
 }
 
 // ── Users API ──
-async function loadUsers(more = false) {
-    usersLoading.value = true
+/** Starts a new list. A late answer goes to the old one, that is no longer shown. */
+function loadUsers() {
+    userList.value = { users: [], total: null, after: null, loading: false }
+    loadNextUsers()
+}
+
+async function loadNextUsers() {
+    const current = userList.value
+    const { user, ...filters } = usersFilters.value
+    current.loading = true
     try {
-        const opts = {
-            limit: 50,
-            sort: usersSortBy.value,
-            order: usersSortOrder.value,
-        }
-        if (usersProviderFilter.value) opts.provider = usersProviderFilter.value
-        if (usersAdminFilter.value) opts.admin = usersAdminFilter.value
-        if (more && usersCursor.value) opts.after = usersCursor.value
-        const data = await getAdminUsers(opts)
-        if (more) {
-            users.value = [...users.value, ...data.results]
-        } else {
-            users.value = data.results || []
-        }
-        usersCursor.value = data.after || null
-        usersTotal.value = data.total ?? null
-    } catch (err) {
+        const { results, total, after } = user
+            ? { results: (await searchUsers({ q: user, limit: 20 })).filter(({ id }) => id === user) }
+            : await getAdminUsers({ ...filters, after: current.after, limit: 50 })
+        current.users.push(...results)
+        current.total = total
+        current.after = after
+    } catch {
         error.value = $t('adminView.failedToLoadUsers')
     } finally {
-        usersLoading.value = false
+        current.loading = false
     }
-}
-
-function changeUsersProviderFilter(val) {
-    usersProviderFilter.value = val
-    users.value = []
-    usersCursor.value = null
-    internalNav = true
-    router.replace({ query: currentUsersQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUsers()
-}
-
-function changeUsersAdminFilter(val) {
-    usersAdminFilter.value = val
-    users.value = []
-    usersCursor.value = null
-    internalNav = true
-    router.replace({ query: currentUsersQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUsers()
-}
-
-function changeUsersSortBy(val) {
-    usersSortBy.value = val
-    users.value = []
-    usersCursor.value = null
-    internalNav = true
-    router.replace({ query: currentUsersQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUsers()
-}
-
-function changeUsersSortOrder(val) {
-    usersSortOrder.value = val
-    users.value = []
-    usersCursor.value = null
-    internalNav = true
-    router.replace({ query: currentUsersQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUsers()
 }
 
 // ── User search ──
@@ -160,10 +126,8 @@ function onUsersSearchInput() {
     }
     usersSearchTimer = setTimeout(async () => {
         try {
-            const opts = { q, limit: 5 }
-            if (usersProviderFilter.value) opts.provider = usersProviderFilter.value
-            if (usersAdminFilter.value) opts.admin = usersAdminFilter.value
-            usersSearchResults.value = await searchUsers(opts)
+            const { provider, admin } = usersFilters.value
+            usersSearchResults.value = await searchUsers({ q, provider, admin, limit: 5 })
             usersSearchOpen.value = usersSearchResults.value.length > 0
         } catch (e) {
             usersSearchResults.value = []
@@ -176,27 +140,11 @@ function selectSearchResult(user) {
     usersSearchQuery.value = ''
     usersSearchResults.value = []
     usersSearchOpen.value = false
-    users.value = [user]
-    usersCursor.value = null
+    showUsersView(user.id)
 }
 
 function closeSearch() {
     usersSearchOpen.value = false
-}
-
-async function viewUserInUsersTab(userId) {
-    try {
-        const results = await searchUsers({ q: userId, limit: 1 })
-        if (results.length > 0) {
-            users.value = [results[0]]
-            usersCursor.value = null
-            internalNav = true
-            router.push('/admin/users')
-                .finally(() => nextTick(() => { internalNav = false }))
-        }
-    } catch {
-        error.value = $t('adminView.failedToFindUser')
-    }
 }
 
 // ── User management ──
@@ -205,7 +153,8 @@ function openCreateUser() {
 }
 
 async function createUser(user) {
-    users.value = [await apiCreateUser(user), ...users.value]
+    const created = await apiCreateUser(user)
+    userList.value?.users.unshift(created)
 }
 
 function openEditUser(user) {
@@ -214,7 +163,7 @@ function openEditUser(user) {
 
 async function saveUser(user) {
     const updated = await updateUser(user)
-    users.value = users.value.map(u => u.id === updated.id ? updated : u)
+    userList.value.users = userList.value.users.map(u => u.id === updated.id ? updated : u)
     if (updated.id === auth.user.id) setUser(updated)
 }
 
@@ -224,7 +173,7 @@ function handleDeleteUser(user) {
         action: async () => {
             try {
                 await apiDeleteUser(user.id)
-                users.value = users.value.filter(u => u.id !== user.id)
+                userList.value.users = userList.value.users.filter(u => u.id !== user.id)
             } catch (err) {
                 error.value = $t('adminView.failedToDeleteUser')
             }
@@ -238,8 +187,9 @@ function showStatsView() {
     router.push('/admin/stats')
 }
 
-function showUsersView() {
-    router.push('/admin/users')
+/** One user, or all of them */
+function showUsersView(userId) {
+    router.push({ path: '/admin/users', query: { user: userId } })
 }
 
 /** Uploads of a user, or of all of them */
@@ -248,59 +198,6 @@ function showUploadsView(userId) {
     router.push({ path: '/admin/uploads', query: { user: userId } })
 }
 
-// ── Route helpers ──
-
-// Build query params from current users tab filter state (omits defaults)
-function currentUsersQuery() {
-    return {
-        provider: usersProviderFilter.value || undefined,
-        admin: usersAdminFilter.value || undefined,
-        sort: usersSortBy.value !== 'date' ? usersSortBy.value : undefined,
-        order: usersSortOrder.value !== 'desc' ? usersSortOrder.value : undefined,
-    }
-}
-
-// ── Route → state sync ──
-
-// Guard flag: suppresses watchers during programmatic navigation so they
-// don't double-load or overwrite state the caller already set up.
-let internalNav = false
-
-// Tab changes (path-based) — triggers on back/forward between tabs
-watch(display, (tab, prevTab) => {
-    if (tab === prevTab || internalNav) return
-    if (tab === 'stats') {
-        loadStats()
-    } else if (tab === 'users') {
-        // Sync filters from query params (e.g. back/forward within users tab)
-        usersProviderFilter.value = route.query.provider || ''
-        usersAdminFilter.value = route.query.admin || ''
-        usersSortBy.value = route.query.sort || 'date'
-        usersSortOrder.value = route.query.order || 'desc'
-        users.value = []
-        usersCursor.value = null
-        loadUsers()
-    }
-})
-
-// Filter changes within the users tab (query-based) — triggers on back/forward
-watch(() => route.query, (query, oldQuery) => {
-    if (internalNav || route.params.tab !== 'users') return
-    const changed = query.provider !== oldQuery?.provider ||
-                    query.admin !== oldQuery?.admin ||
-                    query.sort !== oldQuery?.sort ||
-                    query.order !== oldQuery?.order
-    if (changed) {
-        usersProviderFilter.value = query.provider || ''
-        usersAdminFilter.value = query.admin || ''
-        usersSortBy.value = query.sort || 'date'
-        usersSortOrder.value = query.order || 'desc'
-        users.value = []
-        usersCursor.value = null
-        loadUsers()
-    }
-})
-
 // ── Init ──
 onMounted(async () => {
     try {
@@ -308,20 +205,11 @@ onMounted(async () => {
     } catch (err) {
         error.value = $t('adminView.failedToLoadVersion')
     }
-
-    // Initialize from URL
-    const tab = display.value
-
-    if (tab === 'users') {
-        usersProviderFilter.value = route.query.provider || ''
-        usersAdminFilter.value = route.query.admin || ''
-        usersSortBy.value = route.query.sort || 'date'
-        usersSortOrder.value = route.query.order || 'desc'
-        loadUsers()
-    } else if (tab === 'stats') {
-        loadStats()
-    }
 })
+
+// Load the tab when the address changes. The uploads tab does it in UploadList
+watch(() => display.value === 'stats', shown => { if (shown) loadStats() }, { immediate: true })
+watch(() => display.value === 'users' && usersFilters.value, shown => { if (shown) loadUsers() }, { immediate: true })
 </script>
 
 <template>
@@ -378,7 +266,7 @@ onMounted(async () => {
             {{ $t('adminView.uploads') }}
           </button>
 
-          <button @click="showUsersView"
+          <button @click="showUsersView()"
                   :class="display === 'users'
                     ? 'bg-accent-500/10 text-accent-400 border-l-2 border-accent-400'
                     : 'text-surface-300 hover:text-surface-100 hover:bg-surface-700/50 border-l-2 border-transparent'"
@@ -525,19 +413,17 @@ onMounted(async () => {
               <!-- Sort by -->
               <div class="flex items-center gap-2 text-surface-400">
                 <span>{{ $t('adminView.sort') }}</span>
-                <button @click="changeUsersSortBy('date')"
-                        :class="usersSortBy === 'date' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
-                        class="transition-colors">{{ $t('adminView.date') }}</button>
+                <button class="text-accent-400">{{ $t('adminView.date') }}</button>
               </div>
               <!-- Order -->
               <div class="flex items-center gap-2 text-surface-400">
                 <span>{{ $t('adminView.order') }}</span>
-                <button @click="changeUsersSortOrder('desc')"
-                        :class="usersSortOrder === 'desc' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
+                <button @click="setUsersFilter('order', 'desc')"
+                        :class="usersFilters.order === 'desc' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
                         class="transition-colors">{{ $t('adminView.desc') }}</button>
                 <span class="text-surface-600">|</span>
-                <button @click="changeUsersSortOrder('asc')"
-                        :class="usersSortOrder === 'asc' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
+                <button @click="setUsersFilter('order', 'asc')"
+                        :class="usersFilters.order === 'asc' ? 'text-accent-400' : 'text-surface-500 hover:text-surface-300'"
                         class="transition-colors">{{ $t('adminView.asc') }}</button>
               </div>
             </div>
@@ -546,8 +432,8 @@ onMounted(async () => {
             <div class="flex flex-wrap items-center gap-2 text-surface-400">
               <span>{{ $t('adminView.provider') }}</span>
               <button v-for="p in ['', 'local', 'google', 'github', 'ovh', 'oidc']" :key="p"
-                      @click="changeUsersProviderFilter(p)"
-                      :class="usersProviderFilter === p ? 'text-accent-400 bg-accent-500/10' : 'text-surface-500 hover:text-surface-300'"
+                      @click="setUsersFilter('provider', p)"
+                      :class="usersFilters.provider === p ? 'text-accent-400 bg-accent-500/10' : 'text-surface-500 hover:text-surface-300'"
                       class="px-2 py-0.5 rounded-full text-xs transition-colors">
                 {{ p || $t('adminView.all') }}
               </button>
@@ -557,28 +443,24 @@ onMounted(async () => {
             <div class="flex flex-wrap items-center gap-2 text-surface-400">
               <span>{{ $t('adminView.role') }}</span>
               <button v-for="a in ['', 'true', 'false']" :key="a"
-                      @click="changeUsersAdminFilter(a)"
-                      :class="usersAdminFilter === a ? 'text-accent-400 bg-accent-500/10' : 'text-surface-500 hover:text-surface-300'"
+                      @click="setUsersFilter('admin', a)"
+                      :class="usersFilters.admin === a ? 'text-accent-400 bg-accent-500/10' : 'text-surface-500 hover:text-surface-300'"
                       class="px-2 py-0.5 rounded-full text-xs transition-colors">
                 {{ a === '' ? $t('adminView.all') : a === 'true' ? $t('common.admin') : $t('adminView.nonAdmin') }}
               </button>
             </div>
           </div>
 
-          <p v-if="usersTotal !== null" class="text-xs text-surface-500 mb-2">
-            {{ $t('adminView.showingUsersOf', { shown: users.length, total: usersTotal }) }}
+          <p v-if="userList.total > 0" class="text-xs text-surface-500 mb-2">
+            {{ $t('adminView.showingUsersOf', { shown: userList.users.length, total: userList.total }) }}
           </p>
 
-          <div v-if="usersLoading && users.length === 0" class="text-center py-12 text-surface-500">
-            {{ $t('adminView.loadingUsers') }}
-          </div>
-
-          <div v-else-if="users.length === 0" class="text-center py-12 text-surface-500">
-            {{ $t('adminView.noUsers') }}
+          <div v-if="userList.users.length === 0" class="text-center py-12 text-surface-500">
+            {{ userList.loading ? $t('adminView.loadingUsers') : $t('adminView.noUsers') }}
           </div>
 
           <div class="space-y-3">
-            <div v-for="user in users" :key="user.id" class="glass-card p-4">
+            <div v-for="user in userList.users" :key="user.id" class="glass-card p-4">
               <div class="flex flex-col sm:flex-row gap-4">
                 <!-- User info -->
                 <div class="sm:w-1/4 text-sm space-y-1">
@@ -647,12 +529,12 @@ onMounted(async () => {
           </div>
 
           <!-- Load more -->
-          <div v-if="usersCursor" class="mt-4">
-            <button @click="loadUsers(true)"
+          <div v-if="userList.after" class="mt-4">
+            <button @click="loadNextUsers"
                     class="w-full glass-card p-3 text-sm text-surface-400 hover:text-surface-100
                            hover:bg-surface-700/30 transition-colors text-center"
-                    :disabled="usersLoading">
-              {{ usersLoading ? $t('common.loading') : $t('adminView.loadMoreUsers') }}
+                    :disabled="userList.loading">
+              {{ userList.loading ? $t('common.loading') : $t('adminView.loadMoreUsers') }}
             </button>
           </div>
         </template>
@@ -662,7 +544,7 @@ onMounted(async () => {
                     all-users
                     v-model:token="tokenFilter"
                     @error="error = $event"
-                    @view-user="viewUserInUsersTab" />
+                    @view-user="showUsersView" />
       </main>
     </div>
 
