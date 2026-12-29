@@ -152,8 +152,8 @@ function openCreateUser() {
 }
 
 async function createUser(user) {
-    const created = await apiCreateUser(user)
-    userList.value?.users.unshift(created)
+    const { id } = await apiCreateUser(user)
+    showUsersView(id) // the current list may not have the new user, e.g. with a filter
 }
 
 function openEditUser(user) {
@@ -173,6 +173,7 @@ function handleDeleteUser(user) {
             try {
                 await apiDeleteUser(user.id)
                 userList.value.users = userList.value.users.filter(u => u.id !== user.id)
+                userList.value.total--
             } catch (err) {
                 error.value = $t('adminView.failedToDeleteUser')
             }

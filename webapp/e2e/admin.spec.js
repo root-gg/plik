@@ -39,7 +39,7 @@ test.describe('Admin view', () => {
     })
 
     test('create and delete user', async ({ authenticatedPage: page }) => {
-        await page.goto('/#/admin')
+        await page.goto('/#/admin/users?provider=github')
         await page.waitForLoadState('networkidle')
 
         // Click "Create User" sidebar button to open modal
@@ -56,13 +56,10 @@ test.describe('Admin view', () => {
         await page.getByRole('button', { name: 'Create', exact: true }).click()
         await page.waitForLoadState('networkidle')
 
-        // Switch to Users tab to see the new user
-        await page.getByRole('button', { name: 'Users', exact: true }).click()
-        await page.waitForLoadState('networkidle')
-
-        // Wait for the new user to appear in the main content area
+        // The new user is shown alone, even if the previous list can't have them
         const mainContent = page.locator('main')
-        await expect(mainContent.getByText('testuser').first()).toBeVisible({ timeout: 5_000 })
+        await expect(mainContent.getByText('testuser', { exact: true })).toBeVisible()
+        await expect(mainContent.getByText('Showing 1 of 1 users')).toBeVisible()
 
         // Delete the user — find the Delete button in the testuser's row
         const userCards = mainContent.locator('.glass-card').filter({ hasText: 'testuser' })
@@ -74,6 +71,8 @@ test.describe('Admin view', () => {
 
         // User should no longer appear (give some time for UI to update)
         await expect(mainContent.getByText('testuser')).not.toBeVisible({ timeout: 5_000 })
+        await expect(mainContent.getByText('No users')).toBeVisible()
+        await expect(mainContent.getByText(/Showing/)).toBeHidden()
     })
 
     test('an admin gets their own account back after acting as another user', async ({ authenticatedPage: page }) => {
