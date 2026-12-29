@@ -17,7 +17,7 @@ type Backend interface {
 
 // NewCryptoBackend creates the encryption backend, "age" or "openssl", with the SecureOptions of the configuration.
 //
-//   - yes: don't ask before using keys downloaded over plain http
+//   - yes: don't ask before using keys that someone on the network could have replaced
 //   - stderr: to print the generated passphrase and the warnings
 func NewCryptoBackend(name string, options map[string]any, yes bool, stderr io.Writer) (backend Backend, err error) {
 	// Passphrase = 12345678 in .plikrc, without quotes, would encrypt with a single character

@@ -2,7 +2,6 @@ package age
 
 import (
 	"bufio"
-	"bytes"
 	"fmt"
 	"io"
 	"net"
@@ -25,7 +24,7 @@ type Backend struct {
 
 // NewAgeBackend creates an age backend.
 //
-//   - With a recipient, it gets the keys. yes: don't ask before using keys downloaded over plain http.
+//   - With a recipient, it gets the keys. yes: don't ask before using keys that someone on the network could have replaced.
 //   - Without a recipient nor a passphrase, it generates a passphrase and prints it on stderr.
 func NewAgeBackend(options map[string]any, yes bool, stderr io.Writer) (ab *Backend, err error) {
 	config := NewAgeBackendConfig(options)
@@ -80,19 +79,22 @@ func resolveRecipients(stderr io.Writer, recipient string, yes bool) ([]age.Reci
 			host = host + ":22"
 		}
 		fmt.Fprintf(stderr, "Scanning SSH host key from %s\n", host)
-		key, keyType, err := fetchHostKey(host)
+		key, err := fetchHostKey(host)
 		if err != nil {
 			return nil, "", err
 		}
+		fmt.Fprintf(stderr, "Found %s host key %s\n", key.Type(), ssh.FingerprintSHA256(key))
+		if err := confirmKeys(stderr, "Plik can't check that this key is the one of "+host, yes); err != nil {
+			return nil, "", err
+		}
 		var keyPath string
-		switch keyType {
+		switch key.Type() {
 		case ssh.KeyAlgoED25519:
 			keyPath = "/etc/ssh/ssh_host_ed25519_key"
 		case ssh.KeyAlgoRSA:
 			keyPath = "/etc/ssh/ssh_host_rsa_key"
 		}
-		fmt.Fprintf(stderr, "Found %s host key\n", keyType)
-		r, err := agessh.ParseRecipient(key)
+		r, err := agessh.ParseRecipient(string(ssh.MarshalAuthorizedKey(key)))
 		if err != nil {
 			return nil, "", fmt.Errorf("invalid SSH host key: %s", err)
 		}
@@ -101,22 +103,8 @@ func resolveRecipients(stderr io.Writer, recipient string, yes bool) ([]age.Reci
 	case strings.HasPrefix(recipient, "https://") || strings.HasPrefix(recipient, "http://"):
 		// Arbitrary URL containing recipient public keys
 		if strings.HasPrefix(recipient, "http://") {
-			fmt.Fprintf(stderr, "\nWARNING: Fetching keys over plain HTTP (%s)\n", recipient)
-			fmt.Fprintf(stderr, "This is vulnerable to man-in-the-middle attacks.\n")
-			fmt.Fprintf(stderr, "An attacker could substitute their own key and decrypt your files.\n")
-			if yes {
-				fmt.Fprintf(stderr, "Continuing (--yes)\n")
-			} else if !term.IsTerminal(int(os.Stdin.Fd())) {
-				// The answer would be the first line of the piped data
-				return nil, "", fmt.Errorf("can't ask for a confirmation without a terminal, use --yes")
-			} else {
-				ok, err := common.AskConfirmation("Continue?", false)
-				if err != nil {
-					return nil, "", err
-				}
-				if !ok {
-					return nil, "", fmt.Errorf("aborted: user declined insecure HTTP key fetch")
-				}
+			if err := confirmKeys(stderr, "Fetching keys over plain HTTP ("+recipient+")", yes); err != nil {
+				return nil, "", err
 			}
 		}
 		fmt.Fprintf(stderr, "Fetching keys from %s\n", recipient)
@@ -139,6 +127,29 @@ func resolveRecipients(stderr io.Writer, recipient string, yes bool) ([]age.Reci
 		}
 		return []age.Recipient{r}, "", nil
 	}
+}
+
+// confirmKeys asks before using keys that someone on the network could have replaced
+func confirmKeys(stderr io.Writer, warning string, yes bool) error {
+	fmt.Fprintf(stderr, "\nWARNING: %s\n", warning)
+	fmt.Fprintf(stderr, "This is vulnerable to man-in-the-middle attacks.\n")
+	fmt.Fprintf(stderr, "An attacker could substitute their own key and decrypt your files.\n")
+	if yes {
+		fmt.Fprintf(stderr, "Continuing (--yes)\n")
+		return nil
+	}
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		// The answer would be the first line of the piped data
+		return fmt.Errorf("can't ask for a confirmation without a terminal, use --yes")
+	}
+	ok, err := common.AskConfirmation("Continue?", false)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("aborted: the keys were not confirmed")
+	}
+	return nil
 }
 
 // fetchKeys fetches public keys from a URL and parses them as age recipients.
@@ -201,8 +212,7 @@ func fetchKeys(stderr io.Writer, url string) ([]age.Recipient, error) {
 
 // fetchHostKey connects to an SSH server and captures its host key.
 // It prefers ed25519 over RSA and aborts the connection immediately after capturing the key.
-// Returns the key in authorized_keys format and the key algorithm name.
-func fetchHostKey(target string) (string, string, error) {
+func fetchHostKey(target string) (ssh.PublicKey, error) {
 	var capturedKey ssh.PublicKey
 
 	config := &ssh.ClientConfig{
@@ -224,11 +234,10 @@ func fetchHostKey(target string) (string, string, error) {
 	_, _ = ssh.Dial("tcp", target, config)
 
 	if capturedKey == nil {
-		return "", "", fmt.Errorf("no compatible SSH host key found on %s (age supports ssh-ed25519 and ssh-rsa)", target)
+		return nil, fmt.Errorf("no compatible SSH host key found on %s (age supports ssh-ed25519 and ssh-rsa)", target)
 	}
 
-	formattedKey := string(bytes.TrimSpace(ssh.MarshalAuthorizedKey(capturedKey)))
-	return formattedKey, capturedKey.Type(), nil
+	return capturedKey, nil
 }
 
 // Encrypt implementation for Age Backend
