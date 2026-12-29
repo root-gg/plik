@@ -27,13 +27,13 @@ All the routes are in `getHTTPHandler` in `server/server.go`. A route has a chai
 |-------|-----------------|--------|
 | `emptyChain` | Everybody | `/health` only: no log, no source IP |
 | `stdChain` | Everybody. Adds source IP, log, panic recovery, limit of the body | `/config`, login callbacks |
-| `authChain` | Everybody, and knows the user from the session cookie | Start of a login, `/version` |
+| `sessionChain` | Everybody, and knows the user from the session cookie | Start of a login, `/version` |
 | `tokenChain` | Same, and also accepts an API token | Uploads and files |
 | `authenticatedChain` | Users with a session | `/me` |
-| `userChain` | The user itself, or an administrator | `/user/{userID}` |
+| `selfOrAdminChain` | The user itself, or an administrator | `/user/{userID}` |
 | `adminChain` | Administrators | `/stats`, `/users`, `/uploads` |
 
-`authChain` and `tokenChain` accept anonymous requests: the handler, or the `Upload` middleware, decides what they can do.
+`sessionChain` and `tokenChain` accept anonymous requests: the handler, or the `Upload` middleware, decides what they can do. With the other chains, the handler doesn't check the rights again.
 
 To add a route:
 
@@ -54,7 +54,7 @@ The order of the middlewares matters:
 `context.Context` is a Plik type, not the one of the Go standard library.
 
 - `context.go` is generated. Change the list of fields in `gen.go`, then run `go run gen.go > context.go` in this folder.
-- The getters of what the server always has, such as `GetConfig()`, panic when it's missing. `GetUser()`, `GetToken()`, `GetUpload()` and `GetFile()` return nil: check it.
+- The getters of what the server always has, such as `GetConfig()`, panic when it's missing. `GetUser()`, `GetToken()`, `GetUpload()` and `GetFile()` return nil: check it. After `AuthenticatedOnly`, `GetUser()` is never nil.
 - When an administrator acts as another user (`X-Plik-Impersonate`, or `/user/{userID}`), `GetUser()` returns that user. **Check the rights with `ctx.IsAdmin()`**, which looks at the user who really sent the request, never with `ctx.GetUser().IsAdmin`. The routes of `adminChain` ignore `X-Plik-Impersonate`.
 - Answer an error with `ctx.Fail()` or its helpers, such as `ctx.BadRequest()`. The details of an error 500 are always logged, and only sent to the user in debug mode.
 - To cut a download that fails halfway, panic with `http.ErrAbortHandler`. Otherwise the client takes the file for a complete one.

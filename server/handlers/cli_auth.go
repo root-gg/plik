@@ -72,22 +72,8 @@ func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 // CLIAuthApprove is called by the browser (authenticated user) to approve a CLI login session.
 // It creates a token using the existing token mechanism and links it to the session.
 func CLIAuthApprove(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	config := ctx.GetConfig()
-
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		ctx.BadRequest("authentication is disabled")
-		return
-	}
-
-	if config.FeatureApiTokens == common.FeatureDisabled {
+	if ctx.GetConfig().FeatureApiTokens == common.FeatureDisabled {
 		ctx.BadRequest("API tokens are disabled")
-		return
-	}
-
-	// Get user from context (requires authentication)
-	user := ctx.GetUser()
-	if user == nil {
-		ctx.Unauthorized("missing user, please login first")
 		return
 	}
 
@@ -134,7 +120,7 @@ func CLIAuthApprove(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 	} else {
 		token.Comment = "CLI login"
 	}
-	token.UserID = user.ID
+	token.UserID = ctx.GetUser().ID
 
 	err = ctx.GetMetadataBackend().CreateToken(token)
 	if err != nil {

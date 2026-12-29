@@ -16,10 +16,6 @@ import (
 // Admin-only fields (IsAdmin, MaxFileSize, MaxUserSize, MaxTTL) cannot be set via this endpoint.
 func PatchMe(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
 	user := ctx.GetUser()
-	if user == nil {
-		ctx.Unauthorized("missing user, please login first")
-		return
-	}
 
 	// Read request body
 	defer func() { _ = req.Body.Close() }()
@@ -77,15 +73,7 @@ func PatchMe(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 
 // UserInfo return user information ( name / email / ... )
 func UserInfo(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-
-	// Get user from context
-	user := ctx.GetUser()
-	if user == nil {
-		ctx.Unauthorized("missing user, please login first")
-		return
-	}
-
-	common.WriteJSONResponse(resp, user)
+	common.WriteJSONResponse(resp, ctx.GetUser())
 }
 
 // GetUserTokens return user tokens
@@ -97,17 +85,8 @@ func GetUserTokens(ctx *context.Context, resp http.ResponseWriter, req *http.Req
 		return
 	}
 
-	// Get user from context
-	user := ctx.GetUser()
-	if user == nil {
-		ctx.Unauthorized("missing user, please login first")
-		return
-	}
-
-	pagingQuery := ctx.GetPagingQuery()
-
 	// Get user tokens
-	tokens, cursor, err := ctx.GetMetadataBackend().GetTokens(user.ID, pagingQuery)
+	tokens, cursor, err := ctx.GetMetadataBackend().GetTokens(ctx.GetUser().ID, ctx.GetPagingQuery())
 	if err != nil {
 		ctx.InternalServerError("unable to get user tokens", err)
 		return
@@ -119,14 +98,14 @@ func GetUserTokens(ctx *context.Context, resp http.ResponseWriter, req *http.Req
 
 // GetUserUploads get user uploads
 func GetUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	user, tokenStr, err := getUserAndTokenStr(ctx, req)
+	tokenStr, err := getTokenFilter(req)
 	if err != nil {
 		ctx.Error(err)
 		return
 	}
 
 	filters := parseBadgeFilters(req)
-	filters.User = user.ID
+	filters.User = ctx.GetUser().ID
 	filters.Token = tokenStr
 
 	writeUploads(ctx, resp, req, filters)
@@ -134,13 +113,13 @@ func GetUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 
 // RemoveUserUploads delete all user uploads
 func RemoveUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	user, tokenStr, err := getUserAndTokenStr(ctx, req)
+	tokenStr, err := getTokenFilter(req)
 	if err != nil {
 		ctx.Error(err)
 		return
 	}
 
-	removed, err := ctx.GetMetadataBackend().RemoveUserUploads(user.ID, tokenStr)
+	removed, err := ctx.GetMetadataBackend().RemoveUserUploads(ctx.GetUser().ID, tokenStr)
 	if err != nil {
 		ctx.InternalServerError("unable to remove user uploads", err)
 		return
@@ -151,7 +130,7 @@ func RemoveUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http
 
 // GetUserStatistics return the user statistics
 func GetUserStatistics(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	user, tokenStr, err := getUserAndTokenStr(ctx, req)
+	tokenStr, err := getTokenFilter(req)
 	if err != nil {
 		ctx.Error(err)
 		return
@@ -163,7 +142,7 @@ func GetUserStatistics(ctx *context.Context, resp http.ResponseWriter, req *http
 	}
 
 	// Get user statistics
-	stats, err := ctx.GetMetadataBackend().GetUserStatistics(user.ID, tokenPtr)
+	stats, err := ctx.GetMetadataBackend().GetUserStatistics(ctx.GetUser().ID, tokenPtr)
 	if err != nil {
 		ctx.InternalServerError("unable to get user statistics", err)
 		return
@@ -180,14 +159,7 @@ func DeleteAccount(ctx *context.Context, resp http.ResponseWriter, req *http.Req
 		return
 	}
 
-	// Get user from context
-	user := ctx.GetUser()
-	if user == nil {
-		ctx.Unauthorized("missing user, please login first")
-		return
-	}
-
-	_, err := ctx.GetMetadataBackend().DeleteUser(user.ID)
+	_, err := ctx.GetMetadataBackend().DeleteUser(ctx.GetUser().ID)
 	if err != nil {
 		ctx.InternalServerError("unable to delete user account", err)
 		return
@@ -209,19 +181,12 @@ func isValidTokenFormat(token string) bool {
 	return common.ValidateTokenChecksum(token)
 }
 
-// getUserAndTokenStr extracts the authenticated user and an optional token
-// query parameter (validated format, no DB lookup).
-// This allows filtering by revoked tokens — the token doesn't need to exist.
-func getUserAndTokenStr(ctx *context.Context, req *http.Request) (user *common.User, tokenStr string, err error) {
-	user = ctx.GetUser()
-	if user == nil {
-		return nil, "", common.NewHTTPError("missing user, please login first", nil, http.StatusUnauthorized)
-	}
-
+// getTokenFilter returns the "token" query parameter, empty if there is none.
+// The token doesn't need to exist: the uploads of a revoked token can still be listed.
+func getTokenFilter(req *http.Request) (tokenStr string, err error) {
 	tokenStr = req.URL.Query().Get("token")
 	if tokenStr != "" && !isValidTokenFormat(tokenStr) {
-		return nil, "", common.NewHTTPError("invalid token format", nil, http.StatusBadRequest)
+		return "", common.NewHTTPError("invalid token format", nil, http.StatusBadRequest)
 	}
-
-	return user, tokenStr, nil
+	return tokenStr, nil
 }

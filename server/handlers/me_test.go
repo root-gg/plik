@@ -56,18 +56,6 @@ func TestGetUser(t *testing.T) {
 	require.Equal(t, user.Tokens[0].Comment, userResult.Tokens[0].Comment, "invalid token comment")
 }
 
-func TestGetUserNoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/me", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	UserInfo(ctx, rr, req)
-
-	context.TestUnauthorized(t, rr, "missing user, please login first")
-}
-
 func TestDeleteUser(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
@@ -92,18 +80,6 @@ func TestDeleteUser(t *testing.T) {
 	require.Equal(t, string(respBody), "ok", "invalid response body")
 }
 
-func TestDeleteUserNoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("DELETE", "/me", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	DeleteAccount(ctx, rr, req)
-
-	context.TestUnauthorized(t, rr, "missing user, please login first")
-}
-
 func TestDeleteUserDisabled(t *testing.T) {
 	config := common.NewConfiguration()
 	config.FeatureDeleteAccount = common.FeatureDisabled
@@ -126,7 +102,7 @@ func TestDeleteUserDisabled(t *testing.T) {
 	// The route of the admins also accepts the user's own ID
 	req = mux.SetURLVars(req, map[string]string{"userID": user.ID})
 	rr = ctx.NewRecorder(req)
-	middleware.User(ctx, handlerFor(ctx, DeleteAccount)).ServeHTTP(rr, req)
+	middleware.SelfOrAdmin(ctx, handlerFor(ctx, DeleteAccount)).ServeHTTP(rr, req)
 
 	context.TestBadRequest(t, rr, "delete account is not enabled")
 }
@@ -201,18 +177,6 @@ func TestGetUserUploads(t *testing.T) {
 	err = json.Unmarshal(respBody, &response)
 	require.NoError(t, err, "unable to unmarshal response body %s", respBody)
 	require.Equal(t, 2, len(response.Results), "invalid upload count")
-}
-
-func TestGetUserUploadsNoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/me/uploads", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetUserUploads(ctx, rr, req)
-
-	context.TestUnauthorized(t, rr, "missing user, please login first")
 }
 
 func TestGetUserUploadsWithToken(t *testing.T) {
@@ -314,18 +278,6 @@ func TestGetUserTokens(t *testing.T) {
 	require.Equal(t, 2, len(response.Results), "invalid upload count")
 }
 
-func TestGetUserTokensNoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/me/uploads", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetUserTokens(ctx, rr, req)
-
-	context.TestUnauthorized(t, rr, "missing user, please login first")
-}
-
 func TestGetUserTokensApiTokensDisabled(t *testing.T) {
 	config := common.NewConfiguration()
 	config.FeatureApiTokens = common.FeatureDisabled
@@ -377,18 +329,6 @@ func TestRemoveUserUploads(t *testing.T) {
 	require.NoError(t, err, "unable to read response body")
 
 	require.Equal(t, "2 uploads removed", string(respBody), "Invalid result message")
-}
-
-func TestRemoveUserUploadsNoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("DELETE", "/me/uploads", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	RemoveUserUploads(ctx, rr, req)
-
-	context.TestUnauthorized(t, rr, "missing user, please login first")
 }
 
 func TestRemoveUserUploadsWithToken(t *testing.T) {
@@ -552,16 +492,4 @@ func TestGetUserStatisticsInvalidToken(t *testing.T) {
 	GetUserStatistics(ctx, rr, req)
 
 	context.TestBadRequest(t, rr, "invalid token format")
-}
-
-func TestGetUserStatisticsNoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/me/stats", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetUserStatistics(ctx, rr, req)
-
-	context.TestUnauthorized(t, rr, "please login first")
 }

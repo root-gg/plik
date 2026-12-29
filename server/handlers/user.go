@@ -12,12 +12,6 @@ import (
 
 // CreateUser create a new user
 func CreateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	// Double check authorization
-	if !ctx.IsAdmin() {
-		ctx.Forbidden("you need administrator privileges")
-		return
-	}
-
 	// Read request body
 	defer func() { _ = req.Body.Close() }()
 	body, err := io.ReadAll(req.Body)
@@ -79,12 +73,6 @@ func CreateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 // UpdateUser edit an existing user
 func UpdateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
 	user := ctx.GetUser()
-
-	// Double check authorization
-	if user == nil {
-		ctx.Unauthorized("you need to be authenticated, please login first")
-		return
-	}
 
 	// Read request body
 	defer func() { _ = req.Body.Close() }()

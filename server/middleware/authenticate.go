@@ -112,10 +112,6 @@ func Authenticate(allowToken bool) context.Middleware {
 				if user != nil {
 					// Save user in the request context
 					ctx.SetUser(user)
-
-					// Continue to the next middleware in the chain
-					next.ServeHTTP(resp, req)
-					return
 				}
 			}
 
@@ -140,13 +136,7 @@ func AuthenticatedOnly(ctx *context.Context, next http.Handler) http.Handler {
 // AdminOnly middleware to allow only admin users to the next middleware in the chain
 func AdminOnly(ctx *context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		user := ctx.GetUser()
-		if user == nil {
-			ctx.Unauthorized("you must be authenticated, please login first")
-			return
-		}
-
-		if !user.IsAdmin {
+		if !ctx.IsAdmin() {
 			ctx.Forbidden("you need administrator privileges")
 			return
 		}
