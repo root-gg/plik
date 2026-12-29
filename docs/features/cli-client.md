@@ -326,7 +326,7 @@ The `[SecureOptions]` table configures encryption backend-specific settings. Ava
 
 | Key | Backend | Description | Default |
 |-----|---------|-------------|---------|
-| `Passphrase` | age, openssl | Encryption passphrase (auto-generated if omitted) | — |
+| `Passphrase` | age, openssl | Encryption passphrase, between quotes (auto-generated if omitted, `"-"` to ask for it) | — |
 | `Recipient` | age | `@github_user`, `ssh://host`, URL, ssh key, or `age1…` | — |
 | `Cipher` | openssl | Cipher algorithm | `aes-256-cbc` |
 | `Options` | openssl | Additional command line options | `-md sha512 -pbkdf2 -iter 120000` |

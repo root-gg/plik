@@ -20,6 +20,13 @@ type Backend interface {
 //   - yes: don't ask before using keys downloaded over plain http
 //   - stderr: to print the generated passphrase and the warnings
 func NewCryptoBackend(name string, options map[string]any, yes bool, stderr io.Writer) (backend Backend, err error) {
+	// Passphrase = 12345678 in .plikrc, without quotes, would encrypt with a single character
+	if passphrase, found := options["Passphrase"]; found {
+		if _, ok := passphrase.(string); !ok {
+			return nil, errors.New("the Passphrase of .plikrc must be between quotes")
+		}
+	}
+
 	switch name {
 	case "openssl":
 		backend, err = openssl.NewOpenSSLBackend(options, stderr)

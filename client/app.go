@@ -92,6 +92,12 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 		}
 
 		var err error
+		if cli.Config.SecureOptions["Passphrase"] == "-" {
+			cli.Config.SecureOptions["Passphrase"], err = cli.Config.askSecret("passphrase")
+			if err != nil {
+				return err
+			}
+		}
 		cli.CryptoBackend, err = crypto.NewCryptoBackend(cli.Config.SecureMethod, cli.Config.SecureOptions, cli.Config.Yes, cli.Stderr)
 		if err != nil {
 			return fmt.Errorf("unable to initialize crypto backend: %w", err)

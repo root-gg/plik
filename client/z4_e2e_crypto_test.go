@@ -122,11 +122,11 @@ func TestCLI_PromptedPassphrase(t *testing.T) {
 func TestCLI_PromptedPassphraseStdin(t *testing.T) {
 	config := newTestConfig()
 	config.DisableStdin = false
+	config.SecureOptions["Passphrase"] = "-" // From .plikrc
 
 	_, err := runCLIExpectError(t, config, map[string]any{
-		"FILE":         []string{},
-		"-s":           true,
-		"--passphrase": "-",
+		"FILE": []string{},
+		"-s":   true,
 	})
 	require.ErrorContains(t, err, "can't ask for a passphrase without a terminal")
 }
