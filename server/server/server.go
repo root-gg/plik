@@ -198,9 +198,8 @@ func (ps *PlikServer) start() (err error) {
 		return fmt.Errorf("unable to initialize data backend : %s", err)
 	}
 
-	err = ps.initializeStreamBackend()
-	if err != nil {
-		return fmt.Errorf("unable to initialize stream backend : %s", err)
+	if ps.streamBackend == nil {
+		ps.streamBackend = stream.NewBackend(time.Duration(ps.config.GetStreamTimeout()) * time.Second)
 	}
 
 	err = ps.initializeAuthenticator()
@@ -586,15 +585,6 @@ func (ps *PlikServer) WithStreamBackend(backend data.Backend) *PlikServer {
 		ps.streamBackend = backend
 	}
 	return ps
-}
-
-// Initialize data backend from type found in configuration
-func (ps *PlikServer) initializeStreamBackend() (err error) {
-	if ps.streamBackend == nil && ps.config.FeatureStream != common.FeatureDisabled {
-		ps.streamBackend = stream.NewBackend(time.Duration(ps.config.GetStreamTimeout()) * time.Second)
-	}
-
-	return nil
 }
 
 // WithAuthenticator configure the session authenticator to use ( call before Start() )

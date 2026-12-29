@@ -149,7 +149,7 @@ A [data backend](https://root-gg.github.io/plik/backends/data) implements the th
 
 - `RemoveFile` must not fail if the file doesn't exist: the cleaning would try again forever.
 - What a backend needs to read a file again, such as the encryption key of S3, goes in `file.BackendDetails`. It never leaves the server.
-- `stream` isn't chosen in the configuration: it's there for the streamed uploads, unless `FeatureStream` is `disabled`. It keeps no content: the uploader waits until a download starts, or until `StreamTimeoutStr`. `RemoveFile` cancels the upload.
+- `stream` isn't chosen in the configuration: it's there for the streamed uploads. It keeps no content: the uploader waits until a download starts, or until `StreamTimeoutStr`. `RemoveFile` cancels the upload.
 - `testing` keeps the files in memory, for the tests.
 
 ## Metadata Backend

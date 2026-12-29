@@ -144,14 +144,23 @@ func TestNewPlikServerWithCustomBackends(t *testing.T) {
 	require.NotNil(t, ps.GetDataBackend(), "missing data backend")
 
 	ps.WithStreamBackend(data_test.NewBackend())
-	err = ps.initializeStreamBackend()
-	require.NoError(t, err, "invalid error")
 	require.NotNil(t, ps.GetStreamBackend(), "missing stream backend")
 
 	err = ps.initializeMetadataBackend()
 	require.NoError(t, err, "invalid error")
 	require.NotNil(t, ps.GetMetadataBackend(), "missing metadata backend")
 
+}
+
+// The streams created before the feature was disabled can still be deleted
+func TestStreamBackendFeatureDisabled(t *testing.T) {
+	ps := newPlikServer()
+	defer ps.ShutdownNow()
+
+	ps.streamBackend = nil
+	ps.config.FeatureStream = common.FeatureDisabled
+	require.NoError(t, ps.Start(), "unable to start plik server")
+	require.NotNil(t, ps.GetStreamBackend(), "missing stream backend")
 }
 
 func TestDataBackend(t *testing.T) {
