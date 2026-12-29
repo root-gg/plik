@@ -440,11 +440,11 @@ func TestGetUploadsNotAdmin(t *testing.T) {
 	createAdminUser(t, ctx)
 	ctx.GetUser().IsAdmin = false
 
-	req, err := http.NewRequest("GET", "/admin/users", bytes.NewBuffer([]byte{}))
+	req, err := http.NewRequest("GET", "/uploads", bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
 
 	rr := ctx.NewRecorder(req)
-	GetUsers(ctx, rr, req)
+	GetUploads(ctx, rr, req)
 
 	context.TestForbidden(t, rr, "you need administrator privileges")
 }
@@ -480,11 +480,11 @@ func TestGetUploadsMetadataBackendError(t *testing.T) {
 	err := ctx.GetMetadataBackend().Shutdown()
 	require.NoError(t, err, "unable to shutdown metadata backend")
 
-	req, err := http.NewRequest("GET", "/admin/users", bytes.NewBuffer([]byte{}))
+	req, err := http.NewRequest("GET", "/uploads", bytes.NewBuffer([]byte{}))
 	require.NoError(t, err, "unable to create new request")
 
 	rr := ctx.NewRecorder(req)
-	GetUsers(ctx, rr, req)
+	GetUploads(ctx, rr, req)
 
 	context.TestInternalServerError(t, rr, "database is closed")
 }

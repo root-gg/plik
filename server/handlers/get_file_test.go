@@ -544,8 +544,8 @@ func TestGetFileE2EEContentType(t *testing.T) {
 	upload := &common.Upload{E2EE: "age"}
 	upload.InitializeForTests()
 	file := upload.NewFile()
-	file.Name = "document.pdf"
-	file.Type = "application/pdf"
+	file.Name = "photo.png"
+	file.Type = "image/png"
 	file.Status = common.FileUploaded
 	createTestUpload(t, ctx, upload)
 

@@ -196,6 +196,12 @@ func TestLogout(t *testing.T) {
 	rr := ctx.NewRecorder(req)
 	Logout(ctx, rr, req)
 	context.TestOK(t, rr)
+
+	cookies := rr.Result().Cookies()
+	require.Len(t, cookies, 2, "missing session or xsrf cookie")
+	for _, cookie := range cookies {
+		require.Negative(t, cookie.MaxAge, "cookie %s not deleted", cookie.Name)
+	}
 }
 
 func TestGetRedirectionURL(t *testing.T) {

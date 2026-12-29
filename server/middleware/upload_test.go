@@ -251,7 +251,7 @@ func TestUploadUserToken(t *testing.T) {
 	Upload(ctx, common.DummyHandler).ServeHTTP(rr, req)
 
 	require.Equal(t, http.StatusOK, rr.Code, "invalid handler response status code")
-	require.NotNil(t, upload, ctx.GetUpload(), "invalid upload from context")
+	require.NotNil(t, ctx.GetUpload(), "missing upload from context")
 	require.Equal(t, upload.User, ctx.GetUpload().User, "invalid upload from context")
 	require.True(t, ctx.GetUpload().IsAdmin, "invalid upload admin status")
 }

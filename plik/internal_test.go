@@ -376,7 +376,7 @@ func TestMakeRequestDebugGetArchive(t *testing.T) {
 		os.Stderr = stderr
 	}()
 
-	req, err := http.NewRequest("GET", pc.URL+"/file", bytes.NewBufferString("display this request"))
+	req, err := http.NewRequest("GET", pc.URL+"/archive", bytes.NewBufferString("display this request"))
 	require.NoError(t, err, "unable to create request")
 
 	_, err = pc.makeRequest(req)
