@@ -78,7 +78,7 @@ Filter/sort state is appended as query parameters (e.g. `/#/admin/users?provider
 
 > **Security**: Token filter values are NOT included in admin upload URLs — they contain full API tokens that would leak in browser history, Referer headers, and shared links.
 
-**Sync strategy**: Tab changes use `router.push()` (creates history entries — back/forward works between tabs). Filter changes use `router.replace()` (avoids cluttering history with each filter tweak). Router constraints (`/:tab(stats|users|uploads)`) reject invalid tab segments.
+**Sync strategy**: Tab changes use `router.push()` (creates history entries — back/forward works between tabs). The uploads tab of both views is `UploadList`: a click on a filter only does a `router.push()`, and a watcher loads the list with the filters of the URL. Filter changes in the users tab use `router.replace()` (avoids cluttering history with each filter tweak). Router constraints (`/:tab(stats|users|uploads)`) reject invalid tab segments.
 
 > **Gotcha**: Don't build a URL from `window.location.pathname`, it can be a short link. Use `base` from `address.js`.
 
@@ -556,14 +556,14 @@ App.vue
 │   ├── ErrorBanner        — inline dismissible error banner
 │   ├── CopyButton         — clipboard copy for tokens
 │   ├── EditUserModal      — shared edit-user modal (quotas, name, email, password)
-│   ├── UploadControls     — sort/order/badge filters with active-filters slot
-│   └── UploadCard         — shared upload card (first line of the comment, files with status badges and download counts, tokens, actions)
+│   └── UploadList         — uploads tab, shared with AdminView: loads the pages, filters, deletes
+│       ├── UploadControls — sort/order/badge filters with active-filters slot
+│       └── UploadCard     — one upload (first line of the comment, files with status badges and download counts, user, token, actions)
 ├── AdminView.vue          — admin panel (stats/users/uploads)
 │   ├── DailyStats         — total and bar chart of each metric over the last 30 days (plain HTML, no chart library)
 │   ├── ErrorBanner        — inline dismissible error banner
 │   ├── EditUserModal      — shared edit-user modal (quotas always shown)
-│   ├── UploadControls     — sort/order/badge filters with active-filters slot
-│   └── UploadCard         — shared upload card (with user column)
+│   └── UploadList         — uploads tab, of all the users
 ├── ClientsView.vue        — CLI client downloads (from embedded build info)
 └── CLIAuthView.vue        — CLI device auth approval (displays code, approves session)
 ```
@@ -757,7 +757,7 @@ Language management follows the **exact same pattern as themes**:
 
 ### Key Namespaces
 
-Keys are grouped by component: `common.*`, `header.*`, `uploadSidebar.*`, `downloadSidebar.*`, `fileRow.*`, `badges.*`, `uploadView.*`, `downloadView.*`, `homeView.*`, `adminView.*`, `loginView.*`, `clientsView.*`, `cliAuth.*`, `errorView.*`, `editUser.*`, `uploadCard.*`, `uploadControls.*`, `api.*`, `languagePicker.*`.
+Keys are grouped by component: `common.*`, `header.*`, `uploadSidebar.*`, `downloadSidebar.*`, `fileRow.*`, `badges.*`, `uploadView.*`, `downloadView.*`, `homeView.*`, `adminView.*`, `loginView.*`, `clientsView.*`, `cliAuth.*`, `errorView.*`, `editUser.*`, `uploadCard.*`, `uploadList.*`, `uploadControls.*`, `api.*`, `languagePicker.*`.
 
 ### Adding a New Locale
 

@@ -1,13 +1,12 @@
 <script setup>
-import { ref, onMounted, computed, watch, nextTick } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { auth, logout } from '../authStore.js'
 import { config, isFeatureEnabled } from '../config.js'
 import ErrorBanner from '../components/ErrorBanner.vue'
-import UploadControls from '../components/UploadControls.vue'
 import {
-    getUserUploads, deleteUserUploads, removeUpload,
+    deleteUserUploads,
     getUserTokens, createToken, revokeToken,
     deleteAccount, updateUser, getUserStatistics
 } from '../api.js'
@@ -18,33 +17,15 @@ import {
 import CopyButton from '../components/CopyButton.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EditUserModal from '../components/EditUserModal.vue'
-import UploadCard from '../components/UploadCard.vue'
+import UploadList from '../components/UploadList.vue'
 
 const router = useRouter()
 const route = useRoute()
 const { t: $t } = useI18n()
 
-// ── Display mode ──
-const tokenFilter = ref(null)
-
 // ── Uploads ──
-const uploads = ref([])
-const uploadsCursor = ref(null)
-const uploadsLoading = ref(false)
-const uploadsTotal = ref(null)
-const uploadsSortBy = ref('date')
-const uploadsSortOrder = ref('desc')
-
-// Badge filters — false = no filter, true = only matching
-const badgeFilters = ref({
-    oneShot: false,
-    removable: false,
-    stream: false,
-    extendTTL: false,
-    password: false,
-    e2ee: false,
-})
-const BADGE_FILTER_KEYS = ['oneShot', 'removable', 'stream', 'extendTTL', 'password', 'e2ee']
+const uploadList = ref(null)
+const tokenFilter = ref('') // show only the uploads of this token
 
 // ── Tokens ──
 const tokens = ref([])
@@ -91,65 +72,10 @@ const effectiveDefaultTTL = computed(() => {
     return cfgTTL
 })
 
-// ── Token lookup map (token → comment) ──
-const tokenMap = computed(() => {
-    const map = {}
-    for (const t of tokens.value) {
-        map[t.token] = t.comment || ''
-    }
-    return map
-})
-
-function tokenLabel(tokenStr) {
-    if (!tokenStr) return ''
-    const comment = tokenMap.value[tokenStr]
-    if (comment) return comment
-    return tokenStr
-}
+// Comment of each token, shown on its uploads
+const tokenComments = computed(() => Object.fromEntries(tokens.value.map(({ token, comment }) => [token, comment])))
 
 // ── Uploads API ──
-async function loadUploads(more = false) {
-    uploadsLoading.value = true
-    try {
-        const opts = { limit: 50 }
-        if (tokenFilter.value) opts.token = tokenFilter.value
-        if (more && uploadsCursor.value) opts.after = uploadsCursor.value
-        if (uploadsSortBy.value !== 'date') opts.sort = uploadsSortBy.value
-        if (uploadsSortOrder.value !== 'desc') opts.order = uploadsSortOrder.value
-        // Badge filters
-        for (const key of BADGE_FILTER_KEYS) {
-            if (badgeFilters.value[key]) opts[key] = true
-        }
-        const data = await getUserUploads(opts)
-        if (more) {
-            uploads.value = [...uploads.value, ...data.results]
-        } else {
-            uploads.value = data.results || []
-        }
-        uploadsCursor.value = data.after || null
-        uploadsTotal.value = data.total ?? null
-    } catch (err) {
-        error.value = $t('homeView.failedToLoadUploads')
-    } finally {
-        uploadsLoading.value = false
-    }
-}
-
-async function handleDeleteUpload(upload) {
-    confirm.value = {
-        message: $t('homeView.deleteUploadConfirm', { id: upload.id }),
-        action: async () => {
-            try {
-                await removeUpload(upload.id, upload.uploadToken)
-                uploads.value = uploads.value.filter(u => u.id !== upload.id)
-            } catch (err) {
-                error.value = $t('homeView.failedToDeleteUpload')
-            }
-            confirm.value = null
-        }
-    }
-}
-
 async function handleDeleteAllUploads() {
     const label = tokenFilter.value ? $t('homeView.allUploadsForToken', { token: tokenFilter.value }) : $t('homeView.allYourUploads')
     confirm.value = {
@@ -157,64 +83,13 @@ async function handleDeleteAllUploads() {
         action: async () => {
             try {
                 await deleteUserUploads(tokenFilter.value)
-                uploads.value = []
-                uploadsCursor.value = null
+                uploadList.value?.loadUploads()
             } catch (err) {
                 error.value = $t('homeView.failedToDeleteUploads')
             }
             confirm.value = null
         }
     }
-}
-
-function filterByToken(token) {
-    tokenFilter.value = token
-    uploads.value = []
-    uploadsCursor.value = null
-    if (display.value === 'uploads') {
-        loadUploads()
-    } else {
-        router.push('/home/uploads')
-    }
-}
-
-function clearTokenFilter() {
-    tokenFilter.value = null
-    uploads.value = []
-    uploadsCursor.value = null
-    loadUploads()
-}
-
-function toggleBadgeFilter(key) {
-    badgeFilters.value[key] = !badgeFilters.value[key]
-    uploads.value = []
-    uploadsCursor.value = null
-    internalNav = true
-    router.push({ query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads() // Intentional: reads from refs directly, not URL, so safe before push resolves
-}
-
-function changeSortBy(val) {
-    if (val === uploadsSortBy.value) return
-    uploadsSortBy.value = val
-    uploads.value = []
-    uploadsCursor.value = null
-    internalNav = true
-    router.push({ query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads()
-}
-
-function changeSortOrder(val) {
-    if (val === uploadsSortOrder.value) return
-    uploadsSortOrder.value = val
-    uploads.value = []
-    uploadsCursor.value = null
-    internalNav = true
-    router.push({ query: currentUploadsQuery() })
-        .finally(() => nextTick(() => { internalNav = false }))
-    loadUploads()
 }
 
 // ── Tokens API ──
@@ -337,8 +212,9 @@ function showStats() {
     router.push('/home/stats')
 }
 
-function showUploads() {
-    tokenFilter.value = null
+/** Uploads of a token, or all of them */
+function showUploads(token = '') {
+    tokenFilter.value = token
     router.push('/home/uploads')
 }
 
@@ -346,78 +222,20 @@ function showTokens() {
     router.push('/home/tokens')
 }
 
-// Build query params from current uploads tab filter state (omits defaults, excludes token)
-function currentUploadsQuery() {
-    const q = {
-        sort: uploadsSortBy.value !== 'date' ? uploadsSortBy.value : undefined,
-        order: uploadsSortOrder.value !== 'desc' ? uploadsSortOrder.value : undefined,
-    }
-    for (const key of BADGE_FILTER_KEYS) {
-        if (badgeFilters.value[key]) q[key] = 'true'
-    }
-    return q
-}
-
-// ── Route → state sync ──
-
-// Guard flag: suppresses watchers during programmatic navigation so they
-// don't double-load or overwrite state the caller already set up.
-let internalNav = false
-watch(display, (tab, prevTab) => {
-    if (tab === prevTab || internalNav) return
+watch(display, tab => {
     if (tab === 'stats') {
         loadUserStats()
-    } else if (tab === 'uploads') {
-        uploadsSortBy.value = route.query.sort || 'date'
-        uploadsSortOrder.value = route.query.order || 'desc'
-        for (const key of BADGE_FILTER_KEYS) {
-            badgeFilters.value[key] = route.query[key] === 'true'
-        }
-        uploads.value = []
-        loadUploads()
-    } else if (tab === 'tokens') {
-        if (isFeatureEnabled('api_tokens')) {
-            loadTokens()
-        }
-    }
-})
-
-// Filter changes within the uploads tab (query-based) — triggers on back/forward
-watch(() => route.query, (query, oldQuery) => {
-    if (internalNav || route.params.tab !== 'uploads') return
-    const changed = query.sort !== oldQuery?.sort ||
-                    query.order !== oldQuery?.order ||
-                    BADGE_FILTER_KEYS.some(k => query[k] !== oldQuery?.[k])
-    if (changed) {
-        uploadsSortBy.value = query.sort || 'date'
-        uploadsSortOrder.value = query.order || 'desc'
-        for (const key of BADGE_FILTER_KEYS) {
-            badgeFilters.value[key] = query[key] === 'true'
-        }
-        uploads.value = []
-        uploadsCursor.value = null
-        loadUploads()
+    } else if (tab === 'tokens' && isFeatureEnabled('api_tokens')) {
+        loadTokens()
     }
 })
 
 // ── Init ──
 onMounted(() => {
-    const tab = display.value
-
     if (isFeatureEnabled('api_tokens')) {
-        loadTokens()  // needed for token comment lookup map
+        loadTokens() // for the tokens tab, and for the comments of the tokens in the uploads tab
     }
-
-    if (tab === 'uploads') {
-        // Restore badge filters from URL
-        uploadsSortBy.value = route.query.sort || 'date'
-        uploadsSortOrder.value = route.query.order || 'desc'
-        for (const key of BADGE_FILTER_KEYS) {
-            badgeFilters.value[key] = route.query[key] === 'true'
-        }
-        loadUploads()
-    } else if (tab !== 'tokens') {
-        // tokens already loaded above via loadTokens()
+    if (display.value === 'stats') {
         loadUserStats()
     }
 })
@@ -469,7 +287,7 @@ onMounted(() => {
             {{ $t('homeView.stats') }}
           </button>
 
-          <button @click="showUploads"
+          <button @click="showUploads()"
                   :class="display === 'uploads'
                     ? 'bg-accent-500/10 text-accent-400 border-l-2 border-accent-400'
                     : 'text-surface-300 hover:text-surface-100 hover:bg-surface-700/50 border-l-2 border-transparent'"
@@ -610,62 +428,11 @@ onMounted(() => {
         </template>
 
         <!-- ─── Uploads View ─── -->
-        <template v-if="display === 'uploads'">
-
-          <UploadControls
-            :sort-by="uploadsSortBy"
-            :sort-order="uploadsSortOrder"
-            :badge-filters="badgeFilters"
-            :show-extend-t-t-l="isFeatureEnabled('extendTTL')"
-            @update:sort-by="changeSortBy"
-            @update:sort-order="changeSortOrder"
-            @toggle-filter="toggleBadgeFilter"
-          >
-            <template #active-filters v-if="tokenFilter">
-              <div class="flex flex-wrap items-center gap-3">
-                <div class="flex items-center gap-1.5 text-surface-300">
-                  <svg class="w-3.5 h-3.5 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                  </svg>
-                  token: <span class="font-mono text-accent-400 truncate max-w-[20ch] inline-block align-bottom" :title="tokenFilter">{{ tokenFilter }}</span>
-                  <button @click="clearTokenFilter" class="text-surface-500 hover:text-surface-100">×</button>
-                </div>
-              </div>
-            </template>
-          </UploadControls>
-
-          <!-- Loading -->
-          <div v-if="uploadsLoading && uploads.length === 0"
-               class="text-center py-12 text-surface-500">
-            {{ $t('homeView.loadingUploads') }}
-          </div>
-
-          <!-- Empty state -->
-          <div v-else-if="uploads.length === 0"
-               class="text-center py-12 text-surface-500">
-            {{ $t('homeView.noUploadsYet') }}
-          </div>
-
-          <!-- Upload cards -->
-          <div class="space-y-3">
-            <UploadCard v-for="upload in uploads" :key="upload.id"
-                        :upload="upload"
-                        :token-label="tokenLabel(upload.token)"
-                        @delete="handleDeleteUpload"
-                        @filter-token="filterByToken" />
-          </div>
-
-          <!-- Load more -->
-          <div v-if="uploadsCursor" class="mt-4">
-            <button @click="loadUploads(true)"
-                    class="w-full glass-card p-3 text-sm text-surface-400 hover:text-surface-100
-                           hover:bg-surface-700/30 transition-colors text-center"
-                    :disabled="uploadsLoading">
-              {{ uploadsLoading ? $t('common.loading') : $t('homeView.loadMoreUploads') }}
-            </button>
-          </div>
-        </template>
+        <UploadList v-if="display === 'uploads'"
+                    ref="uploadList"
+                    v-model:token="tokenFilter"
+                    :token-comments="tokenComments"
+                    @error="error = $event" />
 
         <!-- ─── Tokens View ─── -->
         <template v-if="display === 'tokens' && isFeatureEnabled('api_tokens')">
@@ -708,7 +475,7 @@ onMounted(() => {
               <div class="flex-1 min-w-0 space-y-1">
                 <p v-if="token.comment" class="text-sm text-surface-200 truncate">{{ token.comment }}</p>
                 <div class="flex items-center gap-2">
-                  <button @click="filterByToken(token.token)"
+                  <button @click="showUploads(token.token)"
                           class="font-mono text-xs text-accent-400/70 hover:text-accent-300 transition-colors
                                  truncate text-left"
                           :title="$t('homeView.showUploadsForToken')">

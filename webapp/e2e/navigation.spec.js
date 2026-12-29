@@ -66,7 +66,7 @@ test.describe('Home view tab routing', () => {
         await page.waitForLoadState('networkidle')
 
         // Should show uploads content (empty state or upload cards)
-        const content = page.getByText('No uploads yet').or(page.locator('.glass-card'))
+        const content = page.getByText('No uploads').or(page.locator('.glass-card'))
         await expect(content.first()).toBeVisible({ timeout: 5_000 })
     })
 
@@ -109,7 +109,7 @@ test.describe('Home view tab routing', () => {
         // Back: tokens → uploads
         await page.goBack()
         await page.waitForURL(/home\/uploads/)
-        const uploadsContent = page.getByText('No uploads yet').or(page.locator('.glass-card'))
+        const uploadsContent = page.getByText('No uploads').or(page.locator('.glass-card'))
         await expect(uploadsContent.first()).toBeVisible({ timeout: 5_000 })
 
         // Back: uploads → stats
