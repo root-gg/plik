@@ -203,8 +203,9 @@ func TestAuthenticatePasswordChanged(t *testing.T) {
 	sessionCookie, _, err := ctx.GetAuthenticator().GenAuthCookies(user)
 	require.NoError(t, err, "unable to generate session cookie")
 
+	before := *user
 	user.Password = "new password hash"
-	err = ctx.GetMetadataBackend().UpdateUser(user)
+	err = ctx.GetMetadataBackend().UpdateUser(&before, user)
 	require.NoError(t, err, "unable to update user")
 
 	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
