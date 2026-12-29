@@ -156,6 +156,7 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 			cmd, err := cli.getFileCommand(file)
 			if err != nil {
 				cli.errorf("Unable to get download command for file %s : %s\n", file.Name, err)
+				continue
 			}
 			cli.errorf("%s\n", cmd)
 		}
@@ -197,12 +198,14 @@ func (cli *PlikCLI) Run(client *plik.Client) error {
 				URL, err := file.GetURL()
 				if err != nil {
 					cli.errorf("Unable to get download command for file %s : %s\n", file.Name, err)
+					continue
 				}
 				commands = append(commands, URL.String())
 			} else {
 				cmd, err := cli.getFileCommand(file)
 				if err != nil {
 					cli.errorf("Unable to get download command for file %s : %s\n", file.Name, err)
+					continue
 				}
 				commands = append(commands, cmd)
 			}
@@ -284,8 +287,13 @@ func (cli *PlikCLI) getFileCommand(file *plik.File) (command string, err error) 
 	if err != nil {
 		return "", err
 	}
-	// Not shellQuote, cmd.exe only knows double quotes. The shell replaces a $ in them
-	command += fmt.Sprintf(` "%s"`, strings.ReplaceAll(URL.String(), "$", "%24"))
+	// The server chooses this link: it could be an option of curl, and a query can contain any quote
+	if !webURLRe.MatchString(URL.String()) || URL.RawQuery != "" {
+		return "", fmt.Errorf("invalid download link %q", URL)
+	}
+	// Not shellQuote, cmd.exe only knows double quotes. String() has escaped the other characters that a shell reads
+	escape := strings.NewReplacer(`"`, "%22", "$", "%24", "!", "%21")
+	command += fmt.Sprintf(` "%s"`, escape.Replace(URL.String()))
 
 	// If Ssl
 	if cli.Config.Secure {

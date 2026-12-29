@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"strings"
@@ -9,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/root-gg/plik/plik"
 	"github.com/root-gg/plik/server/common"
 )
 
@@ -200,6 +203,31 @@ func TestCLI_DownloadCommandQuotes(t *testing.T) {
 	content, err := os.ReadFile(cmd.Dir + "/" + name)
 	require.NoError(t, err)
 	require.Equal(t, testContent, string(content))
+}
+
+// The link comes from the server, a malicious one must not run anything on the computer of the user
+func TestDownloadCommandMaliciousServer(t *testing.T) {
+	for downloadURL, expected := range map[string]string{
+		`http://a"$!b.com`:        `curl -s "http://a%22%24%21b.com/file/upload/file/name" > 'name'`,
+		"http://a.com/\\`“":       `curl -s "http://a.com/%5C%60%E2%80%9C/file/upload/file/name" > 'name'`,
+		"http://a.com?”;calc;“":   "", // PowerShell reads them as double quotes
+		"-K//files.example.com/a": "", // an option of curl
+		"gopher://127.0.0.1:6379": "", // curl can send commands to another program
+	} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "upload", "downloadURL": downloadURL, "files": []any{map[string]any{"id": "file", "fileName": "name"}}})
+		}))
+		defer server.Close()
+
+		upload, err := plik.NewClient(server.URL).GetUpload("upload")
+		require.NoError(t, err)
+
+		command, err := NewPlikCLI(NewUploadConfig()).getFileCommand(upload.Files()[0])
+		require.Equal(t, expected, command)
+		if expected == "" {
+			require.ErrorContains(t, err, "invalid download link")
+		}
+	}
 }
 
 func TestCLI_Comments(t *testing.T) {
