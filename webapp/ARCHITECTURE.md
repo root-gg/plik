@@ -1,1106 +1,190 @@
-# Plik Webapp — Architecture & Gotchas
+# Architecture — Web App (`webapp/`)
 
-> Non-obvious details, design decisions, and pitfalls that agents should know before iterating on this codebase. For system-wide overview, see the root [ARCHITECTURE.md](../ARCHITECTURE.md).
-
----
-
-## Tech Stack
-
-| Layer       | Tech                          |
-|-------------|-------------------------------|
-| Framework   | Vue 3 (Composition API, `<script setup>`) |
-| Router      | Vue Router 5, hash addresses (`#/`) except short links |
-| i18n        | vue-i18n v11 (Composition API mode, `useI18n()` / global `$t()`) |
-| Styling     | Tailwind CSS v4 (via `@import "tailwindcss"`) with custom `@utility` and `@theme` blocks |
-| Code Editor | CodeMirror 6 (`@codemirror/language-data` for syntax, `@codemirror/theme-one-dark`) |
-| Build       | Vite                          |
-| HTTP        | `fetch()` for JSON APIs, `XMLHttpRequest` for file uploads (progress tracking) |
-| Backend     | Go (Plik server, serves the SPA from `webapp/dist/` via `http.FileServer`) |
+> How the web app works inside, and what not to break. For the API that it calls, the states of a file and the access rules, see the root [ARCHITECTURE.md](../ARCHITECTURE.md). For what the users see, see [Web UI](https://root-gg.github.io/plik/features/web-ui).
 
 ---
 
-## Routing & URL Format
+## Where to Look
 
-The address of a page starts with `/#/`, except the page of an upload with a short link:
+The web app is a Vue 3 single-page application, built with Vite and Tailwind CSS. `npm run build` writes it to `dist/`, and the server sends these files as they are.
 
-| Route          | View            | Purpose                                   |
-|----------------|-----------------|-------------------------------------------|
-| `/#/`          | `RootView`      | Upload (no query) or Download (`?id=...`) |
-| `/k7m2-x9qr`   | `RootView`      | Download, for the router it is `/?id=k7m2-x9qr` |
-| `/#/login`     | `LoginView`     | Local + OAuth login                       |
-| `/#/home`      | `HomeView`      | User dashboard (uploads, tokens, account) |
-| `/#/admin`     | `AdminView`     | Admin panel (stats, users, all uploads)   |
-| `/#/clients`   | `ClientsView`   | CLI client downloads                      |
-| `/#/cli-auth`  | `CLIAuthView`   | Approve CLI device auth login             |
-| `/#/upload/:id`| (redirect)      | Legacy URL → `/?id=:id`                   |
+| To change | Look in `src/` |
+|-----------|----------------|
+| A page | `views/`: one file per page. `RootView` chooses between the upload page and the page of an upload |
+| The address of a page, who can open it | `address.js`, `router.js` |
+| A call to the server | `api.js` |
+| An option of an upload | `views/UploadView.vue`, `components/UploadSidebar.vue` and `components/UploadBadges.vue` |
+| How files are sent, shown and downloaded | `views/DownloadView.vue`, `components/FileRow.vue` |
+| The session, acting as another user | `authStore.js` |
+| What the server allows | `config.js`: the answer of `GET /config`, and the functions that read the feature flags |
+| Name, themes, languages, other customizations | `settings.js`, `public/settings.json`, `public/themes/` |
+| Texts | `src/locales/*.json` |
 
-Admin link (upload-level): `/#/?id=<uploadId>&uploadToken=<token>`
-Deep link to a specific file: `/#/?id=<uploadId>&file=<fileId>`
-Deep link to a media timestamp: `/#/?id=<uploadId>&file=<fileId>&t=<seconds>`
+There is no state library. The state shared by several pages is in small modules, such as `config.js` or `authStore.js`, that export a reactive object.
 
-With a short link, these options come after a `#`: `/k7m2-x9qr#file=<fileId>&t=<seconds>`. The server never sees what follows a `#`, so a short link can hold a passphrase or an upload token.
+## Start
 
-`address.js` converts between the two (`toAddress()`, `toRoute()`) and builds every link to an upload page (`getUploadURL()`).
+`main.js` shows the page when all of this is done, in this order:
 
-`RootView.vue` checks `route.query.id` — if present, renders `DownloadView`; otherwise `UploadView`.
+1. The configuration of the server and `settings.json` are loaded at the same time.
+2. The session is checked with `GET /me`. The configuration tells if there are sessions, the settings which themes and languages a user can have.
+3. The router starts. It needs both the configuration and the user to know if a page needs a login.
 
-### Tab Routes & Filter Query Parameters
-
-HomeView and AdminView use path-based tab segments for the active tab and query parameters for filter state, enabling bookmarking, sharing, and browser back/forward navigation.
-
-**HomeView** — `/#/home/:tab`:
-
-| Path | Tab |
-|------|-----|
-| `/#/home/stats` | Stats (default — `/#/home` redirects here) |
-| `/#/home/uploads` | Uploads |
-| `/#/home/tokens` | Tokens |
-
-> **Security**: Token filter values (raw UUIDs) are intentionally NOT included in the URL. They remain in-memory only.
-
-**AdminView** — `/#/admin/:tab`:
-
-| Path | Tab |
-|------|-----|
-| `/#/admin/stats` | Stats (default — `/#/admin` redirects here) |
-| `/#/admin/users` | Users |
-| `/#/admin/uploads` | Uploads |
-
-Filter/sort state is appended as query parameters (e.g. `/#/admin/users?provider=local&admin=true`):
-
-| Param | Values | Default | Tab | Notes |
-|-------|--------|---------|-----|-------|
-| `user` | user ID | — | uploads | Filter uploads by user |
-| `sort` | `date`, `size`, `downloads` | `date` | uploads/users | Sort field (`downloads`: uploads only) |
-| `order` | `desc`, `asc` | `desc` | uploads/users | Sort direction |
-| `provider` | `local`, `google`, `github`, `ovh`, `oidc` | — | users | Filter by auth provider |
-| `admin` | `true`, `false` | — | users | Filter by admin role |
-
-> **Security**: Token filter values are NOT included in admin upload URLs — they contain full API tokens that would leak in browser history, Referer headers, and shared links.
-
-**Sync strategy**: Tab changes use `router.push()` (creates history entries — back/forward works between tabs). The uploads tab of both views is `UploadList`: a click on a filter only does a `router.push()`, and a watcher loads the list with the filters of the URL. Filter changes in the users tab use `router.replace()` (avoids cluttering history with each filter tweak). Router constraints (`/:tab(stats|users|uploads)`) reject invalid tab segments.
-
-> **Gotcha**: Don't build a URL from `window.location.pathname`, it can be a short link. Use `base` from `address.js`.
-
-### Auth Navigation Guard
-
-The router's `beforeEach` guard sends the users who must log in to `/#/login`, then to the page they wanted. `requiresLogin(to)` in `router.js` is the only place with this rule:
-
-1. **`requiresAuth` routes** (`/#/home`, `/#/admin`, `/#/cli-auth`): always.
-2. **Forced authentication** (`config.feature_authentication === "forced"`): all the other routes, except:
-   - The login page itself (`to.name === 'login'`)
-   - CLI client downloads (`to.name === 'clients'`) — so users can get the CLI without logging in
-   - Download pages (`to.name === 'root' && to.query.id`) — so shared links still work
-
-**`requiresAdmin` routes** (`/#/admin`) redirect the other users to `/`.
-
-When the server configuration could not be loaded (`config.error`) or the session could not be checked (`auth.error`), the guard lets every route through: `App.vue` shows the error instead of the page.
-
-> **Gotcha**: In `main.js`, `app.use(router)` is called inside the `Promise.all([loadConfig(), loadSettings()]).then(checkSession).then(...)` callback, NOT before it. This is critical because the router's navigation guards rely on `config.feature_authentication` being loaded, and the UI needs settings (name, background, custom CSS/JS) resolved before rendering. Installing the router before these load would cause the forced-auth guard to see default values and the UI to flash with empty branding.
-
-**Coming back to the wanted page**: the guard saves it in `sessionStorage` (`plik-auth-redirect` key), because a login with a provider (Google, GitHub, OIDC, OVH) leaves the webapp. Every login ends on `/#/login`: the provider logins are sent there by the server, `LoginView` goes there after a local login. The guard then sends the user to the saved page, or to `/`.
+If the server can't answer, `App.vue` shows the error instead of the page. A 401 or a 403 from `/me` only means that nobody is logged in.
 
 ---
 
-## Upload Token (Admin Auth)
+## Addresses
 
-### How it works
+The router only knows one address for the page of an upload: `/?id=<upload ID>`. `address.js` converts it to the one of the address bar:
 
-The Plik server generates an `uploadToken` when an upload is created. This token grants admin access (add/remove files, delete upload). It is returned as part of the upload JSON response.
+| Address bar | Page |
+|-------------|------|
+| `/#/?id=<upload ID>&file=...` | An upload |
+| `/k7m2-x9qr#file=...` | The same with a short link |
+| `/#/login`, `/#/home/uploads`... | The other pages |
 
-### Token lifecycle
+- **What can be secret stays after the `#`**: the browser doesn't send it to the server. It can be the passphrase (`key`) or the upload token (`uploadToken`). The page removes both from the address as soon as it has read them.
+- **Always build a link with `getUploadURL()` or `getUploadRoute()`**, and start the others with `base`. With a short link, the path of the page isn't the root of the web app.
+- **Plik can be served under a path**, such as `/plik/`. The path isn't known when the web app is built, so `index.html`, the themes, the flags and `settings.json` have relative addresses. Don't start one with `/`.
+- `getFileURL()` gives the link to share. `getPreviewURL()` is for what the page itself shows: the server doesn't count it as a download, and it never uses the short link. A short link stays the same when a file is replaced, so the browser would show the old one.
 
-```
-UploadView creates upload → server returns { id, uploadToken, ... }
-  ↓
-Token stored in memory (tokenStore.js) via setToken(id, token)
-  ↓
-Router navigates to /?id=<id>  (NO token in URL)
-  ↓
-DownloadView reads token from getToken(id) → sends as X-UploadToken header
-```
+### Pages That Need a Login
 
-### Admin URL sharing
+`requiresLogin()` in `router.js` is the only place with this rule. When authentication is `forced`, the login page, the page of an upload and the page of the clients stay public.
 
-The **Admin URL** (shown in DownloadView sidebar) is the only way to share admin access:
-```
-http://host/#/?id=<id>&uploadToken=<token>
-```
-
-When someone opens an admin URL:
-1. `onMounted` in DownloadView reads `uploadToken` from `route.query`
-2. Stores it in memory via `setToken(id, token)`
-3. **Immediately strips it from the URL** via `router.replace()` to prevent accidental sharing
-
-### Key rules
-
-- **Never persist tokens** to `localStorage`, `sessionStorage`, or cookies
-- **Never leave tokens in the URL** after initial load — strip immediately
-- Tokens are sent as `X-UploadToken` header, never in the request body
-- Token is **per-tab, per-session** — refreshing the page loses admin access (by design)
-- `getUpload()` and other API calls pass the token so the server returns `admin: true` in the response
+The wanted page is kept in `sessionStorage`, because a login with Google or GitHub leaves the web app. All the logins come back to `/#/login`, and the router sends the user to the wanted page.
 
 ---
 
-## File Status Values
+## Calls to the Server
 
-Files in the Plik API have a `status` field with 5 possible values:
+`apiCall()` in `api.js` adds the headers that the server expects: the XSRF token, `X-ClientApp`, and the user that an administrator acts as. It throws `{ status, message }`.
 
-| Status      | Meaning                                           | Displayed? |
-|-------------|---------------------------------------------------|------------|
-| `missing`   | File entry created, waiting to be uploaded         | ✅ Yes (uploading UI) |
-| `uploading` | File is currently being uploaded                   | ✅ Yes (progress bar) |
-| `uploaded`  | File has been uploaded and is ready for download   | ✅ Yes      |
-| `removed`   | File has been removed by user, not yet cleaned up  | ✅ Yes (greyed-out, "Removed" badge) |
-| `deleted`   | File has been deleted from the data backend        | ✅ Yes (greyed-out, "Removed" badge) |
-
-### activeFiles computed property
-
-During active uploads (`isAddingFiles`), the top panel only shows files the user can interact with:
-- **Non-streaming**: only `uploaded` files (must be complete on server)
-- **Streaming**: `uploading` + `uploaded` (download works via live stream)
-
-When not uploading (e.g. friend viewing the download page), all files are shown — including removed/deleted files, which render greyed-out with a "Removed" badge (no download/view/remove actions):
-
-```js
-const activeFiles = computed(() => {
-  if (!upload.value?.files) return []
-  return upload.value.files.filter(f => {
-    if (f.status === 'removed' || f.status === 'deleted') return true
-    if (isAddingFiles.value) {
-      if (upload.value.stream) {
-        return f.status === 'uploading' || f.status === 'uploaded'
-      } else {
-        return f.status === 'uploaded'
-      }
-    }
-    return true
-  })
-})
-```
-
-> **Key design**: Files "move" from the bottom pending panel to the top active list as they become ready — non-streaming files appear when uploaded, streaming files appear when they start uploading (since their download link is immediately valid).
-
-> **Deleted file visibility**: Removed/deleted files stay visible in the file list with `opacity-50`, a red "Removed" pill badge, a `line-through` filename (plain text, no link), and all action buttons hidden. The `totalFiles` computed (which excludes removed/deleted) drives the heading count and the auto-view watcher, so "2 files" only counts downloadable files.
-
-> **Gotcha**: After deleting a file via the API, the server returns `"ok"` (plain text, not JSON). The file's status changes to `removed` server-side but the API **does not return the updated file object**. You must call `fetchUpload()` again to refresh the list.
-
-> **Note**: If all files are deleted, the file list still shows the greyed-out deleted rows. The "No files in this upload" empty state only appears when `activeFiles.length === 0` (i.e. no files at all, including deleted ones).
+- `uploadFile()` doesn't use it. It needs `XMLHttpRequest`, as `fetch` doesn't tell the progress of an upload. A header for all the calls must be added in both.
+- Some answers are plain text: a `DELETE` returns `ok`, not the new state. Get the upload again after a change.
+- An error page in HTML comes from a proxy, not from Plik: its content isn't shown.
+- `isFeatureEnabled('one_shot')` reads `feature_one_shot` in the answer of `/config`. A flag that doesn't exist counts as enabled, so check the name.
 
 ---
 
-## API Error Handling
+## Upload
 
-### Error messages
+Two pages share the work:
 
-`errorMessage()` in `api.js` picks the message of an error answer, for `apiCall`, `uploadFile` and `fetchFile`:
+1. `UploadView` prepares the files and the options, and creates the upload. It sends the names of the files, each with a `reference`, so that the server returns an ID for each one.
+2. It leaves the files, the passphrase and the password in `pendingUploadStore.js`, and opens the page of the upload.
+3. `DownloadView` takes them, once, and sends the files, five at a time. It does the same for the files added later, which get their ID when they are sent.
 
-- plain text: the text, e.g. `upload abc123 not found`
-- JSON: its `message`
-- HTML: the default message, because such a page comes from a proxy, e.g. a 502 of nginx
+- **Always send a file with `uploadFileEntry()`.** It's the only place that encrypts: a file sent another way would be in clear in an encrypted upload.
+- While files are sent, the page doesn't ask the server for their status, it changes it itself. It gets the upload again at the end, or after an error.
+- During this time the list only shows the files that can be downloaded: `uploaded`, and also `uploading` for a stream. The others are in the panel of the pending files. Removed files stay in the list, in grey.
+- **Retry**: after an error, `uploadFileEntry()` looks at what the server has. If it has the file, only its answer was lost. If it has removed it, the file is added again with a new ID. A stream keeps its ID.
+- **Cancel**: stopping the request isn't enough. The server knows the file since the creation of the upload, and the visitors would still see it as waiting. So the page also deletes it.
+- Nothing can be added to a streamed upload.
 
-> **Why the body is read as text first**: `resp.json()` consumes the body, so `resp.text()` can't be called after it fails.
+The page has two kinds of errors. `error` replaces the page, for an upload that can't be shown at all. `uploadError` is a banner at the top of the page, for everything else. An error on one file is shown next to it, with a button to try again.
 
-### Network error wrapping
+The names of the files are unique in an upload. Both pages refuse a name that is already in the list, but only the server checks a file that is renamed. The limit of 1024 characters is in the web app and in the server.
 
-`apiCall` wraps `fetch()` in a try/catch to convert the browser's generic `TypeError: Failed to fetch` into a user-friendly `"Network error — server may be unreachable"`. Without this, network failures (offline, DNS, server down) surface as cryptic browser errors.
+### Upload Token
 
-### XHR upload errors
+The upload token gives all the rights on an upload. `tokenStore.js` keeps it in memory only, never in the storage of the browser. So after a refresh, an anonymous uploader is a simple visitor again: they need the admin link, which the page shows them after the upload.
 
-`uploadFile` uses XHR (not fetch) for progress tracking. The `error` event (network failure) produces `"Upload connection lost — check your network"` instead of the generic browser error.
+The token and the pending files are stored under the ID that is in the address: the short one, if the upload has one. `getUploadRoute(upload).query.id` gives it.
 
-### Error display format
+### Password
 
-Error messages include the HTTP status code when available: `"message (HTTP 404)"`. File upload errors in the banner include the filename: `"photo.jpg: file too big"`. This gives users enough context to understand what went wrong and report issues.
+`GET /upload/{id}` answers 401 with `X-Plik-Password: required` for a protected upload. `UnlockForm` asks for the password, and exchanges it for a cookie that scripts can't read.
 
-### Success responses
+- The uploader gets this cookie too, with the upload token: an image or a download link can't send a header.
+- A direct link to a file comes to this page when it needs the password, with the link in `download=`. Anybody can write this parameter: `downloadTarget()` only accepts a link to the same upload on this server, or it would send the visitor to any site.
+- The server never returns the password. The page can only show it right after the upload.
 
-Some endpoints return **plain text** on success:
-- `DELETE /upload/:id` → `"ok"`
-- `DELETE /file/:uploadId/:fileId/:fileName` → `"ok"`
+### End-to-End Encryption
 
-The `apiCall` function handles this too:
-```js
-const text = await resp.text()
-if (!text) return null
-try { return JSON.parse(text) } catch { return text }
-```
+See [Encryption](https://root-gg.github.io/plik/features/encryption) for the users. `crypto.js` uses `age-encryption`.
 
-### Error display
-
-All views use the same reusable error components for consistent look and feel:
-
-| Component | Purpose | Display |
-|-----------|---------|--------|
-| `ErrorState` | Full-page error when content can't be loaded (e.g. upload not found) | Centered glass-card with danger icon, message, and retry button — replaces content area |
-| `ErrorBanner` | Inline error for API failures while content remains visible | Horizontal glass-card with danger icon, message, and dismiss ✕ button — sits atop content |
-
-### Password-protected downloads
-
-When the server marks a 401 with `X-Plik-Password: required`, `getUnlockedUpload()` in `DownloadView` shows `UnlockForm`, then gets the upload again with the HttpOnly cookie. The uploader gets the same cookie with the upload token, so previews and download links don't ask for the password. The server redirects a direct link to the page with `download=<path>`: `downloadTarget()` only accepts a file of the same upload, and the download starts once the upload is unlocked.
-
-### Separated error states in DownloadView
-
-DownloadView uses **two separate error refs** to avoid upload errors from hiding the upload content:
-
-| Ref | Purpose | Display |
-|-----|---------|---------|
-| `error` | The page can't be shown: the first `fetchUpload` failed (e.g., upload not found) | Full-page error state via `ErrorState` component (`v-else-if="error"`) — replaces entire content |
-| `uploadError` | Any later error: a refresh, a delete, a file name already taken | Dismissible inline `ErrorBanner` within the upload content area |
-
-> **Why two refs**: The template uses `v-if="loading"` / `v-else-if="error"` / `v-else-if="upload"` branching. If file upload errors set `error`, the `v-else-if="error"` branch takes over and hides the sidebar + file list. The `uploadError` ref keeps errors in the `v-else-if="upload"` block so the user retains context.
-
-### Per-file error handling with retry
-
-File upload errors are shown **per-file in the pending panel**, not in a top banner. Failed files:
-- Stay in the pending panel with `status: 'error'` and a red error message
-- Have a **Retry** button (per-file) and a **Retry Failed** button (bulk)
-- Have a dismiss (X) button to remove them from the list
-- Keep `isAddingFiles = true` so they don't appear as "Waiting for upload" in the top panel
-- When retried, transition back to `status: 'toUpload'` and re-enter the upload pool. The server drops a file whose upload failed: `fileEntry.id` is then cleared, and the retry adds the file again. A stream keeps its `id`, and the retry sends the same file
-
-### Upload pool architecture
-
-All upload logic is DRY across three entry points:
-
-| Function | Purpose |
-|---|---|
-| `uploadFileEntry(file)` | Shared helper: XHR upload, progress, success/error handling |
-| `uploadPendingFiles()` | Pool manager: concurrency-limited batch with re-check loop |
-| `retryFile(file)` / `retryAllFailed()` | Reset file(s) to `toUpload`, delegate to pool |
-
-Key design decisions:
-- **`isUploading`** (non-reactive) guards pool re-entry. Separate from `isAddingFiles` (reactive, UI display).
-- **Re-check loop**: after each batch completes, the pool re-scans for `toUpload` files. This lets retries queue into the existing pool without bypassing `MAX_CONCURRENT`.
-- **`removeCancelledFiles`** deletes the cancelled files on the server, or the other visitors would see them as "Waiting for upload".
+- **The passphrase never goes to the server.** It's in memory, and in the link only if the user asks for it, which is off by default.
+- An empty passphrase is refused, or the files would be marked as encrypted and sent in clear.
+- The page of an encrypted upload asks for the passphrase if it doesn't have it, and decrypts a file when it's downloaded. The viewer doesn't show encrypted files.
+- A file is encrypted and decrypted as a whole, before it's sent or saved. A very large one can be too much for the browser.
 
 ---
 
-## File Upload Mechanics
+## Files and Comments Are Not Trusted
 
-### Two URL patterns for uploading files
+They come from somebody else, and are shown in the page of Plik, next to the session of the visitor.
 
-| Scenario                   | URL pattern                                  |
-|----------------------------|----------------------------------------------|
-| Initial upload (has fileId from `createUpload`) | `POST /file/:uploadId/:fileId/:fileName` |
-| Adding files to existing upload (no fileId)     | `POST /file/:uploadId`                   |
+- **Never give the result of `marked` to `v-html`: always use `renderMarkdown()`**, for the comments and the Markdown files. It removes the scripts. It also removes the forms, styles, pop-ups, SVG, and all the classes except those of code and diagrams, so that a comment can't imitate Plik and ask for a password.
+- Mermaid draws after that, and needs SVG and styles. It has its own protection, in `configureMermaid()`. A diagram can't change these settings.
+- The only other `v-html` is the footer, which the administrator writes.
+- The viewer doesn't show SVG images, as they can contain scripts. The server sends them as `application/octet-stream` for the same reason.
 
-The `api.js` `uploadFile` function picks the right pattern:
-```js
-if (fileEntry.id) {
-    url = `${base}/${mode}/${upload.id}/${fileEntry.id}/${fileEntry.fileName}`
-} else {
-    url = `${base}/${mode}/${upload.id}`
-}
-```
+### Viewer
 
-### Stream vs File mode
+The page of an upload shows texts, images, videos and audio files.
 
-The URL prefix changes based on whether the upload uses streaming:
-- Normal: `/file/...`
-- Streaming: `/stream/...`
+- The server tells if a file is a text (`isText`). Over 5 MB, it isn't shown.
+- There is no View button for one-shot uploads, as it would take the only download, nor for streams.
+- A text is decoded with the charset sent by the server. `response.text()` always takes UTF-8, and would break the others.
+- If an upload has only one file, and the viewer can show it, it opens by itself.
+- `file=` in the address is the open file. The page updates it with `router.replace()`, so that each file doesn't add a step to the history. `t=` is the position in a video or an audio file: only the button that copies a link at the current time adds it.
+- Mermaid replaces the text of a diagram by its drawing, and needs the element in the page: call `initMermaidInElement()` after `nextTick()`. The text is kept in `data-source`, to draw again when the theme changes.
 
-Links to the files of an upload with a short link use `/{shortID}/...` instead (except streamed files), see `getFileURL()` in `api.js`.
-
-### Upload flow (UploadView → DownloadView)
-
-1. `buildUploadParams()` pre-populates files (with `reference` fields) so the server assigns IDs upfront
-2. `createUpload(params)` → server returns upload with `id`, `uploadToken`, and pre-created file entries (with IDs)
-3. `setPendingFiles(id, files, passphrase, password)` stashes files in the in-memory `pendingUploadStore` — file IDs are matched via `reference` (not array index)
-4. `setToken(id, token)`, then `router.push(getUploadRoute(upload))` — **navigates immediately** (`id` is the short ID if there is one)
-5. DownloadView mounts, calls `consumePendingFiles(id)` to retrieve the stashed files
-6. Auto-starts `uploadPendingFiles()` — uploads files concurrently (max 5 at a time) with a worker pool
-7. Status updates are **local** (reactive mutations on `upload.value.files[i].status`) — no `fetchUpload()` during uploads to avoid UI flash
-8. For streaming uploads: `onStart` callback marks server files as `'uploading'` → they appear in the top panel immediately
-9. For all uploads: `.then()` marks server files as `'uploaded'` → they appear in the top panel
-10. One final `fetchUpload()` after all uploads complete to sync with server truth
-
-> **Key design**: UploadView does NO file uploading — it only stages files and creates the upload. All upload logic lives in DownloadView, reusing the same `uploadPendingFiles()` used when adding files to an existing upload.
-
-### Pending Upload Store (`pendingUploadStore.js`)
-
-In-memory store (same pattern as `tokenStore.js`) to pass files from UploadView → DownloadView across navigation:
-- `setPendingFiles(uploadId, files, passphrase, password)` — stash after `createUpload()` (includes E2EE passphrase and upload password if enabled)
-- `consumePendingFiles(uploadId)` — retrieve and clear (one-shot)
-
-> **Password display**: When the upload has a password, it is carried through the pending store and displayed in DownloadSidebar's share card. It is **transient**: the server strips it from API responses (`upload.Sanitize()`), so it only exists in the uploader's browser tab right after upload. Refreshing the page loses it (by design).
-
-### Staged upload flow (DownloadView)
-
-When adding files to an existing upload:
-1. `onFilesSelected` stages files in `pendingFiles` ref (NOT uploaded yet)
-2. User sees staged files with remove buttons, can review before uploading
-3. Clicking "Upload" runs `uploadPendingFiles()` which uploads files concurrently (max 5) with local status updates
-4. Files transition from bottom panel → top panel as they become ready
-5. Files added to existing uploads have **no pre-created fileId** — server assigns one
-
-### Upload Cancellation
-
-The `uploadFile()` function in `api.js` returns `{ promise, abort }`:
-- `promise` — resolves to file metadata on success
-- `abort()` — calls `xhr.abort()`, rejecting with `{ cancelled: true }`
-
-Cancel buttons in `FileRow.vue` emit a `cancel` event for individual files.
-A "Cancel All" button in the pending files header aborts all in-progress uploads.
-
-> **Gotcha**: When a file upload is aborted via `xhr.abort()`, the server needs time to detect the broken connection. The cancelled files are deleted explicitly before calling `fetchUpload()`, to avoid showing a stale `uploading` status in `activeFiles`.
+The code editor, its syntax detection and Mermaid are large: they are only loaded when they are needed. Keep them out of the first page.
 
 ---
 
-## Staged File Object Shape
+## User and Administrator Pages
 
-Files stored locally before upload use this shape (NOT the server shape):
+`HomeView` (`/home`) has the statistics, uploads and tokens of the user. `AdminView` (`/admin`) has the statistics, users and uploads of the server. They use the same components for what they share, such as the uploads and the form of a user.
 
-```js
-{
-  reference: 'ref-1707123456-1',  // Local unique ID (from generateRef())
-  fileName: 'photo.jpg',
-  size: 1048576,
-  file: File,                      // The browser File object
-  status: 'toUpload',             // 'toUpload' | 'uploading' | 'uploaded' | 'error'
-  progress: 0,                    // 0-100 upload progress
-  abort: null,                    // Set during upload — calls xhr.abort()
-}
-```
+- The tab, the sort and the filters are in the address, so that a refresh and a copied link keep them.
+- **The API token used as a filter isn't in the address.** The whole token would stay in the history, and leak with a copied link.
+- The limits of a user are `0` for the limit of the server and `-1` for no limit: see [Limits](../ARCHITECTURE.md#limits).
+- Sizes are in units of 1000, as on the server: 1 GB is 1,000,000,000 bytes. Don't divide by 1024.
 
-> **Gotcha**: Local files use `reference` as a key, not `id`. The `id` is only assigned by the server after upload. The `size` field is `size` locally but `fileSize` in server responses.
+An administrator can act as another user. `authStore.js` then adds `X-Plik-Impersonate` to the calls and replaces `auth.user`. `auth.originalUser` stays the administrator, and goes back to `auth.user` at the end. The server ignores this header on the routes of the administrators.
 
 ---
 
-## Filename Length Limit
+## Customization
 
-Filenames are capped at **1024 characters** — enforced client-side at multiple points:
+`settings.json` can be changed on a server without building the web app: name, logo, themes, languages, footer, custom CSS and JavaScript. See [Customization](https://root-gg.github.io/plik/features/web-ui#customization).
 
-| Location | Enforcement |
-|----------|-------------|
-| `UploadView.addFiles()` | Truncates `file.name` to 1024 chars when files are added to the staging list |
-| `FileRow.onNameInput()` | Truncates on blur (when editing finishes) |
-| `FileRow.onNameKeydown()` | Blocks character input at limit (allows Backspace/Delete/ctrl keys) |
-| `FileRow.onNamePaste()` | Intercepts paste, calculates available space, clamps inserted text |
+- The default name in `settings.js` is empty, not "Plik". So the logo and the title of a company that uses its own name never show "Plik", even if this file can't be loaded.
+- The CSS class `plik-logo-text` of the logo is for the custom CSS: keep it.
+- The fonts are served by Plik. Don't load anything from another site.
 
-> **Note**: The server also validates filename length and returns a 400 if exceeded. The client-side enforcement prevents this from happening under normal use.
+### Theme and Language
 
----
+They work the same way. The value comes from the account of the user, then the browser (`localStorage`), then `settings.json`. A value that isn't in the list of `settings.json` is ignored. A change is saved in the browser, and in the account of a user who is logged in.
 
-## Feature Flags (Config)
+- `dark` is in `style.css`. The other themes are files of `public/themes/`, loaded when they are used. They change the value of the color tokens of `style.css`: use these tokens in the components, such as `text-surface-300`, so that each theme works.
+- A theme must set `color-scheme`: the code editor and Mermaid read it to know if the page is dark.
+- `index.html` hides the page until `data-theme` is set, to avoid a flash. Without it, the page stays empty.
+- `en.json` is the reference: the other languages must have the same keys and the same parameters, and `npm test` checks it. In a page, use <code v-pre>{{ $t('common.delete') }}</code>.
+- To add a language, see [Adding a New Language](https://root-gg.github.io/plik/features/internationalization#adding-a-new-language). Flags are SVG files, because Linux doesn't show the flag emojis.
+- The errors of the server are in English only.
 
-The server exposes feature flags via `GET /config`:
+### Layout
 
-| Value       | Meaning                                     |
-|-------------|---------------------------------------------|
-| `enabled`   | Feature is available, default off            |
-| `disabled`  | Feature is hidden entirely                   |
-| `forced`    | Feature is on, user cannot toggle it off     |
-| `default`   | Feature is available, default on             |
-
-| `feature_e2ee` | `"enabled"` or `"disabled"` — controls E2EE toggle in upload sidebar |
-
-The config object keys use the pattern `feature_<name>` (e.g., `feature_one_shot`, `feature_stream`).
-
-Helper functions (in `config.js`):
-- `isFeatureEnabled(name)` → returns `true` unless value is `"disabled"`
-- `isFeatureForced(name)` → returns `true` only if value is `"forced"`
-- `isFeatureDefaultOn(name)` → returns `true` if value is `"default"` or `"forced"` (controls initial toggle state)
-
-### Other Config Keys
-
-The `GET /config` response also includes:
-
-| Key | Purpose |
-|-----|---------||
-| `maxFileSize` | Max file size in bytes (shown in upload drop zone) |
-| `maxUserSize` | Max total size per user |
-| `maxTTL` | Max TTL in seconds |
-| `googleAuthentication` | `true` if Google OAuth is configured → shows Google login button |
-| `githubAuthentication` | `true` if GitHub OAuth is configured → shows GitHub login button |
-| `ovhAuthentication` | `true` if OVH login is configured → shows OVH login button |
-| `feature_local_login` | `"enabled"` or `"disabled"` — controls local login form visibility (replaces old `localAuthentication` boolean) |
-| `oidcAuthentication` | `true` if OIDC is configured → shows OIDC login button |
-| `oidcProviderName` | Display name for OIDC button (e.g. `"Keycloak"`, defaults to `"OpenID"`) |
-| `downloadDomain` | Raw configured `DownloadDomain` — kept for backward compatibility |
-| `downloadURL` | Fully-qualified base URL for file/archive links. Present when `PlikDomain` or `DownloadDomain` is configured (`DownloadDomain + Path`, or `PlikDomain + Path`). Absent otherwise — clients fall back to their connection URL. Falls back to `downloadDomain` for servers older than 1.4.2 |
-| `abuseContact` | Abuse contact email → displayed in global footer (`App.vue`) |
+- Below 768 px (`md`), the sidebar goes above the page. The names of the files get their own line below `lg`, because the sidebar takes much of the width.
+- Long links need `min-w-0` and `overflow-hidden` on their container, or they make the whole page wider than a phone.
+- The shared styles of `style.css`, such as `btn` or `glass-card`, are utilities of Tailwind CSS 4 (`@utility`).
 
 ---
 
-## Webapp Settings (`settings.js`)
+## Development and Tests
 
-The webapp loads instance-level settings from `/settings.json` at startup (JSONC — `//` comments are stripped before parsing). This is separate from the server `/config` endpoint and lives in `webapp/public/settings.json`.
+`npm run dev` starts the web app on port 5173 and sends the calls of the API to a server on port 8080. **A new path of the API must be added to the proxy** in `vite.config.js`, or it only works once it's built.
 
-| Field | Type | Default | Purpose |
-|-------|------|---------|--------|
-| `name` | string | `"Plik"` | Logo text and page title |
-| `logo` | string | `""` | Logo image path (replaces text when set) |
-| `theme` | string | `"auto"` | `"dark"`, `"light"`, `"auto"` (OS preference), or any custom theme name matching a CSS file in `themes/` |
-| `backgroundImage` | string | `""` | Background image path |
-| `backgroundColor` | string | `""` | Fallback background color |
-| `overlayOpacity` | number | `0.2` | Dark overlay over background |
-| `customCSS` | string | `""` | Path to custom CSS (injected if non-empty) |
-| `customJS` | string | `""` | Path to custom JS (injected if non-empty) |
-| `themes` | array | `["*"]` | Available themes in the picker (`["*"]` = all built-ins, `[]` = no picker). Entries can be strings (`"nord"`), objects (`{ "name": "custom", "label": "My Theme" }`), or `"*"` to expand all built-ins (e.g. `["*", { "name": "acme", "label": "Acme" }]`) |
-| `defaultDarkTheme` | string | `"dark"` | Theme used by "auto" when OS prefers dark mode |
-| `defaultLightTheme` | string | `"light"` | Theme used by "auto" when OS prefers light mode |
-| `language` | string | `"auto"` | `"auto"` (detect from browser), `"en"`, `"fr"`, or any language code matching a registered locale |
-| `languages` | array | `["*"]` | Available languages in the picker (`["*"]` = all built-ins, `[]` = no picker). Entries can be strings (`"fr"`), objects (`{ "name": "de", "label": "Deutsch" }`), or `"*"` to expand all built-ins |
-| `footer` | string | `""` | Custom footer HTML (e.g. `"Powered by <a href='…'>Plik</a>"`). Takes precedence over `AbuseContact` in `plikd.cfg`. |
+- `npm test` runs the unit tests of `src/__tests__/`, without a browser.
+- `make test-frontend-e2e` builds everything, then runs the tests of `e2e/` in Chromium. See [Contributing](https://root-gg.github.io/plik/contributing) for the other commands.
 
-**Footer priority**: `settings.footer` > `config.abuseContact` (`plikd.cfg`) > none. When only `AbuseContact` is set, the footer renders a default "For abuse contact &lt;mailto&gt;" template.
+The end-to-end tests start two servers from `server/plikd`: one on port 8585, and one under a path, `/sub/`, on port 8586.
 
-**Streaming upload UX**: The download view shows a "Streaming Upload" info banner (`v-if="upload.stream"`) with an optional timeout notice derived from `config.streamTimeout` (seconds). Cancel for streaming uploads explicitly calls `apiRemoveFile()` after aborting the XHR, because the server goroutine stays blocked in `io.Copy` waiting for a downloader and won't clean up on its own. On any error (timeout, network drop), the server resets the file to `missing` so the existing Retry button works — the `uploadFileEntry` catch block calls `fetchUpload()` and removes the file from the pending list if the server has it. The file-uploaded counter (`X/Y files uploaded`) is hidden for streaming uploads since files aren't truly "uploaded" in the traditional sense.
-
-**White-label safety**: The JS defaults are all empty (name = `''`). Only the shipped `settings.json` provides `"Plik"`. If the file is missing or fails to load, no branding leaks.
-
-**Custom asset injection**: `loadSettings()` conditionally injects `<link>` and `<script>` tags if `customCSS`/`customJS` paths are set. Injection happens before Vue mounts (inside the `Promise.all` in `main.js`), so there's no flash of unstyled content.
-
-**Theme system**: Themes are standalone CSS files in `webapp/public/themes/` that override the design tokens defined in `style.css`'s `@theme` block. The built-in `dark` theme is compiled into `style.css` (zero HTTP cost). All other themes (including `light`) are lazy-loaded from `/themes/{name}.css` before `data-theme` is set. A `loadedThemes` Set prevents duplicate `<link>` injection on OS theme toggle. Flash prevention uses inline `<style>` in `index.html` to hide the page with `visibility: hidden` + `background: transparent !important` until the theme is resolved. The "auto" theme resolves to `settings.defaultDarkTheme` / `settings.defaultLightTheme` (defaulting to `dark`/`light`), allowing deployments to customize which themes "auto" uses (e.g. Solarized pair).
-
-Built-in themes: `solarized-dark`, `solarized-light`, `nord`, `nord-light`, `catppuccin-mocha`, `catppuccin-latte`, `matrix`, `hexless`. Dark themes may use outlined buttons (transparent bg + colored border with 40% opacity, brightening to 60% on hover) — see `TEMPLATE.css` for the pattern. Custom themes can be created by copying `themes/TEMPLATE.css`.
-
-**Dropdown pickers** (`DropdownPicker.vue`): Generic shared dropdown component used by both `ThemePicker.vue` and `LanguagePicker.vue`. Handles open/close state, click-outside dismissal, scrollable option list (`max-h-80 overflow-y-auto`), checkmark for active item, optional flag images, and dropdown transition animation. Accepts props: `id`, `items`, `current`, `itemIdPrefix`, `buttonClass`, `title`, `dropdownWidth`. Provides `#icon` and default slots for each thin wrapper to supply its own icon and label text.
-
-**Theme picker** (`ThemePicker.vue`): Thin wrapper over `DropdownPicker`. Palette icon dropdown in the header nav bar, with "Theme" text label and dedicated separators. Lists themes from `getAvailableThemes()` (reads `settings.themes` — `["*"]` = all built-ins, `[]` = no picker). The picker is hidden when `themes.length ≤ 1`. Selection writes to localStorage (`plik-theme` key) and calls `applyTheme()` for instant switching. On boot, `loadSettings()` reads localStorage first, falling back to `settings.theme` default. The `autoListener` variable tracks the OS `prefers-color-scheme` listener and properly removes it when switching away from "auto" mode. **Server-side persistence**: For authenticated users, the theme is also stored in the `User.Theme` DB field. On login/session restore, `syncThemeFromUser()` applies the server value (server wins over localStorage). On theme change, `setUserTheme()` fires a background `patchMe()` call to persist the choice. Anonymous users use localStorage only.
-
-**Dark theme refinements**: The default dark theme uses semi-transparent button fills (`color-mix` at 85% for primary, 75% for danger) to reduce visual harshness. Body text defaults to `surface-200` (not `surface-100`) for reduced eye strain; `surface-100`/`surface-50` are reserved for headings and hover highlights. CodeEditor uses a single unified theme with CSS custom properties (`--color-surface-*`, `--color-accent-*`) so all themes get correct editor styling automatically — no per-theme CodeMirror overrides needed.
-
-**CSS hook**: Logo `<span>` elements in `AppHeader.vue` have the class `plik-logo-text` for targeting via custom CSS.
-
----
-
-## Size & TTL Limit Precedence
-
-The server enforces layered limits: **user-specific → server config**. The special values `0` (use default) and `-1` (unlimited) are key.
-
-### Value Semantics
-
-| Value | Meaning |
-|-------|---------|
-| `> 0` | Explicit limit (bytes for size, seconds for TTL) |
-| `0`   | Use server default |
-| `-1`  | Unlimited (no limit enforced) |
-
-### Precedence Rules (from `server/context/upload.go`)
-
-**MaxFileSize** (`GetMaxFileSize()`):
-```
-if user != nil && user.MaxFileSize != 0 → user.MaxFileSize
-else → config.MaxFileSize
-```
-
-**MaxUserSize** (`GetUserMaxSize()`):
-```
-if user == nil → unlimited (-1)                    // anonymous = no user quota
-if user.MaxUserSize > 0 → user.MaxUserSize          // explicit user limit
-if user.MaxUserSize < 0 → unlimited (-1)            // user explicitly unlimited
-if user.MaxUserSize == 0 → config.MaxUserSize        // fall back to server default
-```
-
-**MaxTTL** (inside `setTTL()`):
-```
-maxTTL = config.MaxTTL
-if user != nil && user.MaxTTL != 0 → maxTTL = user.MaxTTL
-if maxTTL > 0 → enforce (reject infinite or over-limit TTL)
-if maxTTL <= 0 → no limit enforced
-```
-
-### Effective Limit Calculation (Client-Side)
-
-`UploadView.vue` computes effective limits via `auth.user` with fallback to `config`:
-
-```js
-const effectiveMaxFileSize = computed(() => {
-  const user = auth.user
-  if (user && user.maxFileSize !== 0 && user.maxFileSize !== undefined) return user.maxFileSize
-  return config.maxFileSize
-})
-```
-
-The same pattern applies for `effectiveMaxTTL`, which is passed as a prop to `UploadSidebar`.
-
-### Size Unit Convention (SI / 1000-based)
-
-> [!IMPORTANT]
-> All size formatting uses **SI units** (1 GB = 1,000,000,000 bytes), matching the server's `go-humanize` library (`humanize.ParseBytes` / `humanize.Bytes`). The `GB` constant in edit modals is `1000³`, not `1024³`.
-
-This means:
-- Config `MaxFileSizeStr = "10GB"` → 10,000,000,000 bytes → displays "10.00 GB" everywhere
-- Admin enters "1" GB in edit modal → stores 1,000,000,000 bytes → shows "1.00 GB"
-
-> [!CAUTION]
-> Never use 1024-based division with "GB" labels. If you need binary units, use "GiB" labels with 1024-based math.
-
----
-
-## Component Architecture
-
-```
-App.vue
-├── AppHeader.vue          — top nav bar (Upload except on the upload page, CLI, Source, user/admin links)
-├── RootView.vue           — switches between Upload/Download based on query.id
-│   ├── UploadView.vue     — file staging, settings, upload execution
-│   │   ├── UploadSidebar  — upload settings (one-shot, stream, TTL, E2EE, etc.) with (?) help tooltips
-│   │   ├── FileRow        — individual file display
-│   │   ├── ErrorBanner    — inline dismissible error banner
-│   │   └── CodeEditor     — text paste mode with syntax highlighting
-│   └── DownloadView.vue   — file list, admin actions
-│       ├── UnlockForm      — password form of a protected upload, shown instead of the page until it is unlocked
-│       ├── DownloadSidebar — upload info (E2EE badge), share (password, passphrase, short link toggle), admin URL, actions
-│       ├── FileRow         — file link (preview), caret (details), download count (upload admins only), download/QR/copy/view/remove
-│       ├── ErrorState      — full-page error state (not found, network error)
-│       ├── ErrorBanner     — inline dismissible error banner
-│       ├── CodeEditor      — inline file viewer (read-only)
-│       ├── QrCodeDialog    — QR code modal
-│       ├── CopyButton      — clipboard copy with feedback
-│       └── ConfirmDialog   — confirmation modal
-├── LoginView.vue          — local login form + OAuth/OIDC buttons
-├── HomeView.vue           — user dashboard (uploads/tokens/account)
-│   ├── ErrorBanner        — inline dismissible error banner
-│   ├── CopyButton         — clipboard copy for tokens
-│   ├── EditUserModal      — shared edit-user modal (quotas, name, email, password)
-│   └── UploadList         — uploads tab, shared with AdminView: loads the pages, filters, deletes
-│       ├── UploadControls — sort/order/badge filters with active-filters slot
-│       └── UploadCard     — one upload (first line of the comment, files with status badges and download counts, user, token, actions)
-├── AdminView.vue          — admin panel (stats/users/uploads)
-│   ├── DailyStats         — total and bar chart of each metric over the last 30 days (plain HTML, no chart library)
-│   ├── ErrorBanner        — inline dismissible error banner
-│   ├── EditUserModal      — shared edit-user modal (quotas always shown)
-│   └── UploadList         — uploads tab, of all the users
-├── ClientsView.vue        — CLI client downloads (from embedded build info)
-└── CLIAuthView.vue        — CLI device auth approval (displays code, approves session)
-```
-
----
-
-## Authenticated Pages
-
-### Auth State (`authStore.js`)
-
-Reactive singleton holding `auth.user` (set on login, cleared on logout). Checked by `main.js` on app load via `GET /me`, unless authentication is disabled. When this check fails (e.g. the database is down), `auth.error` is set and `App.vue` shows the error instead of the page: the user may still be logged in. The header shows user/admin links when `auth.user` is set.
-
-### LoginView (`/#/login`)
-
-- Local login form (username + password → `POST /auth/local/login`) — **hidden** when `isFeatureEnabled('local_login')` returns `false` (i.e. `FeatureLocalLogin = "disabled"` on the server)
-- One button for each provider (Google, OVH, OIDC, GitHub) enabled in the configuration, e.g. `config.googleAuthentication`. `providerLogin(provider)` gets the login page of the provider with `GET /auth/{provider}/login` and opens it. The name of the OIDC one is `config.oidcProviderName`
-- "or continue with" divider only shown when both local login and at least one OAuth/OIDC provider are enabled
-- After a login, the navigation guard sends the user to the page they wanted
-
-### HomeView (`/#/home`)
-
-Sidebar + main content layout (same pattern as download view).
-
-**Sidebar**: user avatar, login/provider, name, email, admin badge, stats (uploads/files/size). Buttons: Upload files, Uploads, Tokens, Sign out, Edit account, Delete uploads, Delete account.
-
-**Uploads tab**: paginated user uploads via `GET /me/uploads`. Supports token-based filtering. Each upload shows files, date, download counts, size, with clickable token labels.
-
-**Tokens tab**: list/create/revoke tokens via `GET|POST|DELETE /me/token`. Token comment displayed above UUID. Click token to filter uploads by it.
-
-**Edit Account modal**: name, email, password (local only). Admin users additionally see maxFileSize, maxUserSize, maxTTL, admin toggle. Saves via `POST /user/{id}`.
-
-> **Gotcha**: Non-admin users cannot change quota fields or admin status — the server enforces this; the UI hides those fields.
-
-### AdminView (`/#/admin`)
-
-Admin-only page. Redirects non-admins to `/` on mount.
-
-**Sidebar**: server version/build info (release + mint badges), nav buttons (Stats, Uploads, Users), Create User button.
-
-**Stats tab**: server config (maxFileSize, maxUserSize, defaultTTL, maxTTL) + server statistics (users, uploads, files, totalSize, anonymous counts) + daily statistics (`DailyStats`) + the 5 most downloaded uploads.
-
-**Users tab**: paginated user list via `GET /users`. Each row shows login, provider, name, email, quotas, admin badge. Actions: Impersonate (👤), Edit (opens modal with full quota controls), Delete (with confirmation). Delete disabled for self. Impersonate disabled for self.
-
-**Uploads tab**: paginated all-uploads via `GET /uploads`. Sort by date/size/downloads, order asc/desc. Filter by user/token (clickable links in each row). Each row shows upload ID (link), dates, user, token, files with download counts and sizes, Remove button.
-
-**Create User modal**: provider (select), login, password (local only), name, email, quotas (maxFileSize, maxUserSize, maxTTL), admin toggle. Creates via `POST /user`.
-
-**Edit User modal**: same as HomeView edit but with full admin quota controls always visible.
-
-### Impersonation
-
-Allows an admin to "become" another user to browse their uploads, test their quotas, or manage their account. The feature spans four files:
-
-**Flow:**
-1. Admin clicks 👤 on a user row in AdminView
-2. `authStore.impersonate(user)` stores the target user and calls `api.setImpersonateUser(userId)`
-3. `api.js` injects `X-Plik-Impersonate: <userId>` header on **every** subsequent API request
-4. Server middleware (`server/middleware/impersonate.go`) detects the header, verifies the caller is an admin, and switches the request context to the impersonated user
-5. `GET /me` now returns the impersonated user with their own `admin` flag (the Admin link hides until **Stop**) — `authStore.user` updates accordingly
-6. A yellow banner in `AppHeader.vue` shows "⚠️ Impersonating **username**" with a **Stop** button
-
-**State management (`authStore.js`):**
-- `auth.originalUser` — preserved real admin identity (never changes during impersonation)
-- `auth.impersonatedUser` — the user object being impersonated (null when not impersonating)
-- `auth.user` — switches to the impersonated user during impersonation
-- `clearImpersonate()` — resets header, restores `auth.user` to `auth.originalUser`
-
-**API layer (`api.js`):**
-- `setImpersonateUser(userId)` — sets/clears a module-level `_impersonateUserId`
-- `apiCall()` — if `_impersonateUserId` is set, adds `X-Plik-Impersonate` header
-
-
-### API Endpoints (Auth/Admin)
-
-| Endpoint              | Method | Purpose                        | Auth       |
-|-----------------------|--------|--------------------------------|------------|
-| `/auth/local/login`   | POST   | Local login                    | —          |
-| `/auth/oidc/login`    | GET    | Get OIDC authorization URL     | —          |
-| `/auth/oidc/callback` | GET    | OIDC callback (sets session)   | —          |
-| `/auth/google/login`  | GET    | Get Google authorization URL   | —          |
-| `/auth/github/login`  | GET    | Get GitHub authorization URL   | —          |
-| `/auth/ovh/login`     | GET    | Get OVH authorization URL      | —          |
-| `/auth/logout`        | GET    | Logout                         | Session    |
-| `/me`                 | GET    | Get current user               | Session    |
-| `/me`                 | DELETE | Delete account                 | Session    |
-| `/me/uploads`         | GET    | User uploads (paginated)       | Session    |
-| `/me/uploads`         | DELETE | Delete all user uploads        | Session    |
-| `/me/token`           | GET    | List tokens                    | Session    |
-| `/me/token`           | POST   | Create token                   | Session    |
-| `/me/token/{token}`   | DELETE | Revoke token                   | Session    |
-| `/user/{id}`          | POST   | Update user                    | Session    |
-| `/stats`              | GET    | Server statistics              | Admin only |
-| `/stats/daily`        | GET    | Daily statistics               | Admin only |
-| `/users`              | GET    | List all users (paginated)     | Admin only |
-| `/user`               | POST   | Create user                    | Admin only |
-| `/user/{id}`          | DELETE | Delete user                    | Admin only |
-| `/uploads`            | GET    | All uploads (paginated, filterable) | Admin only |
-
-> **Gotcha**: XSRF token (from `plik-xsrf` cookie) must be sent as `X-XSRFToken` header on all mutating requests (POST, DELETE). This is handled automatically in `apiCall()`.
-
----
-
-## Responsive Layout
-
-The layout uses a **mobile-first stacking pattern**:
-
-```
-Mobile (<768px):     [Sidebar]     (full width, stacked on top)
-                     [Main Content] (full width, below)
-
-Desktop (≥768px):   [Sidebar | Main Content]  (side by side)
-```
-
-Key classes:
-- Containers: `flex flex-col md:flex-row`
-- Sidebars: `w-full md:w-72 md:shrink-0`
-- Outer wrapper: `overflow-x-hidden` (prevents long URLs from causing horizontal scroll)
-- FileRow: two-row layout below `lg` (`flex-col` / `lg:flex-row`), as the sidebar leaves little room for the filename — Row 1: icon + filename; Row 2: download count and size (left) + action buttons (right, pushed by a `flex-1 lg:hidden` spacer). On `lg+`, single inline row. \"Download\" / \"View\" / \"Decrypt\" text labels are `hidden lg:inline`.
-
-
----
-
-## CSS Custom Utilities
-
-The `style.css` file defines custom utility classes via `@utility` (Tailwind v4 syntax):
-
-| Utility           | Description                                      |
-|--------------------|--------------------------------------------------|
-| `glass-card`       | Semi-transparent card with backdrop blur          |
-| `btn`              | Base button styles                                |
-| `btn-primary`      | Accent-colored button (cyan)                      |
-| `btn-success`      | Green button                                      |
-| `btn-danger`       | Red button                                        |
-| `btn-ghost`        | Transparent hover button                          |
-| `toggle-switch`    | Toggle switch base                                |
-| `toggle-dot`       | Toggle switch dot (animated)                      |
-| `input-field`      | Styled text input                                 |
-| `sidebar-section`  | Glass-card styled sidebar section (`overflow: visible` for tooltips) |
-| `file-row`         | Glass-card styled file row with hover effect      |
-| `setting-help`     | Small muted (?) circle icon for setting help      |
-| `setting-tooltip`  | Absolute-positioned tooltip bubble (shown on hover/focus) |
-
-> **Note**: The `.setting-help-wrap` CSS class (not a `@utility`) controls tooltip visibility via `:hover` and `:focus-within`.
-
-> **Gotcha**: These are `@utility` blocks, NOT traditional CSS classes or Tailwind `@apply`. They follow Tailwind v4's custom utility syntax and generate single utility classes.
-
-
----
-
-## Internationalization (i18n)
-
-### Setup
-
-- **Library**: `vue-i18n` v11, Composition API mode (`legacy: false`, `globalInjection: true`)
-- **Config**: `src/i18n.js` — creates the i18n instance, exports `setLocale()` and `getLocale()` helpers
-- **Language management**: `src/settings.js` — `BUILTIN_LANGUAGES`, `getAvailableLanguages()`, `getUserLanguage()`, `setUserLanguage()`, `syncLanguageFromUser()`, `resolveAutoLanguage()`, `currentLanguage` ref (mirrors theme pattern)
-- **Integration**: i18n registered as a Vue plugin in `main.js` (`app.use(i18n)`). Language resolved in `loadSettings()` before mount (zero flash).
-- **Persistence**: `localStorage('plik-locale')` for all users; `User.Language` DB field for authenticated users (synced on login/session restore via `syncLanguageFromUser()` in `authStore.js`)
-
-### Architecture
-
-Language management follows the **exact same pattern as themes**:
-
-1. `settings.json` declares `language` (default) and `languages` (picker list, `["*"]` = all built-in)
-2. `settings.js` owns the `BUILTIN_LANGUAGES` registry and all language logic
-3. `loadSettings()` reads localStorage → settings.json fallback, calls `applyLanguage()` before mount (resolves "auto" to browser locale, sets `currentLanguage` ref, calls `setLocale()`)
-4. `setUserLanguage()` writes localStorage, delegates to `applyLanguage()`, and fire-and-forget PATCHes `/me` for logged-in users
-5. `syncLanguageFromUser()` is called by `authStore.js` on login/session restore (server wins over localStorage)
-6. `LanguagePicker.vue` (thin wrapper over shared `DropdownPicker.vue`) uses `getAvailableLanguages()` and `currentLanguage` from `settings.js`
-
-### File Structure
-
-| File | Purpose |
-|------|---------|
-| `src/i18n.js` | vue-i18n instance, `setLocale()`, `getLocale()` |
-| `src/settings.js` | `BUILTIN_LANGUAGES`, `getAvailableLanguages()`, `getUserLanguage()`, `setUserLanguage()`, `syncLanguageFromUser()`, `resolveAutoLanguage()`, `currentLanguage` ref |
-| `src/locales/en.json` | English translations (source of truth) |
-| `src/locales/*.json` | Translations for bn, de, es, fr, hi, it, ja, nb, nl, nn, pl, pt, ru, sv, tr, zh (must be key-synced with `en.json`) |
-| `src/__tests__/locales.test.js` | Automated key sync test — validates keys, empty values, and placeholder tokens |
-| `src/components/DropdownPicker.vue` | Generic shared dropdown (scrollbar, click-outside, transitions, flags) |
-| `src/components/LanguagePicker.vue` | Thin wrapper over `DropdownPicker`, supplies globe icon + language data |
-| `e2e/language-picker.spec.js` | Language picker e2e tests (visibility, dropdown, localStorage, wildcards, flags) |
-
-### Translation Conventions
-
-1. **Template strings**: Use `$t('namespace.key')` or <code v-pre>{{ $t('namespace.key') }}</code> in templates
-2. **Script strings**: Destructure `const { t: $t } = useI18n()` and call `$t('...')`
-3. **Parameterized**: `$t('key', { name: value })` with `{name}` placeholders in JSON
-4. **Component interpolation**: Use `<i18n-t keypath="..." tag="p">` for strings with embedded HTML/components
-5. **Utility functions**: Functions in `utils.js` (`quotaLabel`, `ttlLabel`, `defaultSizeHint`, `defaultTTLHint`) accept an optional `t` function as second argument for translation
-
-### Key Namespaces
-
-Keys are grouped by component: `common.*`, `header.*`, `uploadSidebar.*`, `downloadSidebar.*`, `fileRow.*`, `badges.*`, `uploadView.*`, `downloadView.*`, `homeView.*`, `adminView.*`, `loginView.*`, `clientsView.*`, `cliAuth.*`, `editUser.*`, `uploadCard.*`, `uploadList.*`, `uploadControls.*`, `api.*`, `languagePicker.*`.
-
-### Adding a New Locale
-
-1. Copy `src/locales/en.json` → `src/locales/<code>.json` and translate all values
-2. Add the language to `BUILTIN_LANGUAGES` in `src/settings.js` (with name, label, and flag SVG)
-3. Import the locale file in `src/i18n.js` and add to the `messages` object
-
-### Gotchas
-
-- **All locale files must have identical keys to en.json** — verified automatically by `src/__tests__/locales.test.js` (run with `npm test`). The test also checks for empty values and placeholder token mismatches.
-- **Flag emojis don't render on Linux** — flags are SVG files in `webapp/public/flags/` (same pattern as themes in `themes/`)
-- **TTL_UNITS** have both `label` (English fallback) and `i18nKey` (for `$t()` in templates)
-- **`formatDate()`** uses `toLocaleDateString(undefined, ...)` which auto-localizes via the browser locale
-
-### Known Limitations
-
-- **Server-side errors are English-only**: The Go backend returns error messages in English (e.g. `"Invalid credentials"`, `"Upload not found"`). These propagate to the UI as-is. Only client-side error messages (network errors, fallback text) are translated via the `api.*` i18n keys. Server-side i18n would require a significant backend refactor and is out of scope for now.
-
----
-
-## Code Editor & File Viewer
-
-### CodeEditor Component
-
-Reusable CodeMirror 6 wrapper (`CodeEditor.vue`) used in two contexts:
-
-| Context | View | Mode | Purpose |
-|---------|------|------|---------|
-| Text paste | UploadView | Read-write | Paste/edit text before uploading as a file |
-| File viewer | DownloadView | Read-only | Preview uploaded text files inline |
-
-**Props**: `modelValue` (v-model), `filename` (drives syntax highlighting), `readonly`, `placeholder`
-
-**Language switching**: Uses a `Compartment` to reconfigure the language extension dynamically when `filename` changes — no editor destruction/recreation needed, preserving cursor position and undo history.
-
-**Content-based language detection**: Uses `highlight.js` (lazy-loaded via dynamic `import()` on first detection call) for accurate auto-detection of ~190 languages. Detection fires via a 1s debounce on content changes. In UploadView, auto-detection only updates the filename when it still matches the default `paste.*` pattern.
-
-**JSON prettify / validate**: When the detected language is JSON, two action buttons appear in the editor header bar. **Validate** (`JSON.parse()` only) checks syntax and shows a brief green "Valid" flash on success or a dismissable red error banner on failure — it never changes the content. **Prettify** (`JSON.parse()` → `JSON.stringify(…, null, 2)`) validates *and* reformats the content with 2-space indentation. In read-only mode (DownloadView file viewer) prettify updates the displayed view only — it does not modify the file on the server.
-
-**Auto-display**: In `DownloadView.vue`, if an upload contains exactly one text file, the viewer panel opens automatically on mount (or when the file finishes uploading). A watcher on `activeFiles` triggers `viewFile()` for the first file if it's the only one and it's a text file. **Exception**: auto-display is disabled for one-shot and streaming uploads — one-shot viewing would consume the single download, and streaming files may not be fully stored on the server.
-
-### Text-File Detection
-
-The `isTextFile()` utility in `utils.js` determines if a file can be viewed in the code editor based on:
-1. **Size**: Max 5 MB (`MAX_VIEWABLE_SIZE`)
-2. **MIME type**: `text/*` prefix only — the server detects MIME types via Go's `http.DetectContentType`, which returns `text/plain` for all text-like content (JS, JSON, Go, Python, etc.) and `application/octet-stream` for binary
-
-`FileRow.vue` uses this to conditionally show a "View" button on uploaded files in download mode. The View button is also hidden for one-shot (`upload.oneShot`) and streaming (`upload.stream`) uploads.
-
-### Charset-Aware Text Decoding
-
-`viewFile()` in `DownloadView.vue` intentionally avoids `Response.text()` when fetching text file content. The Fetch API's `resp.text()` always decodes the body as **UTF-8** regardless of the server-advertised encoding, which garbles files encoded as UTF-16, ISO-8859-1, Windows-1252, etc.
-
-Instead, `viewFile()` uses a charset-aware decode pipeline:
-
-```js
-const encoding = charsetFromContentType(resp.headers.get('Content-Type'))
-const buf = await resp.arrayBuffer()
-const text = new TextDecoder(encoding).decode(buf)
-```
-
-The `charsetFromContentType(contentType)` helper in `utils.js` extracts the `charset=` parameter from a `Content-Type` header value (e.g. `'text/plain; charset=utf-16be'` → `'utf-16be'`), defaulting to `'utf-8'` when absent. This is stored as a standalone export so it can be unit-tested independently.
-
-> **Gotcha**: `TextDecoder` also handles UTF-16 BOM detection automatically when the encoding is `utf-16` (without BE/LE suffix). When the server provides an explicit `charset=utf-16be` or `charset=utf-16le`, the BOM is still consumed and the decoder uses the explicit byte order.
-
-### Markdown File Preview
-
-When viewing or editing a Markdown file (`.md` or `.markdown` extension), **Code / Preview** tabs appear. All three usages share the `MarkdownTabs.vue` component:
-
-| Context | View | Tab labels | Trigger |
-|---------|------|-----------|---------|
-| Comment editor | UploadView | Write / Preview | Always shown when comments enabled |
-| Text paste editor | UploadView | Code / Preview | `isMarkdownFile({ fileName, fileType: 'text/plain' })` |
-| File viewer | DownloadView | Code / Preview | `isMarkdownFile(file)` — checks filename + MIME from server |
-
-**`MarkdownTabs.vue`** — Reusable component that renders the tab bar, the HTML preview panel (with `.prose` styling), and a default slot for the editor content. Props: `modelValue` (active tab), `leftLabel`/`leftIcon` (Code vs Write), `renderedHtml`. Named slot `left-badge` for extras like "required".
-
-**`isMarkdownFile(file)`** — Utility in `utils.js` checking filename extension AND `text/*` MIME type.
-
-Default tab for markdown files in the download viewer is **Preview**; in the paste editor it stays on **Code**.
-
-### Mermaid Diagram Rendering
-
-Fenced code blocks with language `mermaid` are rendered as interactive SVG diagrams in all Markdown preview contexts (upload comments, text-paste preview, file viewer).
-
-**Architecture**: Mermaid rendering is a two-phase process:
-1. **Parse-time** (`markdown.js`): A custom `marked` renderer detects ` ```mermaid ` blocks and outputs `<div class="mermaid">…</div>` sentinel containers instead of `<pre><code>`. These containers pass through DOMPurify unchanged.
-2. **Render-time** (`initMermaidInElement()`): After Vue injects the HTML via `v-html`, the `mermaid` library is lazy-loaded via dynamic `import()` (~2 MB, loaded only on first diagram display) and `mermaid.run()` transforms the sentinel divs into SVGs.
-
-**Integration points**:
-- `MarkdownTabs.vue` — watchers on `renderedHtml` and `modelValue` (tab switch to preview) call `initMermaidInElement()` after `nextTick`
-- `DownloadView.vue` — watcher on `upload.value?.comments` calls `initMermaidInElement()` on the comments container
-
-**Theme reactivity**: Mermaid diagrams automatically re-render when the user switches themes via `ThemePicker`. On first render, `initMermaidInElement()` stashes the original diagram source in a `data-source` attribute (since `mermaid.run()` replaces the text with SVG) and installs a `MutationObserver` on `<html data-theme="…">` (same pattern as `CodeEditor.vue`). When the theme changes, `reRenderAllMermaid()` detects the new `colorScheme`, re-initializes mermaid with the appropriate theme (`'dark'` or `'default'`), restores all processed diagrams from their stashed source, and re-runs `mermaid.run()`.
-
-> **Gotcha**: `mermaid.run()` must be called on DOM nodes, not HTML strings. The sentinel `<div class="mermaid">` must exist in the DOM before calling `run()` — hence the `nextTick()` dance after `v-html` injection.
-
-### Image File Preview
-
-When viewing an image file (`image/*` MIME type), the file viewer renders an `<img>` tag directly from the server URL — no content fetching or text decoding required.
-
-- **`isImageFile(file)`** in `utils.js` checks that the MIME type starts with `image/`, **excluding `image/svg+xml`**: the server neutralizes SVG content-type for security (SVG can contain arbitrary JavaScript), so the browser cannot render it as a safe inline image
-- **`isViewableFile(file)`** combines `isTextFile(file) || isImageFile(file) || isVideoFile(file) || isAudioFile(file)` — used by `FileRow` for the View button and the auto-view watcher
-- No file size limit for images (browsers handle large images natively)
-- The viewer header shows a landscape-photo icon (instead of the code angle-brackets icon) for image files
-- E2E encrypted images are not supported in the inline viewer (same limitation as text viewer)
-
-> **Security**: SVG files (`image/svg+xml`) are explicitly excluded from the inline viewer. SVG is an XML format that can embed `<script>` tags, event handlers, and `<foreignObject>` elements, making inline display a potential XSS vector. The server neutralizes the content-type on download; the client mirrors this by suppressing the View button for SVG files.
-
-### Video & Audio Playback
-
-Video (`video/*`) and audio (`audio/*`) files are played inline using native HTML5 `<video>` and `<audio>` elements.
-
-- **`isVideoFile(file)`** / **`isAudioFile(file)`** in `utils.js` check MIME type prefixes
-- No file size limit — browsers handle streaming playback natively via range requests
-- The `src` attribute is set directly on `<video>`/`<audio>` (NOT via `<source>` children, which causes browsers to make multiple probe requests)
-- `preload="metadata"` lets the browser fetch duration/dimensions without downloading the full file
-- The viewer header shows a film icon for video and a music-note icon for audio
-- The Copy button is hidden for video/audio (content isn't text); a **"Copy link at current time"** button is shown instead
-- The `timeupdate` event updates a `mediaCurrentTime` reactive ref used by the "Copy link at current time" button
-- On load, if `t=` is in the URL, the media element seeks to that timestamp via `loadedmetadata` event and attempts autoplay (muted, then unmuted)
-- E2E encrypted media is not supported in the inline player (same limitation as images)
-
-### Viewer Navigation
-
-When an upload contains multiple viewable files (text, image, video, or audio), the viewer shows prev/next navigation:
-
-- **Arrow buttons** (‹ ›) with a position indicator (`2/5`) appear in the viewer header
-- **Keyboard shortcuts**: `ArrowLeft` / `ArrowRight` to navigate, `Escape` to close
-- `viewableFiles` computed filters `activeFiles` through `isViewableFile`, excluding one-shot and streaming uploads
-- Keyboard handler ignores events when focus is in an input, textarea, or contenteditable element
-
-### URL Deep Linking (`file=` and `t=` query params)
-
-The viewer state is synced bidirectionally with URL query parameters for sharing:
-
-- **`file=<fileId>`**: When a file viewer opens, `syncViewerToUrl()` adds `file=<fileId>` to the URL via `router.replace()`, except for the only file of an upload, which opens by itself (unless the link has a time). When the viewer closes, the param is removed. On page load, if `file=` is in the URL, the corresponding file is auto-opened in the viewer.
-- **`t=<seconds>`**: On page load, if `t=` is present for a video/audio file, the media element seeks to that time once `loadedmetadata` fires and attempts autoplay. The `t=` param is preserved in the URL while viewing media but is **not** live-updated during playback.
-- **"Copy link at current time"** button appears in the viewer header for video/audio files — copies the full URL including `file=` and `t=` at the current playback position.
-- Uses `router.replace()` (not `push`) to avoid cluttering browser history. No `path` is specified in `router.replace()` calls so the app works under sub-paths.
-
-> **Gotcha**: The `shareAtTimeUrl` computed property uses a reactive `mediaCurrentTime` ref that's updated in the `timeupdate` handler, since Vue cannot observe native DOM property changes on `<video>`/`<audio>` elements directly.
-
----
-
-## Testing
-
-The webapp uses [Vitest](https://vitest.dev/) with jsdom for unit testing.
-
-```bash
-npm test                    # Run all tests (vitest run)
-make test-frontend          # Same, via Makefile (npm ci + npm test)
-```
-
-Tests live in `src/__tests__/` and cover pure utility functions, config helpers, and stores:
-
-| File | Scope |
-|------|-------|
-| `utils.test.js` | All pure functions in `utils.js` (formatting, conversion, round-trips) |
-| `address.test.js` | Addresses of the pages, with and without a short link |
-| `config.test.js` | Feature flag helpers (`isFeatureEnabled`, `isFeatureForced`, `isFeatureDefaultOn`) |
-| `markdown.test.js` | Markdown rendering + XSS sanitization via DOMPurify |
-| `pendingUploadStore.test.js` | One-shot store semantics (set, consume, double-consume) |
-
-
-Vitest configuration is in `vite.config.js` under the `test` key (`globals: true`, `environment: 'jsdom'`).
-
-### E2E Testing (Playwright)
-
-End-to-end tests use [Playwright](https://playwright.dev/) to drive a real Chromium browser against a running `plikd` instance.
-
-```bash
-make test-frontend-e2e          # Full self-contained run (builds server+frontend, starts fresh plikd)
-cd webapp && npx playwright test           # Quick run (assumes plikd is already running)
-cd webapp && npx playwright test --ui      # Interactive UI mode
-```
-
-Tests live in `webapp/e2e/` and cover core flows:
-
-| File | Scope |
-|------|-------|
-| `settings.spec.js` | Feature flags, TTL, toggles, abuse contact, header links |
-| `upload.spec.js` | File upload via input, multi-file, text paste |
-| `admin.spec.js` | Server info, config, stats, version badges |
-| `download.spec.js` | Download page, text viewer, paste upload |
-| `navigation.spec.js` | Routing, auth redirects, OAuth |
-| `e2ee.spec.js` | End-to-end encryption flows |
-| `unlock.spec.js` | Password-protected uploads: unlock form, uploader's cookie |
-| `home.spec.js` | User info, config, stats panels |
-| `qrcode.spec.js` | QR code modal |
-| `retry.spec.js` | Upload failure/retry, cancel |
-| `streaming.spec.js` | Stream upload, URL path, hidden actions |
-| `customization.spec.js` | Runtime settings.json override, custom CSS/JS injection, white-label fallback |
-| `mermaid.spec.js` | Mermaid diagram rendering, source stashing, comment SVG, theme reactivity |
-| `short-link.spec.js` | Short links in the address bar, the Share box and the files |
-| `subpath.spec.js` | Subpath deployment (`Path=/sub`): asset loading, settings.json URL, theme/flag paths, upload/download, API URL scoping |
-| `language-picker.spec.js` | Language picker visibility, dropdown, localStorage, wildcards, flags |
-
-**Server lifecycle**: Playwright's `webServer` launches two `plikd` instances: `e2e/start-server.sh` (root path, port 8585) and `e2e/start-server-subpath.sh` (Path="/sub", port 8586). Each creates a fresh temp directory with clean SQLite DB + data backend, seeds an admin user, and starts `plikd`. Two Playwright projects target these: `chromium` (all specs except `subpath.spec.js`) and `chromium-subpath` (only `subpath.spec.js`, with `baseURL: 'http://localhost:8586/sub/'`). The `globalTeardown` cleans up both temp dirs.
-
-> **Gotcha**: In the subpath project, `page.goto('./')` must be used instead of `page.goto('/')`. Playwright resolves `/` as an absolute path from the origin (`http://localhost:8586/`), ignoring the subpath in `baseURL`. The `'./'` form stays relative to the base.
-
-**Fixtures** (`e2e/fixtures.js`): `authenticatedPage` provides a pre-logged-in admin session; `withConfig(overrides)` intercepts `/config` API to test feature flags; `withVersion(overrides)` intercepts `/version` API for badge testing; `uploadTestFile()` creates a quick upload through the UI. Note: the `authenticatedPage` fixture uses `fetch('/auth/local/login')` with an absolute path — it works for the root-path project but not for `chromium-subpath`. The subpath spec has its own `loginAs()` helper that derives the API base from `window.location.pathname`.
-
----
-
-## Build & Release Process
-
-### Development
-
-```bash
-cd webapp && npm install && npm run dev    # Vite dev server on :5173, proxies API to :8080
-cd server && go run . --config ./plikd.cfg # Go backend on :8080
-```
-
-Vite proxy is configured in `vite.config.js` — all `/api`, `/auth`, `/file`, `/stream`, `/config`, `/me`, etc. calls are forwarded to the Go backend.
-
-### Production Build
-
-```bash
-make frontend   # cd webapp && npm ci && npm run build → webapp/dist/
-make server     # cd server && go build → server/plikd
-```
-
-The Go server serves `webapp/dist/` via `http.FileServer`. Default config: `WebappDirectory = "../webapp/dist"`.
-
-### Makefile Targets
-
-| Target            | Purpose                                           |
-|-------------------|---------------------------------------------------|
-| `all`             | `clean clean-frontend frontend clients server`    |
-| `frontend`        | `npm ci && npm run build` in `webapp/`            |
-| `server`          | Build Go binary `server/plikd`                    |
-| `client`          | Build Go CLI client `client/plik`                 |
-| `clients`         | Cross-compile clients for all architectures       |
-| `docker`          | Build Docker image `rootgg/plik:dev`              |
-| `release`         | Create release archives via `releaser/release.sh` |
-| `test-frontend`   | `npm ci && npm test` — run vitest unit tests      |
-| `clean`           | Remove server/client binaries                     |
-| `clean-frontend`  | Remove `webapp/dist/`                             |
-| `clean-all`       | Clean everything including `node_modules`         |
-
-### Build Info & Client Downloads
-
-The server binary embeds a JSON blob (via `server/gen_build_info.sh`) containing a client list discovered from the `clients/` directory. The `ClientsView` page displays download links from this embedded build info.
-
-For full details on the Docker multi-stage build and release packaging, see [releaser/ARCHITECTURE.md](../releaser/ARCHITECTURE.md).
-
----
-
-## Common Pitfalls
-
-1. **Don't call `resp.json()` then `resp.text()`** — the body stream can only be read once. Always read as text first.
-
-2. **File IDs are server-assigned** — when adding files to existing uploads, don't pass a `fileId` in the URL. The server creates one.
-
-3. **`uploadToken` must be in `X-UploadToken` header** — not in the request body or URL query for API calls.
-
-4. **During uploads, `activeFiles` filters by readiness** — non-streaming: only `uploaded`; streaming: `uploading` + `uploaded`. When not uploading (friend viewing), all files are shown including removed/deleted (greyed-out with "Removed" badge). The `totalFiles` computed excludes removed/deleted for counting purposes.
-
-5. **Refreshing the page loses admin access** — tokens are in-memory only. The only way to regain access is to open the Admin URL again.
-
-6. **Delete responses are plain text `"ok"`** — don't try to parse `.message` from them. Always `fetchUpload()` after mutations.
-
-7. **One-shot files disappear after download** — their status changes server-side; re-fetching will show them as removed/missing.
-
-8. **The Admin URL sidebar truncation uses `overflow-hidden` + `min-w-0`** — without this, long URLs push the entire mobile layout wider than the viewport.
-
-9. **`generateRef()` is for local tracking only** — it creates monotonically increasing IDs that are never sent to the server.
-
-10. **Vite dev server runs on port 5173/5174** — the Go backend runs on port 8080. During dev, Vite proxies API calls to the backend via `vite.config.js`.
-
-11. **`webapp/dist/` is gitignored** — never commit build artifacts. The CI/Docker build produces them fresh.
-
-12. **DownloadView has two error refs** — `error` (page-level, rendered via `ErrorState`) and `uploadError` (inline `ErrorBanner`). Setting file upload errors on `error` hides the entire upload content due to template branching. Always use `uploadError` for file transfer failures. HomeView and AdminView use a single `error` ref rendered via `ErrorBanner` at the top of `<main>`.
-
-13. **Filenames are capped at 1024 characters** — enforced in `UploadView.addFiles()`, `FileRow.onNameInput/onNameKeydown/onNamePaste`. The server also validates this, so both layers must agree.
-
-14. **File names are unique within an upload** — `UploadView.addFiles()` and `DownloadView.onFilesSelected()` refuse a name already in the list. Renaming is only checked by the server, whose 400 is shown on the upload page.
-
-15. **E2EE passphrase is never stored server-side** — it lives only in the `pendingUploadStore` (for same-session navigation) and optionally in the URL fragment (via the share toggle). If the user loses the passphrase, decryption is impossible.
-
----
-
-## Markdown Rendering
-
-### Module: `markdown.js`
-
-Shared utility for rendering Markdown comments to sanitized HTML:
-
-```javascript
-import { renderMarkdown } from '../markdown.js'
-```
-
-| Function | Description |
-|----------|-------------|
-| `renderMarkdown(text)` | Parses Markdown via `marked`, sanitizes HTML via `DOMPurify` |
-
-Used by both `UploadView` (comment preview) and `DownloadView` (comment display) via `v-html`. DOMPurify prevents stored XSS from user-supplied Markdown comments that could contain malicious HTML/JS. Forms, pop-ups, styles, SVG and classes (except the ones of code blocks and diagrams) are removed too, so that a comment can't imitate a login form. Mermaid sanitizes its diagrams itself: they lose forms and pop-ups, but keep the SVG and styles that they need.
-
-> **Rule**: Never use `marked.parse()` directly with `v-html`. Always use `renderMarkdown()` which applies DOMPurify sanitization.
-
----
-
-## End-to-End Encryption (E2EE)
-
-### Module: `crypto.js`
-
-Provides streaming encryption/decryption using the `age-encryption` npm package:
-
-| Function | Description |
-|----------|-------------|
-| `encryptFile(file, passphrase)` | Encrypts a `File` object → returns encrypted `File` |
-| `decryptStream(stream, passphrase)` | Decrypts a `ReadableStream` → returns `Blob` |
-| `generatePassphrase()` | Generates a 32-char cryptographically-secure passphrase |
-| `generatePassword()` | Generates the 20-char password of a protected upload |
-
-### Upload Flow (E2EE)
-
-1. User toggles E2EE in `UploadSidebar`, unless it is on by default or forced. `UploadView` generates the passphrase, and the user can change it
-2. **Validation**: Both `doUpload()` and `createEmptyUpload()` reject the upload with an error if E2EE is enabled but the passphrase is empty (prevents unencrypted files from being marked as encrypted). `UploadSidebar` also shows a red warning ring and "Passphrase cannot be empty" message on the input field.
-3. `params.e2ee = 'age'` sent to server → server stores the E2EE scheme on the upload model
-4. Passphrase passed via `setPendingFiles(id, files, passphrase)` to the pending store, also for an empty upload
-5. Navigation to DownloadView — passphrase is **not** in the URL
-6. `DownloadView.uploadFileEntry()` encrypts each file via `encryptFile()` just before sending it. Every file goes through it, including the ones added to an existing upload
-
-### Download Flow (E2EE)
-
-1. `DownloadView.onMounted()` reads passphrase from `pendingUploadStore` (same-session) or URL fragment `#key=` (shared link)
-2. If E2EE is set on the upload but no passphrase is available → a non-dismissable passphrase modal appears (no Cancel button, overlay click blocked). The modal can only be closed by entering a valid passphrase and clicking Decrypt.
-3. Passphrase is stripped from the URL after extraction (security measure)
-4. `decryptAndDownload()` fetches the encrypted file and decrypts in-browser via `fetchFile()` and `decryptStream()`
-5. For E2EE files, `FileRow` emits `decrypt-download` instead of using a direct download link
-
-### Server Behavior for E2EE Uploads
-
-- **Browser redirect**: `GetFile` handler checks `common.IsBrowserNavigation(req)` (a GET that accepts XHTML) — if a browser opens the link and the upload has `E2EE != ""`, it redirects to the page of the upload (`/#/?id=<uploadId>`, or its short link) so the webapp handles passphrase input and decryption
-- **Content-Type**: E2EE uploads are always served as `application/octet-stream` — content-type detection on encrypted bytes is meaningless
-- **CLI downloads**: Non-browser requests get raw encrypted bytes directly (for piping to `age --decrypt`)
-
-### DownloadSidebar (E2EE)
-
-- **🔐 Encrypted badge**: Shown in upload info when `upload.e2ee` is truthy — displays "End-to-End Encrypted with Age" where Age is a link to [age-encryption.org](https://age-encryption.org)
-- **Passphrase display**: Read-only display in Share section with edit (pencil) button and copy button, always shown for E2EE uploads. Edit button opens the passphrase modal to change the passphrase (overlay dismiss is allowed when editing since a passphrase already exists)
-- **Include passphrase in link toggle**: Off by default — appends `#key=<passphrase>` to the share URL when enabled
-
+- They use `dist/`: run `npm run build` after a change if you start them with `npx playwright test`.
+- Outside the CI, they use a server that already listens on these ports, even an old one.
+- Under a path, open the page with `page.goto('./')`: `'/'` is the root of the server, outside of the path. The `authenticatedPage` fixture only works without a path.
