@@ -62,18 +62,20 @@ stateDiagram-v2
     [*] --> missing : declared
     missing --> uploading : upload starts
     uploading --> uploaded : upload ends
-    uploading --> removed : upload fails
-    uploaded --> removed : deleted, expired, or one-shot downloaded
-    removed --> deleted : content deleted from the data backend
-    missing --> deleted : deleted or expired before the upload
-    uploading --> missing : stream fails
+    uploading --> missing : upload fails
     uploading --> deleted : stream ends
+    uploaded --> uploading : refused, the user is over the quota
+    uploaded --> removed : deleted, expired, or one-shot downloaded
+    missing --> removed : deleted or expired before the upload
+    uploading --> removed : deleted or expired during the upload
+    removed --> deleted : content deleted from the data backend
 ```
 
 - Only an `uploaded` file can be downloaded.
-- **A streamed file is never stored**: it can only be downloaded while it is `uploading`. If a stream fails, the file goes back to `missing`, so the uploader can try again with the same ID.
+- **A streamed file is never stored**: it can only be downloaded while it is `uploading`.
+- If an upload fails, the file goes back to `missing`, so the uploader can try again with the same ID.
 - A one-shot file becomes `removed` before its first byte is sent, so that two people can't download it.
-- The status is changed in the database only if it is still the expected one. This decides who wins between two requests, or between two servers.
+- The status is changed in the database only if it is still the expected one. This decides who wins between two requests, or between two servers. A deletion always wins.
 
 ### Links
 

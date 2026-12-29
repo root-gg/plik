@@ -30,15 +30,13 @@ func RemoveFile(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		return
 	}
 
-	// Delete file
 	err := ctx.GetMetadataBackend().RemoveFile(file)
 	if err != nil {
-		ctx.InternalServerError("unable to delete file", err)
+		ctx.InternalServerError("unable to remove file", err)
 		return
 	}
 
-	// Remove the file asynchronously
-	err = purge(ctx, file)
+	err = deleteFile(ctx, file)
 	if err != nil {
 		ctx.GetLogger().Warningf("%s", err.Error())
 	}
@@ -46,18 +44,13 @@ func RemoveFile(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 	_, _ = resp.Write([]byte("ok"))
 }
 
-// purge does its best to remove the file right now (before the next cleaning cycle)
-func purge(ctx *context.Context, file *common.File) (err error) {
-	err = ctx.GetMetadataBackend().RemoveFile(file)
-	if err != nil {
-		return fmt.Errorf("unable to remove file %s from upload %s : %s", file.ID, file.UploadID, err)
-	}
-
+// deleteFile deletes the content of a removed file now, if it fails the next cleaning tries again
+func deleteFile(ctx *context.Context, file *common.File) (err error) {
 	if file.Status != common.FileRemoved {
 		return nil
 	}
 
-	err = getUploadBackend(ctx, ctx.GetUpload()).RemoveFile(file)
+	err = getUploadBackend(ctx, ctx.GetUpload()).DeleteFile(file)
 	if err != nil {
 		return fmt.Errorf("unable to delete file %s from upload %s : %s", file.ID, file.UploadID, err)
 	}

@@ -144,14 +144,23 @@ func TestNewPlikServerWithCustomBackends(t *testing.T) {
 	require.NotNil(t, ps.GetDataBackend(), "missing data backend")
 
 	ps.WithStreamBackend(data_test.NewBackend())
-	err = ps.initializeStreamBackend()
-	require.NoError(t, err, "invalid error")
 	require.NotNil(t, ps.GetStreamBackend(), "missing stream backend")
 
 	err = ps.initializeMetadataBackend()
 	require.NoError(t, err, "invalid error")
 	require.NotNil(t, ps.GetMetadataBackend(), "missing metadata backend")
 
+}
+
+// The streams created before the feature was disabled can still be deleted
+func TestStreamBackendFeatureDisabled(t *testing.T) {
+	ps := newPlikServer()
+	defer ps.ShutdownNow()
+
+	ps.streamBackend = nil
+	ps.config.FeatureStream = common.FeatureDisabled
+	require.NoError(t, ps.Start(), "unable to start plik server")
+	require.NotNil(t, ps.GetStreamBackend(), "missing stream backend")
 }
 
 func TestDataBackend(t *testing.T) {
@@ -173,14 +182,14 @@ func TestDataBackend(t *testing.T) {
 	err = getTestFile(t, ps, file, content)
 	require.NoError(t, err, "unable to get file")
 
-	err = ps.dataBackend.RemoveFile(file)
+	err = ps.dataBackend.DeleteFile(file)
 	require.NoError(t, err, "unable to remove file")
 
 	err = getTestFile(t, ps, file, content)
 	require.Error(t, err, "able to get removed file")
 
 	// Test remove file twice
-	err = ps.dataBackend.RemoveFile(file)
+	err = ps.dataBackend.DeleteFile(file)
 	require.NoError(t, err, "unable to remove removed file")
 
 	err = getTestFile(t, ps, file, content)
@@ -263,6 +272,10 @@ func TestClean(t *testing.T) {
 
 	err = getTestFile(t, ps, file, content)
 	require.Error(t, err, "missing get file error")
+
+	f, err := ps.metadataBackend.GetFile(file.ID)
+	require.NoError(t, err, "unable to get file")
+	require.Nil(t, f, "the file is still in the database")
 }
 
 func TestCleanUploadingFiles(t *testing.T) {

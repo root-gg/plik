@@ -91,9 +91,9 @@ func (b *Backend) AddFile(file *common.File, fileReader io.Reader) (err error) {
 	return nil
 }
 
-// RemoveFile implementation for file data backend will delete the given
+// DeleteFile implementation for file data backend will delete the given
 // file from filesystem
-func (b *Backend) RemoveFile(file *common.File) (err error) {
+func (b *Backend) DeleteFile(file *common.File) (err error) {
 	_, path, err := b.getPathCompat(file)
 	if err != nil {
 		if err == errNoSuchFileOrDirectory {
@@ -105,7 +105,7 @@ func (b *Backend) RemoveFile(file *common.File) (err error) {
 	// Remove file
 	err = os.Remove(path)
 	if err != nil {
-		return fmt.Errorf("unable to remove %s : %s", path, err)
+		return fmt.Errorf("unable to delete %s : %s", path, err)
 	}
 
 	// Remove parent directory if empty

@@ -140,13 +140,13 @@ func RemoveUserUploads(ctx *context.Context, resp http.ResponseWriter, req *http
 		return
 	}
 
-	deleted, err := ctx.GetMetadataBackend().RemoveUserUploads(user.ID, tokenStr)
+	removed, err := ctx.GetMetadataBackend().RemoveUserUploads(user.ID, tokenStr)
 	if err != nil {
-		ctx.InternalServerError("unable to delete user uploads", err)
+		ctx.InternalServerError("unable to remove user uploads", err)
 		return
 	}
 
-	_, _ = resp.Write(fmt.Appendf(nil, "%d uploads removed", deleted))
+	_, _ = resp.Write(fmt.Appendf(nil, "%d uploads removed", removed))
 }
 
 // GetUserStatistics return the user statistics

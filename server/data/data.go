@@ -11,6 +11,6 @@ import (
 type Backend interface {
 	AddFile(file *common.File, reader io.Reader) (err error)
 	GetFile(file *common.File) (reader io.ReadSeekCloser, err error)
-	// RemoveFile should not fail if the file is not found
-	RemoveFile(file *common.File) (err error)
+	// DeleteFile should not fail if the file is not found
+	DeleteFile(file *common.File) (err error)
 }

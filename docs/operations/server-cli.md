@@ -156,7 +156,7 @@ plikd file delete --all
 
 ## Cleanup
 
-Remove expired uploads and purge deleted files from the data backend:
+Remove expired uploads and delete the removed files from the data backend:
 
 ```bash
 plikd clean

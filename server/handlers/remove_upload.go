@@ -23,8 +23,16 @@ func RemoveUpload(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 
 	err := ctx.GetMetadataBackend().RemoveUpload(upload.ID)
 	if err != nil {
-		ctx.InternalServerError("unable to delete upload", err)
+		ctx.InternalServerError("unable to remove upload", err)
 		return
+	}
+
+	if upload.Stream {
+		// Release the senders that wait for a download
+		err = ctx.GetMetadataBackend().ForEachUploadFiles(upload.ID, ctx.GetStreamBackend().DeleteFile)
+		if err != nil {
+			ctx.GetLogger().Warningf("unable to release the streams of upload %s : %s", upload.ID, err)
+		}
 	}
 
 	_, _ = resp.Write([]byte("ok"))

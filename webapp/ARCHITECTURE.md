@@ -80,8 +80,8 @@ Two pages share the work:
 - **Always send a file with `uploadFileEntry()`.** It's the only place that encrypts: a file sent another way would be in clear in an encrypted upload.
 - While files are sent, the page doesn't ask the server for their status, it changes it itself. It gets the upload again at the end, or after an error.
 - During this time the list only shows the files that can be downloaded: `uploaded`, and also `uploading` for a stream. The others are in the panel of the pending files. Removed files stay in the list, in grey.
-- **Retry**: after an error, `uploadFileEntry()` looks at what the server has. If it has the file, only its answer was lost. If it has removed it, the file is added again with a new ID. A stream keeps its ID.
-- **Cancel**: stopping the request isn't enough. The server knows the file since the creation of the upload, and the visitors would still see it as waiting. So the page also deletes it.
+- **Retry**: after an error, `uploadFileEntry()` looks at what the server has. If it has the file, only its answer was lost. Otherwise Retry sends it again with the same ID.
+- **Cancel**: stopping the request isn't enough. The server knows the file since the creation of the upload, and the visitors would still see it as waiting. So the page also deletes it, by its ID. An added file has none until it is uploaded, so the page finds it by its name.
 - Nothing can be added to a streamed upload.
 
 The page has two kinds of errors. `error` replaces the page, for an upload that can't be shown at all. `uploadError` is a banner at the top of the page, for everything else. An error on one file is shown next to it, with a button to try again.

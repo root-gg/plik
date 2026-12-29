@@ -108,9 +108,9 @@ func (b *Backend) AddFile(file *common.File, fileReader io.Reader) (err error) {
 	return nil
 }
 
-// RemoveFile implementation for testing data backend will delete the given
+// DeleteFile implementation for testing data backend will delete the given
 // file from filesystem
-func (b *Backend) RemoveFile(file *common.File) (err error) {
+func (b *Backend) DeleteFile(file *common.File) (err error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 

@@ -173,8 +173,8 @@ func (b *Backend) AddFile(file *common.File, fileReader io.Reader) (err error) {
 	return nil
 }
 
-// RemoveFile implementation for Google Cloud Storage Data Backend
-func (b *Backend) RemoveFile(file *common.File) (err error) {
+// DeleteFile implementation for Google Cloud Storage Data Backend
+func (b *Backend) DeleteFile(file *common.File) (err error) {
 	// Get object name
 	objectName := b.getObjectName(file.UploadID, file.ID)
 
@@ -186,7 +186,7 @@ func (b *Backend) RemoveFile(file *common.File) (err error) {
 			return nil
 		}
 
-		return fmt.Errorf("Unable to remove gcs object %s : %s", objectName, err)
+		return fmt.Errorf("Unable to delete gcs object %s : %s", objectName, err)
 	}
 
 	return nil
