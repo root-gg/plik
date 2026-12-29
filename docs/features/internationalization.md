@@ -227,5 +227,5 @@ Error messages returned by the Plik server (e.g. "Invalid credentials", "Upload 
 
 If you're using an AI coding assistant, these workflows automate the i18n process:
 
-- **`/add-language`** — End-to-end workflow: create locale file, flag SVG, register in settings/i18n, update all languagePicker sections, run tests, update docs
+- **`/add-language`** — End-to-end workflow: create locale file, flag SVG, register in settings/i18n, run tests, update docs
 - **`/review-language`** — Quality review: automated key sync, loanword audit, punctuation rules, plural form validation, contextual spot-checks

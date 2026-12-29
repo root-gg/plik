@@ -144,26 +144,13 @@ cd webapp/src/locales && for f in *.json; do
 done
 ```
 
-### 6. languagePicker completeness
-
-Every locale must list every supported language in its `languagePicker` section:
-
-```bash
-cd webapp/src/locales && for f in *.json; do
-  count=$(jq '.languagePicker | length' "$f")
-  echo "$f: $count entries in languagePicker"
-done
-```
-
-All files should have the same count.
-
-### 7. Documentation freshness
+### 6. Documentation freshness
 
 Verify that docs reflect the current set of supported languages:
 - `docs/features/internationalization.md` — "Built-in Languages" table lists all locales
 - `webapp/ARCHITECTURE.md` — locale file references are up to date (wildcard `src/locales/*.json` should still cover everything)
 
-### 8. Contextual review (spot-check)
+### 7. Contextual review (spot-check)
 
 For each locale, spot-check 5-10 keys across different namespaces for:
 - **Natural phrasing** — does it sound like a native speaker wrote it? (not machine-translated)
@@ -178,7 +165,7 @@ Focus on high-visibility strings:
 - `loginView.signInToAccount`
 - Error messages in `api.*`
 
-### 9. Produce review report
+### 8. Produce review report
 
 ```markdown
 ## Translation Review: XX.json
@@ -205,6 +192,6 @@ Focus on high-visibility strings:
 - [key.path] Description of issue
 ```
 
-### 10. Offer fixes
+### 9. Offer fixes
 
 If issues are found, ask the user before making changes.

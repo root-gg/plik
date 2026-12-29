@@ -1,11 +1,10 @@
 // Reactive config store
 // Fetches server configuration once and provides reactive state
 
-import { reactive, ref } from 'vue'
-import { getConfig, getVersion, setDownloadURL } from './api.js'
+import { reactive } from 'vue'
+import { getConfig, setDownloadURL } from './api.js'
 
 export const config = reactive({
-    loaded: false,
     error: null,
 
     // Server limits
@@ -48,26 +47,15 @@ export const config = reactive({
     abuseContact: '',
 })
 
-export const version = ref(null)
-
 export async function loadConfig() {
     try {
         const data = await getConfig()
         Object.assign(config, data)
-        config.loaded = true
         // Prefer downloadURL (domain+path) if present; fall back to downloadDomain for old servers
         setDownloadURL(config.downloadURL || config.downloadDomain || '')
     } catch (err) {
-        config.error = err.message || 'Failed to load configuration'
+        config.error = err.message
         console.error('Failed to load config:', err)
-    }
-}
-
-export async function loadVersion() {
-    try {
-        version.value = await getVersion()
-    } catch (err) {
-        console.error('Failed to load version:', err)
     }
 }
 

@@ -48,7 +48,7 @@ onMounted(async () => {
         const info = await getVersion()
         clients.value = info.clients || []
     } catch (err) {
-        error.value = err.message || $t('clientsView.failedToLoadClients')
+        error.value = err.message
     } finally {
         loading.value = false
     }

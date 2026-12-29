@@ -46,11 +46,4 @@ export function setLocale(lang) {
     document.documentElement.lang = lang
 }
 
-/**
- * Returns the current locale string (e.g. 'en', 'fr').
- */
-export function getLocale() {
-    return i18n.global.locale.value
-}
-
 export default i18n

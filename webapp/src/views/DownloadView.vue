@@ -192,7 +192,7 @@ async function fetchUpload() {
   } catch (err) {
     const message = err.status
       ? `${err.message} (HTTP ${err.status})`
-      : (err.message || $t('downloadView.failedToLoadUpload'))
+      : err.message
     if (upload.value) uploadError.value = message
     else error.value = message
   } finally {
@@ -221,7 +221,7 @@ async function deleteUpload() {
         // Redirect to home page
         router.push({ path: '/' })
       } catch (err) {
-        uploadError.value = err.message || $t('downloadView.failedToDeleteUpload')
+        uploadError.value = err.message
       } finally {
         confirmDialog.value = null
       }
@@ -243,7 +243,7 @@ async function deleteFile(file) {
         if (viewedFileId.value === file.id) viewFile(null)
         await fetchUpload()
       } catch (err) {
-        uploadError.value = err.message || $t('downloadView.failedToDeleteFile')
+        uploadError.value = err.message
       } finally {
         confirmDialog.value = null
       }
@@ -360,7 +360,7 @@ async function uploadFileEntry(fileEntry) {
   } catch (err) {
     if (err.cancelled) return // The cancel refreshes the upload
     fileEntry.status = 'error'
-    fileEntry.error = err.message || $t('api.uploadFailed', { status: '' })
+    fileEntry.error = err.message
 
     await fetchUpload()
     const serverFile = upload.value?.files?.find(f => f.id === fileEntry.id)
@@ -485,7 +485,7 @@ async function decryptAndDownload(file) {
     a.click()
     URL.revokeObjectURL(a.href)
   } catch (err) {
-    uploadError.value = $t('downloadView.decryptionFailed', { error: err.message || $t('downloadView.wrongPassphrase') })
+    uploadError.value = $t('downloadView.decryptionFailed', { error: err.message })
   } finally {
     isDecrypting.value = false
   }
