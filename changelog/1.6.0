@@ -89,6 +89,7 @@ Fix, webapp:
  - Sign out, the login page and the server settings show the error of the server
  - The copy buttons of the password and of the passphrase work without HTTPS
  - The Back button works after a login and in the lists of the admin page
+ - The login page shows the real OVH logo
 
 Fix, command line:
  - "url=$(plik file)" waited forever when an update was available
