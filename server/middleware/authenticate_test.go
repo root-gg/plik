@@ -282,17 +282,6 @@ func TestAdminOnly_OK(t *testing.T) {
 	require.Equal(t, user.ID, ctx.GetUser().ID, "invalid user from context")
 }
 
-func TestAdminOnly_NoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	AdminOnly(ctx, common.DummyHandler).ServeHTTP(rr, req)
-	context.TestUnauthorized(t, rr, "please login first")
-}
-
 func TestAdminOnly_NotAdmin(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

@@ -19,13 +19,6 @@ func parseUserFilters(req *http.Request) metadata.UserFilters {
 
 // GetUsers return users
 func GetUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-
-	// Double check authorization
-	if !ctx.IsAdmin() {
-		ctx.Forbidden("you need administrator privileges")
-		return
-	}
-
 	filters := parseUserFilters(req)
 	sortBySize := req.URL.Query().Get("sort") == "size"
 
@@ -51,13 +44,6 @@ func GetUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Request)
 
 // SearchUsers search users by query string
 func SearchUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-
-	// Double check authorization
-	if !ctx.IsAdmin() {
-		ctx.Forbidden("you need administrator privileges")
-		return
-	}
-
 	q := req.URL.Query().Get("q")
 	if len(q) < 2 {
 		ctx.BadRequest("search query must be at least 2 characters")
@@ -85,12 +71,6 @@ func SearchUsers(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 // GetUploads return uploads
 func GetUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	// Double check authorization
-	if !ctx.IsAdmin() {
-		ctx.Forbidden("you need administrator privileges")
-		return
-	}
-
 	filters := parseBadgeFilters(req)
 	filters.User = req.URL.Query().Get("user")
 	filters.Token = req.URL.Query().Get("token")
@@ -100,13 +80,6 @@ func GetUploads(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 
 // GetServerStatistics return the server statistics
 func GetServerStatistics(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-
-	// Double check authorization
-	if !ctx.IsAdmin() {
-		ctx.Forbidden("you need administrator privileges")
-		return
-	}
-
 	// Get server statistics
 	stats, err := ctx.GetMetadataBackend().GetServerStatistics()
 	if err != nil {
@@ -119,13 +92,6 @@ func GetServerStatistics(ctx *context.Context, resp http.ResponseWriter, req *ht
 
 // GetDailyStatistics return the daily statistics of the server
 func GetDailyStatistics(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-
-	// Double check authorization
-	if !ctx.IsAdmin() {
-		ctx.Forbidden("you need administrator privileges")
-		return
-	}
-
 	stats, err := ctx.GetMetadataBackend().GetDailyStatistics()
 	if err != nil {
 		ctx.InternalServerError("unable to get daily statistics", err)

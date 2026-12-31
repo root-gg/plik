@@ -101,8 +101,8 @@ You can override config values via environment variables:
 
 ```bash
 docker run -p 8080:8080 \
-  -e PLIKD_MAX_FILE_SIZE_STR=10GB \
-  -e PLIKD_DEFAULT_TTL_STR=86400 \
+  -e PLIKD_MAX_FILE_SIZE=10GB \
+  -e PLIKD_DEFAULT_TTL=86400 \
   rootgg/plik
 ```
 

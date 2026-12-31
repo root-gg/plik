@@ -39,20 +39,42 @@ func TestSessionAuthenticator(t *testing.T) {
 	require.True(t, xsrfCookie.Secure, "invalid xsrf cookie not secure")
 	require.Equal(t, http.SameSiteLaxMode, xsrfCookie.SameSite, "invalid xsrf cookie SameSite")
 
-	uid, xsrf, sessionDigest, err := sa.ParseSessionCookie(sessionCookie.Value)
+	session, err := sa.ParseSessionCookie(sessionCookie.Value)
 	require.NoError(t, err, "unable to parse session cookie")
-	require.Equal(t, user.ID, uid, "invalid user id")
-	require.Equal(t, xsrfCookie.Value, xsrf, "invalid xsrf token")
-	require.Equal(t, user.SessionDigest(), sessionDigest, "invalid session digest")
+	require.Equal(t, user.ID, session.UserID, "invalid user id")
+	require.Equal(t, xsrfCookie.Value, session.XSRFToken, "invalid xsrf token")
+	require.Equal(t, user.SessionDigest(), session.Digest, "invalid session digest")
+}
 
-	claims := jwt.MapClaims{"uid": user.ID, "xsrf": "xsrf", "created_at": strconv.FormatInt(time.Now().Unix(), 10)}
-	oldSession, err := jwt.NewWithClaims(jwt.SigningMethodHS512, claims).SignedString([]byte(sa.SignatureKey))
-	require.NoError(t, err, "unable to sign session")
-	_, _, _, err = sa.ParseSessionCookie(oldSession)
-	RequireError(t, err, "missing session digest")
+func TestParseSessionCookie(t *testing.T) {
+	sa := &SessionAuthenticator{SignatureKey: "key", SessionTimeout: 60}
 
-	time.Sleep(time.Second)
-	_, _, _, err = sa.ParseSessionCookie(sessionCookie.Value)
+	// An upgrade must keep the sessions open: same names and types as in Plik 1.5
+	claims := func() jwt.MapClaims {
+		return jwt.MapClaims{"uid": "local:user", "xsrf": "xsrf", "created_at": strconv.FormatInt(time.Now().Unix(), 10), "session_digest": "digest"}
+	}
+	parse := func(claims jwt.MapClaims) (*Session, error) {
+		value, err := jwt.NewWithClaims(jwt.SigningMethodHS512, claims).SignedString([]byte(sa.SignatureKey))
+		require.NoError(t, err, "unable to sign session")
+		return sa.ParseSessionCookie(value)
+	}
+
+	session, err := parse(claims())
+	require.NoError(t, err, "unable to parse session cookie")
+	require.Equal(t, "local:user", session.UserID, "invalid user id")
+	require.Equal(t, "xsrf", session.XSRFToken, "invalid xsrf token")
+	require.Equal(t, "digest", session.Digest, "invalid session digest")
+
+	for name, message := range map[string]string{"uid": "incomplete", "xsrf": "incomplete", "session_digest": "incomplete", "created_at": "session timeout"} {
+		incomplete := claims()
+		delete(incomplete, name)
+		_, err = parse(incomplete)
+		RequireError(t, err, message)
+	}
+
+	expired := claims()
+	expired["created_at"] = strconv.FormatInt(time.Now().Add(-61*time.Second).Unix(), 10)
+	_, err = parse(expired)
 	RequireError(t, err, "session timeout")
 }
 
@@ -101,7 +123,7 @@ func TestLogout(t *testing.T) {
 	path := "/path"
 
 	rr := httptest.NewRecorder()
-	Logout(rr, &SessionAuthenticator{SecureCookies: true, Path: path})
+	(&SessionAuthenticator{SecureCookies: true, Path: path}).Logout(rr)
 	require.Equal(t, 2, len(rr.Result().Cookies()), "missing response cookies")
 
 	var sessionCookie *http.Cookie

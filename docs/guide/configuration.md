@@ -57,11 +57,15 @@ PLIKD_DATA_BACKEND_CONFIG='{"Directory":"/var/files"}' ./plikd
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `MaxFileSizeStr` | `10GB` | Maximum file size (or `"unlimited"`) |
-| `MaxUserSizeStr` | `unlimited` | Default per-user storage limit |
+| `MaxFileSize` | `10GB` | Maximum file size (or `"unlimited"`) |
+| `MaxUserSize` | `unlimited` | Default per-user storage limit |
 | `MaxFilePerUpload` | `1000` | Max files per upload |
-| `DefaultTTLStr` | `30d` | Default time-to-live |
-| `MaxTTLStr` | `30d` | Maximum TTL (0 = no limit) |
+| `DefaultTTL` | `30d` | Default time-to-live |
+| `MaxTTL` | `30d` | Maximum TTL (0 = no limit) |
+
+::: tip Old names
+`MaxFileSizeStr`, `MaxUserSizeStr`, `DefaultTTLStr`, `MaxTTLStr` and `StreamTimeoutStr`, used before 1.6.0, still work. They win over the new names: remove them when you change to the new ones.
+:::
 
 ## Feature Flags
 
@@ -80,7 +84,7 @@ Features can be set to one of four states:
 | `FeatureOneShot` | `enabled` | Files deleted after first download |
 | `FeatureRemovable` | `enabled` | Anyone can delete files |
 | `FeatureStream` | `enabled` | Direct uploader-to-downloader streaming |
-| `StreamTimeoutStr` | `5m` | Max wait for a streaming download to start before releasing the upload goroutine (`0` = no timeout) |
+| `StreamTimeout` | `5m` | Max wait for a streaming download to start before releasing the upload goroutine (`0` = no timeout) |
 | `FeaturePassword` | `enabled` | Password-protected uploads |
 | `FeatureComments` | `enabled` | Markdown comments on uploads |
 | `FeatureSetTTL` | `enabled` | Custom TTL setting |

@@ -186,7 +186,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		if preprocessOutput.err == nil || preprocessOutput.err == io.ErrClosedPipe {
 			ctx.InternalServerError("unable to save file", err)
 		} else {
-			handleHTTPError(ctx, preprocessOutput.err)
+			ctx.Error(preprocessOutput.err)
 		}
 		reset()
 		return

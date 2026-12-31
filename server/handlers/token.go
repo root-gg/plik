@@ -23,13 +23,6 @@ func CreateToken(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	// Get user from context
-	user := ctx.GetUser()
-	if user == nil {
-		ctx.Unauthorized("missing user, please login first")
-		return
-	}
-
 	// Read request body
 	defer func() { _ = req.Body.Close() }()
 	body, err := io.ReadAll(req.Body)
@@ -52,7 +45,7 @@ func CreateToken(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 	// Generate token uuid and set creation date
 	token.Initialize()
-	token.UserID = user.ID
+	token.UserID = ctx.GetUser().ID
 
 	// Save token
 	err = ctx.GetMetadataBackend().CreateToken(token)
@@ -79,13 +72,6 @@ func RevokeToken(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	// Get user from context
-	user := ctx.GetUser()
-	if user == nil {
-		ctx.Unauthorized("missing user, please login first")
-		return
-	}
-
 	// Get token to remove from URL params
 	vars := mux.Vars(req)
 	tokenStr, ok := vars["token"]
@@ -100,7 +86,7 @@ func RevokeToken(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	if token == nil || token.UserID != user.ID {
+	if token == nil || token.UserID != ctx.GetUser().ID {
 		ctx.NotFound("token not found")
 		return
 	}

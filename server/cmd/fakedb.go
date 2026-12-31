@@ -107,8 +107,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 
 	backend, err := metadata.NewBackend(cfg, log)
 	if err != nil {
-		fmt.Printf("Failed to open database: %s\n", err)
-		os.Exit(1)
+		exitWithError("Failed to open database: %s", err)
 	}
 	defer func() { _ = backend.Shutdown() }()
 
@@ -122,14 +121,12 @@ func fakedb(cmd *cobra.Command, args []string) {
 	adminUser.IsAdmin = true
 	hash, err := common.HashPassword("plikplik")
 	if err != nil {
-		fmt.Printf("Failed to hash admin password: %s\n", err)
-		os.Exit(1)
+		exitWithError("Failed to hash admin password: %s", err)
 	}
 	adminUser.Password = hash
 	err = backend.CreateUser(adminUser)
 	if err != nil {
-		fmt.Printf("Failed to create admin user: %s\n", err)
-		os.Exit(1)
+		exitWithError("Failed to create admin user: %s", err)
 	}
 	log.Infof("Created admin user (login: admin, password: plikplik)")
 
@@ -156,8 +153,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 
 		err := backend.CreateUser(user)
 		if err != nil {
-			fmt.Printf("Failed to create user %s: %s\n", login, err)
-			os.Exit(1)
+			exitWithError("Failed to create user %s: %s", login, err)
 		}
 
 		for u := range fakedbUploads {
@@ -190,8 +186,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 
 			err := backend.CreateUpload(upload)
 			if err != nil {
-				fmt.Printf("Failed to create upload for %s: %s\n", login, err)
-				os.Exit(1)
+				exitWithError("Failed to create upload for %s: %s", login, err)
 			}
 		}
 
@@ -225,8 +220,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 		}
 		err := backend.CreateUpload(upload)
 		if err != nil {
-			fmt.Printf("Failed to create anonymous upload: %s\n", err)
-			os.Exit(1)
+			exitWithError("Failed to create anonymous upload: %s", err)
 		}
 	}
 
@@ -240,8 +234,7 @@ func fakedb(cmd *cobra.Command, args []string) {
 			Downloads: int64(rand.Intn(500)),
 		})
 		if err != nil {
-			fmt.Printf("Failed to create daily statistics: %s\n", err)
-			os.Exit(1)
+			exitWithError("Failed to create daily statistics: %s", err)
 		}
 	}
 

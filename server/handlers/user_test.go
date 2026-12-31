@@ -84,18 +84,6 @@ func TestCreateUser(t *testing.T) {
 	require.Equal(t, user.MaxFileSize, userResult.MaxFileSize, "invalid user login")
 }
 
-func TestCreateUser_Unauthorized(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	CreateUser(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "you need administrator privileges")
-}
-
 func TestCreateUser_InvaliduserJSON(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.SetUser(&common.User{IsAdmin: true})
@@ -245,18 +233,6 @@ func TestUpdateUser(t *testing.T) {
 	require.Equal(t, updateParams.MaxFileSize, userResult.MaxFileSize, "invalid user MaxFileSize")
 	require.Equal(t, updateParams.MaxUserSize, userResult.MaxUserSize, "invalid user MaxUserSize")
 	require.Equal(t, updateParams.IsAdmin, userResult.IsAdmin, "invalid user IsAdmin")
-}
-
-func TestUpdateUser_Unauthorized(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to update new request")
-
-	rr := ctx.NewRecorder(req)
-	UpdateUser(ctx, rr, req)
-
-	context.TestUnauthorized(t, rr, "you need to be authenticated, please login first")
 }
 
 func TestUpdateUser_InvaliduserJSON(t *testing.T) {
@@ -540,9 +516,9 @@ func TestUpdateUser_PasswordSession(t *testing.T) {
 	context.TestOK(t, rr)
 	cookies := rr.Result().Cookies()
 	require.Len(t, cookies, 2, "missing session cookies")
-	_, _, sessionDigest, err := ctx.GetAuthenticator().ParseSessionCookie(cookies[0].Value)
+	session, err := ctx.GetAuthenticator().ParseSessionCookie(cookies[0].Value)
 	require.NoError(t, err, "invalid session cookie")
-	require.Equal(t, user.SessionDigest(), sessionDigest, "session of the old password")
+	require.Equal(t, user.SessionDigest(), session.Digest, "session of the old password")
 
 	// An admin doesn't need the current password and must not get a session of the user
 	ctx.SetUser(&common.User{ID: "local:admin", IsAdmin: true})

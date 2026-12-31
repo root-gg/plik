@@ -138,32 +138,6 @@ func TestGetUsersFilterByAdmin(t *testing.T) {
 	require.Equal(t, 1, len(response.Results), "should only return non-admin users")
 }
 
-func TestGetUsersNoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/users", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetUsers(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "you need administrator privileges")
-}
-
-func TestGetUsersNotAdmin(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	createAdminUser(t, ctx)
-	ctx.GetUser().IsAdmin = false
-
-	req, err := http.NewRequest("GET", "/users", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetUsers(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "you need administrator privileges")
-}
-
 func TestGetUsersMetadataBackendError(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	createAdminUser(t, ctx)
@@ -271,20 +245,6 @@ func TestSearchUsersWithProvider(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, users, 1)
 	require.Equal(t, "alice", users[0].Login)
-}
-
-func TestSearchUsersNotAdmin(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	createAdminUser(t, ctx)
-	ctx.GetUser().IsAdmin = false
-
-	req, err := http.NewRequest("GET", "/users/search?q=test", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err)
-
-	rr := ctx.NewRecorder(req)
-	SearchUsers(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "you need administrator privileges")
 }
 
 func createTestUploads(t *testing.T, ctx *context.Context) {
@@ -411,20 +371,6 @@ func TestGetUploadsUserToken(t *testing.T) {
 	require.Equal(t, []int{3}, getOrder(t, response))
 }
 
-func TestGetUploadsNotAdmin(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	createAdminUser(t, ctx)
-	ctx.GetUser().IsAdmin = false
-
-	req, err := http.NewRequest("GET", "/uploads", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetUploads(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "you need administrator privileges")
-}
-
 func TestGetUploadsSorted(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	createAdminUser(t, ctx)
@@ -513,33 +459,6 @@ func TestGetServerStatistics(t *testing.T) {
 	require.Equal(t, int64(20), stats.AnonymousSize, "invalid anonymous total file size")
 }
 
-func TestGetServerStatisticsNoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/admin/users", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-	ctx.SetUser(nil)
-
-	rr := ctx.NewRecorder(req)
-	GetServerStatistics(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "you need administrator privileges")
-}
-
-func TestGetServerStatisticsNotAdmin(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	createAdminUser(t, ctx)
-	ctx.GetUser().IsAdmin = false
-
-	req, err := http.NewRequest("GET", "/admin/users", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetServerStatistics(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "you need administrator privileges")
-}
-
 func TestGetServerStatisticsMetadataBackendError(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	createAdminUser(t, ctx)
@@ -572,16 +491,4 @@ func TestGetDailyStatistics(t *testing.T) {
 
 	context.TestOK(t, rr)
 	require.JSONEq(t, `[{"day":"2026-01-01","files":1,"totalSize":2,"downloads":3}]`, rr.Body.String())
-}
-
-func TestGetDailyStatisticsNoAdmin(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "/stats/daily", nil)
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	GetDailyStatistics(ctx, rr, req)
-
-	context.TestForbidden(t, rr, "you need administrator privileges")
 }

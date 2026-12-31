@@ -10,30 +10,7 @@ import (
 	"testing"
 )
 
-func TestUser_NoUser(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-	ctx.SetUser(&common.User{})
-
-	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	User(ctx, common.DummyHandler).ServeHTTP(rr, req)
-	context.TestBadRequest(t, rr, "missing user")
-}
-
-func TestUser_NotAuthenticated(t *testing.T) {
-	ctx := newTestingContext(common.NewConfiguration())
-
-	req, err := http.NewRequest("GET", "", &bytes.Buffer{})
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	User(ctx, common.DummyHandler).ServeHTTP(rr, req)
-	context.TestUnauthorized(t, rr, "please login first")
-}
-
-func TestUser_Admin(t *testing.T) {
+func TestSelfOrAdmin_Admin(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.SetUser(common.NewUser(common.ProviderLocal, "admin"))
 	ctx.GetUser().IsAdmin = true
@@ -52,13 +29,13 @@ func TestUser_Admin(t *testing.T) {
 	req = mux.SetURLVars(req, vars)
 
 	rr := ctx.NewRecorder(req)
-	User(ctx, common.DummyHandler).ServeHTTP(rr, req)
+	SelfOrAdmin(ctx, common.DummyHandler).ServeHTTP(rr, req)
 	context.TestOK(t, rr)
 
 	require.Equal(t, user.ID, ctx.GetUser().ID)
 }
 
-func TestUser_NotFound(t *testing.T) {
+func TestSelfOrAdmin_NotFound(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.SetUser(common.NewUser(common.ProviderLocal, "admin"))
 	ctx.GetUser().IsAdmin = true
@@ -73,11 +50,11 @@ func TestUser_NotFound(t *testing.T) {
 	req = mux.SetURLVars(req, vars)
 
 	rr := ctx.NewRecorder(req)
-	User(ctx, common.DummyHandler).ServeHTTP(rr, req)
+	SelfOrAdmin(ctx, common.DummyHandler).ServeHTTP(rr, req)
 	context.TestNotFound(t, rr, "user not found")
 }
 
-func TestUser_Self(t *testing.T) {
+func TestSelfOrAdmin_Self(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
 	user := common.NewUser(common.ProviderLocal, "user")
@@ -93,13 +70,13 @@ func TestUser_Self(t *testing.T) {
 	req = mux.SetURLVars(req, vars)
 
 	rr := ctx.NewRecorder(req)
-	User(ctx, common.DummyHandler).ServeHTTP(rr, req)
+	SelfOrAdmin(ctx, common.DummyHandler).ServeHTTP(rr, req)
 	context.TestOK(t, rr)
 
 	require.Equal(t, user.ID, ctx.GetUser().ID)
 }
 
-func TestUser_KO(t *testing.T) {
+func TestSelfOrAdmin_KO(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 	ctx.SetUser(common.NewUser(common.ProviderLocal, "local:bad"))
 
@@ -113,6 +90,6 @@ func TestUser_KO(t *testing.T) {
 	req = mux.SetURLVars(req, vars)
 
 	rr := ctx.NewRecorder(req)
-	User(ctx, common.DummyHandler).ServeHTTP(rr, req)
+	SelfOrAdmin(ctx, common.DummyHandler).ServeHTTP(rr, req)
 	context.TestForbidden(t, rr, "you need administrator privileges")
 }

@@ -8,29 +8,17 @@ import (
 	"github.com/root-gg/plik/server/context"
 )
 
-// User middleware for all the /user/{userID} routes.
-func User(ctx *context.Context, next http.Handler) http.Handler {
+// SelfOrAdmin middleware for the /user/{userID} routes, to allow only this user and the administrators.
+// The next handlers work on this user, that ctx.GetUser() returns.
+func SelfOrAdmin(ctx *context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		if ctx.GetUser() == nil {
-			ctx.Unauthorized("You must be authenticated, please login first")
-			return
-		}
-
-		// Get the user id from the url params
-		vars := mux.Vars(req)
-		userID := vars["userID"]
-		if userID == "" {
-			ctx.MissingParameter("user id")
-			return
-		}
-
+		userID := mux.Vars(req)["userID"]
 		if userID != ctx.GetUser().ID {
 			if !ctx.IsAdmin() {
 				ctx.Forbidden("you need administrator privileges")
 				return
 			}
 
-			// Get user from session
 			user, err := ctx.GetMetadataBackend().GetUser(userID)
 			if err != nil {
 				ctx.InternalServerError("unable to get user", err)
