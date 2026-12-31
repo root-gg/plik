@@ -11,7 +11,7 @@ import (
 // CLIAuthSessionTTL is the time a user has to approve a CLI login
 const CLIAuthSessionTTL = 5 * time.Minute
 
-// CLIAuthSession is an ephemeral session used for the CLI device authorization flow.
+// CLIAuthSession is a CLI login in progress.
 // The CLI initiates a session, the user approves it in the browser, and the CLI polls for the resulting token.
 type CLIAuthSession struct {
 	Code      string    `json:"code" gorm:"primaryKey;size:16"`

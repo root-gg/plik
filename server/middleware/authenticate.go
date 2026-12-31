@@ -75,7 +75,7 @@ func getUserFromSessionCookie(ctx *context.Context) (*common.User, *common.HTTPE
 	return nil, nil
 }
 
-// Authenticate verify that a request has either a whitelisted url or a valid auth token
+// Authenticate verify that a request has either a whitelisted url or a valid API token
 func Authenticate(allowToken bool) context.Middleware {
 	return func(ctx *context.Context, next http.Handler) http.Handler {
 		return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {

@@ -26,7 +26,7 @@ exported 1 settings
 exported 90 daily statistics
 ```
 
-The export includes soft-deleted uploads to preserve foreign key integrity. CLI auth sessions are **not exported** — they are ephemeral and have no value outside the running server.
+The export includes soft-deleted uploads to preserve foreign key integrity. CLI logins are **not exported** — they are ephemeral and have no value outside the running server.
 
 ## Import
 

@@ -80,7 +80,7 @@ Legacy uploads (created before version 1.4) use MD5 hashing and continue to work
 
 ## Short Links
 
-An upload can have a short link, such as `https://plik.example.com/k7m2-x9qr`. It is easier to copy, but also easier to guess than a long link. If a server has 10,000 short links, somebody trying 5,000 IDs per second finds one in about 6 hours.
+An upload can have a short link, such as `https://plik.example.com/k7m2-x9qr`. It is easier to type, but also easier to guess than a long link. If a server has 10,000 short links, somebody trying 5,000 IDs per second finds one in about 6 hours.
 
 With `ShortLinkLength = 12`, it takes about 700 years. Use it on a public server, or with `FeatureShortLink = "forced"`, which gives every upload a short link. The existing short links keep their length.
 

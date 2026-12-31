@@ -62,6 +62,12 @@ func TestShortLink(t *testing.T) {
 			require.Equal(t, http.StatusOK, status, "invalid response status code")
 			require.Equal(t, "data", body, "invalid file content")
 
+			for _, path := range []string{"/" + id + "/my%20file.txt", "/archive/" + id + "/archive.zip"} {
+				resp, err := http.Head(pc.URL + path)
+				require.NoError(t, err, "unable to execute request")
+				require.Equal(t, "no-cache", resp.Header.Get("Cache-Control"), "a CDN could keep the old content of %s", path)
+			}
+
 			// The API takes the short ID too, and the upload keeps its short link
 			sameUpload, err := pc.GetUpload(id)
 			require.NoError(t, err, "unable to get upload")

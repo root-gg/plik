@@ -441,8 +441,9 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.AddFile)).Methods("POST")
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.RemoveFile)).Methods("DELETE")
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
-	router.Handle("/{uploadID:"+common.ShortIDPattern+"}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
-	router.Handle("/archive/{uploadID}/{filename}", tokenChain.Append(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload).Then(handlers.GetArchive)).Methods("HEAD", "GET", "OPTIONS")
+	// These two links stay the same when a file is replaced or added
+	router.Handle("/{uploadID:"+common.ShortIDPattern+"}/{filename}", common.NoCache(tokenChain.AppendChain(getFileChain).Then(handlers.GetFile))).Methods("HEAD", "GET", "OPTIONS")
+	router.Handle("/archive/{uploadID}/{filename}", common.NoCache(tokenChain.Append(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload).Then(handlers.GetArchive))).Methods("HEAD", "GET", "OPTIONS")
 
 	router.Handle("/auth/google/login", sessionChain.Then(handlers.GoogleLogin)).Methods("GET")
 	router.Handle("/auth/google/callback", stdChain.Then(handlers.GoogleCallback)).Methods("GET")

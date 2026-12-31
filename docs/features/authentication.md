@@ -1,6 +1,6 @@
 # Authentication
 
-Plik supports multiple authentication providers. Enable with:
+Plik supports multiple login providers. Enable with:
 
 ```toml
 FeatureAuthentication = "enabled"   # Opt-in
@@ -117,11 +117,11 @@ Before that, look at the user with `plikd user show --provider github --login ja
 SessionTimeout = "365d"  # Session cookie lifetime (default: 365d)
 ```
 
-Users need their current password to change it. Admins can set the password of another user without it. Changing the password of a local user ends all their other sessions. Their [CLI tokens](#cli-tokens) keep working: revoke them separately.
+Users need their current password to change it. Admins can set the password of another user without it. Changing the password of a local user ends all their other sessions. Their [API tokens](#api-tokens) keep working: revoke them separately.
 
 ## Disabling Local Login
 
-When using an external provider exclusively:
+When all the users log in with Google, GitHub, OVH or OIDC:
 
 ```toml
 FeatureLocalLogin = "disabled"
@@ -129,19 +129,19 @@ FeatureLocalLogin = "disabled"
 
 This hides the login/password form and rejects local login attempts.
 
-## CLI Tokens
+## API Tokens
 
-Authenticated users can generate CLI tokens to authenticate the CLI client, linking uploads to the user's account for quota tracking and management.
+Authenticated users can generate API tokens to authenticate the CLI client, linking uploads to the user's account for quota tracking and management.
 
-### Browser login (recommended)
+### CLI login (recommended)
 
-The easiest way to authenticate the CLI is via the built-in device auth flow:
+The easiest way to get a token for the CLI:
 
 ```bash
 plik --login
 ```
 
-This opens your browser, lets you approve the login, and automatically saves the token to `~/.plikrc`. See the [CLI client documentation](/features/cli-client#cli-authentication) for details.
+This opens your browser, lets you approve the login, and automatically saves the token to `~/.plikrc`. See the [CLI client documentation](/features/cli-client#cli-login) for details.
 
 Only approve a login that you started yourself: the person who started it gets a token for your account.
 
@@ -155,7 +155,7 @@ Token = "plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
 ## Disabling API Tokens
 
-Set `FeatureApiTokens = "disabled"` to prevent users from creating or using API tokens (`X-PlikToken` header and the CLI auth flow are both blocked):
+Set `FeatureApiTokens = "disabled"` to prevent users from creating or using API tokens (`X-PlikToken` header and the CLI login are both blocked):
 
 ```toml
 FeatureApiTokens = "disabled"

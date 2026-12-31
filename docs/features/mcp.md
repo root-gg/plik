@@ -76,11 +76,11 @@ All upload tools accept these optional parameters:
 | `removable` | bool | Allow anyone to delete the file |
 | `stream` | bool | Don't store the file, stream directly to downloader |
 | `extend_ttl` | bool | Extend expiration by TTL on each access |
-| `short_link` | bool | Get short links to the upload and its files, easier to copy but also [easier to guess](/guide/security#short-links) |
+| `short_link` | bool | Get short links to the upload and its files, easier to type but also [easier to guess](/guide/security#short-links) |
 | `comments` | string | Markdown comment to attach to the upload |
 | `password` | string | Protect the upload with a password |
 | `login` | string | Login to use with the password (default: `plik`) |
-| `token` | string | Authentication token (overrides ~/.plikrc token) |
+| `token` | string | API token (overrides ~/.plikrc token) |
 | `profile` | string | Profile name from `~/.plikrc` (supports composition: `"work,zip"`) |
 
 > [!NOTE]

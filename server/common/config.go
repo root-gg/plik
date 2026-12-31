@@ -342,10 +342,10 @@ func (config *Configuration) Initialize() (err error) {
 		}
 	}
 
-	// Validate that at least one authentication method is available when authentication is enabled
+	// Validate that at least one login provider is available when authentication is enabled
 	if config.FeatureAuthentication != FeatureDisabled &&
 		!config.LocalAuthentication && !config.GoogleAuthentication && !config.OvhAuthentication && !config.OIDCAuthentication && !config.GitHubAuthentication {
-		return fmt.Errorf("authentication is enabled but no authentication method is available, enable at least one of : FeatureLocalLogin, Google, OVH, OIDC, or GitHub")
+		return fmt.Errorf("authentication is enabled but no login provider is available, enable at least one of : FeatureLocalLogin, Google, OVH, OIDC, or GitHub")
 	}
 
 	if config.PlikDomain != "" {

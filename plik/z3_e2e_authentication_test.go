@@ -97,7 +97,7 @@ func TestTokenMultipleToken(t *testing.T) {
 }
 
 // An admin user authenticated with a token should not have more power than a classical user authenticated with a token
-// This is to lower the impact of the leak of an Admin user token
+// This is to lower the impact of the leak of the API token of an admin
 func TestTokenMultipleTokenAdmin(t *testing.T) {
 	ps, pc := newPlikServerAndClient()
 	defer shutdown(ps)

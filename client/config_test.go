@@ -818,7 +818,7 @@ func TestWriteConfig_Structure(t *testing.T) {
 
 	// Verify inline comments are present
 	require.Contains(t, output, "# URL of the plik server")
-	require.Contains(t, output, "# Authentication token")
+	require.Contains(t, output, "# API token")
 	require.Contains(t, output, "# Auto-update client binary")
 
 	// Verify values are written correctly

@@ -341,11 +341,11 @@ All upload tools support these optional parameters:
 - removable: Allow anyone to delete the file
 - stream: Don't store the file on the server, stream directly to downloader (blocking)
 - extend_ttl: Extend upload expiration date by TTL when accessed
-- short_link: Get short links to the upload and its files, easier to copy but also easier to guess
+- short_link: Get short links to the upload and its files, easier to type but also easier to guess
 - comments: Arbitrary markdown comment to attach to the upload
 - password: Protect the upload with a password
 - login: Login to use with the password (default: plik)
-- token: Authentication token to link the upload to a specific user
+- token: API token to link the upload to a specific user
 
 Note: Some features may or may not be enabled on the server. Use the server_info tool to discover the server configuration.
 

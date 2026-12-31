@@ -39,18 +39,15 @@ export async function encryptFile(file, passphrase) {
 
 /**
  * Decrypt an encrypted ReadableStream using age passphrase decryption.
- * Returns a decrypted Blob.
+ * A wrong passphrase is refused after the first bytes.
  *
  * @param {ReadableStream} stream - The encrypted stream
  * @param {string} passphrase - The passphrase to decrypt with
- * @returns {Promise<Blob>} The decrypted data as a Blob
+ * @returns {Promise<ReadableStream>} The decrypted data
  */
 export async function decryptStream(stream, passphrase) {
     const decrypter = new Decrypter()
     decrypter.addPassphrase(passphrase)
 
-    const decryptedStream = await decrypter.decrypt(stream)
-
-    // Convert the decrypted ReadableStream to a Blob
-    return new Response(decryptedStream).blob()
+    return decrypter.decrypt(stream)
 }

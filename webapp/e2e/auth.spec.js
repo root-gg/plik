@@ -179,7 +179,7 @@ test.describe('Forced authentication mode', () => {
     })
 })
 
-test.describe('OAuth provider buttons', () => {
+test.describe('Login provider buttons', () => {
     test('no OAuth buttons shown by default', async ({ page }) => {
         await page.goto('/#/login')
         await page.waitForLoadState('networkidle')

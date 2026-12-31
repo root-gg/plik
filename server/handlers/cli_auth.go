@@ -11,7 +11,7 @@ import (
 	"github.com/root-gg/plik/server/context"
 )
 
-// CLIAuthInit initiates a new CLI device authorization session.
+// CLIAuthInit initiates a CLI login.
 // The CLI calls this to get a code and verification URL to display to the user.
 func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
 	config := ctx.GetConfig()
@@ -47,7 +47,7 @@ func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 	err = ctx.GetMetadataBackend().CreateCLIAuthSession(session)
 	if err != nil {
-		ctx.InternalServerError("unable to create CLI auth session", err)
+		ctx.InternalServerError("unable to create CLI login", err)
 		return
 	}
 
@@ -69,7 +69,7 @@ func CLIAuthInit(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 	common.WriteJSONResponse(resp, result)
 }
 
-// CLIAuthApprove is called by the browser (authenticated user) to approve a CLI login session.
+// CLIAuthApprove is called by the browser (authenticated user) to approve a CLI login.
 // It creates a token using the existing token mechanism and links it to the session.
 func CLIAuthApprove(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
 	if ctx.GetConfig().FeatureApiTokens == common.FeatureDisabled {
@@ -99,17 +99,17 @@ func CLIAuthApprove(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 	// Look up session
 	session, err := ctx.GetMetadataBackend().GetCLIAuthSession(params.Code)
 	if err != nil {
-		ctx.InternalServerError("unable to get CLI auth session", err)
+		ctx.InternalServerError("unable to get CLI login", err)
 		return
 	}
 
 	if session == nil {
-		ctx.NotFound("CLI auth session not found or expired")
+		ctx.NotFound("CLI login not found or expired")
 		return
 	}
 
 	if session.Status != "pending" {
-		ctx.BadRequest("CLI auth session has already been approved")
+		ctx.BadRequest("CLI login has already been approved")
 		return
 	}
 
@@ -133,7 +133,7 @@ func CLIAuthApprove(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 	session.Token = token.Token
 	err = ctx.GetMetadataBackend().UpdateCLIAuthSession(session)
 	if err != nil {
-		ctx.InternalServerError("unable to update CLI auth session", err)
+		ctx.InternalServerError("unable to update CLI login", err)
 		return
 	}
 
@@ -178,12 +178,12 @@ func CLIAuthPoll(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 	// Look up session
 	session, err := ctx.GetMetadataBackend().GetCLIAuthSession(params.Code)
 	if err != nil {
-		ctx.InternalServerError("unable to get CLI auth session", err)
+		ctx.InternalServerError("unable to get CLI login", err)
 		return
 	}
 
 	if session == nil {
-		ctx.NotFound("CLI auth session not found")
+		ctx.NotFound("CLI login not found")
 		return
 	}
 
