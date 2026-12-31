@@ -115,31 +115,17 @@ Also verify that the `go.mod` Go directive matches the version that `golang:1-bo
 
 **⏸️ Present findings to the user. Wait for confirmation before proceeding.**
 
-### 3.5. Check GitHub Actions versions
+### 3.5. Update the GitHub Actions
 
-Audit all workflow files in `.github/workflows/` for outdated action versions:
+`.github/workflows/actions.lock` freezes the version of each action, so only this step updates them, security fixes included. Compare each version with the latest one:
 
 ```bash
-grep -rn 'uses:' .github/workflows/ | grep -v '\./'
+grep -hoE 'uses: [^.]\S+' .github/workflows/*.y*ml | sort -u | while read -r _ action; do
+  echo "$action, latest $(gh api "repos/${action%@*}/releases/latest" --jq .tag_name)"
+done
 ```
 
-For each third-party action, check whether a newer major version exists that supports Node.js 24 (GitHub's minimum runtime). Key actions to watch:
-
-| Action | How to check |
-|--------|-------------|
-| `actions/checkout` | Check [releases](https://github.com/actions/checkout/releases) for latest major |
-| `actions/setup-node` | Check [releases](https://github.com/actions/setup-node/releases) for latest major |
-| `actions/setup-go` | Check [releases](https://github.com/actions/setup-go/releases) for latest major |
-| `actions/upload-artifact` | Check [releases](https://github.com/actions/upload-artifact/releases) for latest major |
-| `actions/github-script` | Check [releases](https://github.com/actions/github-script/releases) for latest major |
-| `docker/login-action` | Check [releases](https://github.com/docker/login-action/releases) for latest major |
-| `docker/setup-buildx-action` | Check [releases](https://github.com/docker/setup-buildx-action/releases) for latest major |
-| `softprops/action-gh-release` | Check [releases](https://github.com/softprops/action-gh-release/releases) for latest major |
-| `azure/setup-helm` | Check [releases](https://github.com/Azure/setup-helm/releases) for latest major |
-| `appleboy/ssh-action` | Check [releases](https://github.com/appleboy/ssh-action/releases) for latest version |
-| `peaceiris/actions-gh-pages` | Check [releases](https://github.com/peaceiris/actions-gh-pages/releases) for latest major |
-
-If any actions are outdated, propose updates and include them in the release commit.
+If one is outdated, even by a minor version, propose the update. Read its release notes when the major version changes. Then write the new version in the `uses:` lines, run `gh actions-lock` (see [`.github/ARCHITECTURE.md`](../../.github/ARCHITECTURE.md#versions-of-the-actions)), and include both in the release commit.
 
 **⏸️ Present findings to the user. Wait for confirmation before proceeding.**
 
