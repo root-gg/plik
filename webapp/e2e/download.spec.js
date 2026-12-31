@@ -122,6 +122,12 @@ test.describe('Text viewer', () => {
         await expect(panel).toContainText('auto-view.txt')
     })
 
+    test('Prettify indents a JSON file', async ({ page }) => {
+        await uploadTestFile(page, 'data.json', '{"a":1}')
+        await page.getByRole('button', { name: 'Prettify' }).click()
+        await expect(page.locator('.cm-line')).toHaveText(['{', '  "a": 1', '}'])
+    })
+
     test('does NOT auto-open for multiple file uploads', async ({ page }) => {
         await page.goto('/')
         await page.waitForLoadState('networkidle')

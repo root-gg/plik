@@ -169,7 +169,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
       </div>
     </MarkdownTabs>
     <div v-else class="p-2">
-      <CodeEditor :model-value="content" :filename="file.fileName" readonly />
+      <CodeEditor v-model="content" :filename="file.fileName" readonly />
     </div>
   </div>
 </template>
