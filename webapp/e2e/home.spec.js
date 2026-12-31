@@ -297,6 +297,7 @@ test.describe('Edit account button', () => {
         await page.getByRole('button', { name: 'Edit account', exact: true }).click()
         await page.getByRole('button', { name: 'Change password', exact: true }).click()
         await page.getByPlaceholder('Current password').fill('wrong password')
+        await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
         await page.getByPlaceholder('New password').fill('new password')
         await page.getByRole('button', { name: 'Save', exact: true }).click()
         await expect(page.getByText('invalid current password')).toBeVisible({ timeout: 5_000 })

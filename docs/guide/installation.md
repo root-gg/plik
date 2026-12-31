@@ -7,7 +7,7 @@ Download the latest release and run:
 ```bash
 wget https://github.com/root-gg/plik/releases/download/__VERSION__/plik-server-__VERSION__-linux-amd64.tar.gz
 tar xzvf plik-server-__VERSION__-linux-amd64.tar.gz
-cd plik-server-__VERSION__/server
+cd plik-server-__VERSION__-linux-amd64/server
 ./plikd
 ```
 

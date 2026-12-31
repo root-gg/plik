@@ -45,7 +45,7 @@ Counting starts at the installation, or at the upgrade to the first version with
 
 ## Customization
 
-Place or volume-mount files into the webapp root (`server/webapp/dist/`, or `/home/plik/server/webapp/dist/` in Docker). Changes take effect on next page load — no rebuild required.
+Place or volume-mount files into the webapp root (`webapp/dist/`, or `/home/plik/webapp/dist/` in Docker). Changes take effect on next page load — no rebuild required.
 
 ### Settings
 
@@ -114,8 +114,8 @@ To change the favicon, replace `favicon.ico`.
 
 ```bash
 docker run -p 8080:8080 \
-  -v ./settings.json:/home/plik/server/webapp/dist/settings.json:ro \
-  -v ./custom.css:/home/plik/server/webapp/dist/css/custom.css:ro \
+  -v ./settings.json:/home/plik/webapp/dist/settings.json:ro \
+  -v ./custom.css:/home/plik/webapp/dist/css/custom.css:ro \
   rootgg/plik
 ```
 
@@ -185,8 +185,8 @@ This is especially useful when deploying custom themes — users who select "aut
 
 ```bash
 docker run -p 8080:8080 \
-  -v ./settings.json:/home/plik/server/webapp/dist/settings.json:ro \
-  -v ./my-theme.css:/home/plik/server/webapp/dist/themes/my-theme.css:ro \
+  -v ./settings.json:/home/plik/webapp/dist/settings.json:ro \
+  -v ./my-theme.css:/home/plik/webapp/dist/themes/my-theme.css:ro \
   rootgg/plik
 ```
 

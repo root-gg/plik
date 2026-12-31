@@ -88,6 +88,12 @@ func (b *Backend) AddFile(file *common.File, fileReader io.Reader) (err error) {
 		return fmt.Errorf("unable to save file %s : %s", path, err)
 	}
 
+	// A network drive can wait for this moment to say that it's full
+	err = out.Close()
+	if err != nil {
+		return fmt.Errorf("unable to save file %s : %s", path, err)
+	}
+
 	return nil
 }
 

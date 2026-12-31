@@ -142,7 +142,7 @@ async function submit() {
         <!-- Actions -->
         <div class="flex justify-end gap-2 pt-2">
           <button @click="$emit('close')" class="btn-ghost text-sm px-4 py-2">{{ $t('common.cancel') }}</button>
-          <button @click="submit" :disabled="saving" class="btn-primary px-4 py-2 text-sm">
+          <button @click="submit" :disabled="saving || (!!form.currentPassword && !form.password)" class="btn-primary px-4 py-2 text-sm">
             <template v-if="user">{{ saving ? $t('common.saving') : $t('common.save') }}</template>
             <template v-else>{{ saving ? $t('adminView.creating') : $t('adminView.create') }}</template>
           </button>
