@@ -2,7 +2,10 @@ package mysql
 
 import (
 	"database/sql"
+	"database/sql/driver"
 	"fmt"
+	"reflect"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -287,6 +290,79 @@ func (m Migrator) RenameIndex(value interface{}, oldName, newName string) error 
 		return m.CreateIndex(value, newName)
 	})
 
+}
+
+// unsafeText is text that could end its literal or hide the rest of the statement in a string or a comment.
+var unsafeText = regexp.MustCompile("[\\\\\"`#]|--|/\\*|\\*/")
+
+// CreateView creates a view. CREATE VIEW takes no bind parameters, so the vars of the query are written into it. Explain only
+// doubles the quote, while MySQL, MariaDB and TiDB also read a backslash as an escape (CVE-2026-142187). Unsafe text goes in
+// as hexadecimal instead, which does not depend on the sql_mode or the connection charset.
+func (m Migrator) CreateView(name string, option gorm.ViewOption) error {
+	if option.Query == nil {
+		return gorm.ErrSubQueryRequired
+	}
+
+	query := new(strings.Builder)
+	query.WriteString("CREATE ")
+	if option.Replace {
+		query.WriteString("OR REPLACE ")
+	}
+	query.WriteString("VIEW ")
+	m.QuoteTo(query, name)
+	query.WriteString(" AS ")
+
+	m.DB.Statement.Vars = nil
+	m.DB.Statement.AddVar(query, option.Query)
+
+	if option.CheckOption != "" {
+		query.WriteString(" ")
+		query.WriteString(option.CheckOption)
+	}
+
+	literals := make([]string, len(m.DB.Statement.Vars))
+	for i, v := range m.DB.Statement.Vars {
+		literal, err := m.viewLiteral(v)
+		if err != nil {
+			return err
+		}
+		literals[i] = literal
+	}
+
+	stmt := new(strings.Builder)
+	for i, part := range strings.SplitN(query.String(), "?", len(literals)+1) {
+		if i > 0 {
+			stmt.WriteString(literals[i-1])
+		}
+		stmt.WriteString(part)
+	}
+	return m.DB.Exec(stmt.String()).Error
+}
+
+// viewLiteral renders v as Explain does, with unsafe text in hexadecimal. A driver.Valuer is read here, because
+// Explain drops its error and writes NULL.
+func (m Migrator) viewLiteral(v interface{}) (string, error) {
+	for {
+		valuer, ok := v.(driver.Valuer)
+		if !ok {
+			break
+		}
+		if rv := reflect.ValueOf(valuer); rv.Kind() == reflect.Ptr && rv.IsNil() {
+			return "NULL", nil
+		}
+		value, err := valuer.Value()
+		if err != nil {
+			return "", err
+		}
+		v = value
+	}
+
+	literal := m.Dialector.Explain("?", v)
+	if !strings.HasPrefix(literal, "'") || !unsafeText.MatchString(literal) {
+		return literal, nil
+	}
+	text := strings.ReplaceAll(literal[1:len(literal)-1], "''", "'")
+	return fmt.Sprintf("_utf8mb4 0x%x", text), nil
 }
 
 func (m Migrator) DropTable(values ...interface{}) error {
