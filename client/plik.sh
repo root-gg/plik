@@ -15,7 +15,7 @@ A lightweight bash client for Plik file sharing.
 
 Options:
   -u URL            Server URL (default: http://127.0.0.1:8080)
-  -T TOKEN          Authentication token
+  -T TOKEN          API token
   -o                OneShot (files deleted after first download)
   -r                Removable (files can be deleted by anyone)
   -S                Stream (block until someone downloads)

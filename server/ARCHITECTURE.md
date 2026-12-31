@@ -27,13 +27,13 @@ All the routes are in `getHTTPHandler` in `server/server.go`. A route has a chai
 |-------|-----------------|--------|
 | `emptyChain` | Everybody | `/health` only: no log, no source IP |
 | `stdChain` | Everybody. Adds source IP, log, panic recovery, limit of the body | `/config`, login callbacks |
-| `authChain` | Everybody, and knows the user from the session cookie | Start of a login, `/version` |
+| `sessionChain` | Everybody, and knows the user from the session cookie | Start of a login, `/version` |
 | `tokenChain` | Same, and also accepts an API token | Uploads and files |
 | `authenticatedChain` | Users with a session | `/me` |
-| `userChain` | The user itself, or an administrator | `/user/{userID}` |
+| `selfOrAdminChain` | The user itself, or an administrator | `/user/{userID}` |
 | `adminChain` | Administrators | `/stats`, `/users`, `/uploads` |
 
-`authChain` and `tokenChain` accept anonymous requests: the handler, or the `Upload` middleware, decides what they can do.
+`sessionChain` and `tokenChain` accept anonymous requests: the handler, or the `Upload` middleware, decides what they can do. With the other chains, the handler doesn't check the rights again.
 
 To add a route:
 
@@ -54,7 +54,7 @@ The order of the middlewares matters:
 `context.Context` is a Plik type, not the one of the Go standard library.
 
 - `context.go` is generated. Change the list of fields in `gen.go`, then run `go run gen.go > context.go` in this folder.
-- The getters of what the server always has, such as `GetConfig()`, panic when it's missing. `GetUser()`, `GetToken()`, `GetUpload()` and `GetFile()` return nil: check it.
+- The getters of what the server always has, such as `GetConfig()`, panic when it's missing. `GetUser()`, `GetToken()`, `GetUpload()` and `GetFile()` return nil: check it. After `AuthenticatedOnly`, `GetUser()` is never nil.
 - When an administrator acts as another user (`X-Plik-Impersonate`, or `/user/{userID}`), `GetUser()` returns that user. **Check the rights with `ctx.IsAdmin()`**, which looks at the user who really sent the request, never with `ctx.GetUser().IsAdmin`. The routes of `adminChain` ignore `X-Plik-Impersonate`.
 - Answer an error with `ctx.Fail()` or its helpers, such as `ctx.BadRequest()`. The details of an error 500 are always logged, and only sent to the user in debug mode.
 - To cut a download that fails halfway, panic with `http.ErrAbortHandler`. Otherwise the client takes the file for a complete one.
@@ -74,7 +74,7 @@ The `Upload` middleware loads the upload, checks its password, and sets `upload.
 - The upload token always gives this right. Without it, a request with an API token only has it on the uploads created with this API token, even if the user is an administrator or owns the upload.
 - The password isn't asked to an admin of the upload. The unlock cookie replaces it for 24 hours.
 - Getting an unlock cookie always takes the password or the upload token. `UnlockPassword` drops the cookies of the request, or a cookie could be renewed forever.
-- The files of a protected upload have `Cache-Control: private`, or a CDN could serve them without the password.
+- The files of a protected upload have `Cache-Control: private`, or a CDN could serve them without the password. The short link of a file and the archive have `no-cache`: their links stay the same when the files change.
 
 How the password is asked depends on the caller:
 
@@ -149,7 +149,7 @@ A [data backend](https://root-gg.github.io/plik/backends/data) implements the th
 
 - `DeleteFile` must not fail if the file doesn't exist: the cleaning would try again forever.
 - What a backend needs to read a file again, such as the encryption key of S3, goes in `file.BackendDetails`. It never leaves the server.
-- `stream` isn't chosen in the configuration: it's there for the streamed uploads. It keeps no content: the uploader waits until a download starts, or until `StreamTimeoutStr`. `DeleteFile` cancels the upload.
+- `stream` isn't chosen in the configuration: it's there for the streamed uploads. It keeps no content: the uploader waits until a download starts, or until `StreamTimeout`. `DeleteFile` cancels the upload.
 - `testing` keeps the files in memory, for the tests.
 
 ## Metadata Backend
@@ -187,4 +187,4 @@ A new database is created from the types of `common`, an existing one goes throu
 - The default administrator is only created if it doesn't exist: changing `DefaultAdminPassword` later does nothing.
 - A server can't be started twice.
 
-`Configuration.Initialize()` checks the settings and computes the others, such as `DownloadURL`. `MaxFileSizeStr` and the other settings that end with `Str` win over the number without `Str`. `FeatureClients` depends on `FeatureApiTokens` and `FeatureAuthentication`: without tokens, a client can't log in.
+`Configuration.Initialize()` checks the settings and computes the others, such as `DownloadURL`. A limit such as `MaxFileSize` has an old name, `MaxFileSizeStr`. The old one wins when the file has both, or the environment has both. `FeatureClients` depends on `FeatureApiTokens` and `FeatureAuthentication`: without tokens, a client can't log in.

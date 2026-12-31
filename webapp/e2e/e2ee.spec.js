@@ -163,7 +163,8 @@ test.describe('E2EE', () => {
         await freshPage.close()
     })
 
-    test('a wrong passphrase is reported as such', async ({ page, context }) => {
+    test('a wrong passphrase can be corrected, even for a one-shot upload', async ({ page, context, withConfig }) => {
+        await withConfig({ feature_one_shot: 'default' })
         const { uploadId, passphrase } = await uploadE2EEFile(page)
         await expect(page.locator('main').getByRole('button', { name: /Decrypt/ }).first()).toBeVisible() // uploaded
 
@@ -174,7 +175,7 @@ test.describe('E2EE', () => {
         await decrypt.click()
         await expect(error).toBeVisible({ timeout: 10_000 })
 
-        // The error goes away with the right passphrase
+        // The server has already deleted the file, the page still has it
         await freshPage.getByTitle('Edit passphrase').click()
         await freshPage.getByPlaceholder('Passphrase', { exact: true }).fill(passphrase)
         await freshPage.keyboard.press('Enter')

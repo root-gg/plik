@@ -401,20 +401,22 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	stdChain := emptyChain.Append(middleware.SourceIP, middleware.Log, middleware.Recover, middleware.LimitBody)
 
 	// A chain that authenticates user from session cookies
-	authChain := stdChain.Append(middleware.Authenticate(false), middleware.Impersonate)
+	sessionChain := stdChain.Append(middleware.Authenticate(false), middleware.Impersonate)
 
 	// A Chain that authenticates user from session cookie or X-PlikToken header
 	tokenChain := stdChain.Append(middleware.Authenticate(true), middleware.Impersonate)
 
 	// A Chain that only allows authenticated users
-	authenticatedChain := authChain.Append(middleware.AuthenticatedOnly)
+	authenticatedChain := sessionChain.Append(middleware.AuthenticatedOnly)
 
-	// A chain that only allows authenticated admin users
-	adminChain := stdChain.Append(middleware.Authenticate(false), middleware.AdminOnly)
+	// A chain that only allows a user to work on their own account, or an admin
+	selfOrAdminChain := authenticatedChain.Append(middleware.SelfOrAdmin)
+
+	// A chain that only allows authenticated admin users, even when they act as another user
+	adminChain := stdChain.Append(middleware.Authenticate(false), middleware.AuthenticatedOnly, middleware.AdminOnly)
 
 	// Chain that fetches the requested upload and file metadata
 	getFileChain := context.NewChain(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload, middleware.File)
-	userChain := authenticatedChain.Append(middleware.User)
 
 	// HTTP Api routes configuration
 	router := mux.NewRouter()
@@ -423,7 +425,7 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	router.Handle("/{filename}", tokenChain.Append(middleware.CreateUpload).Then(handlers.AddFile)).Methods("PUT")
 
 	router.Handle("/config", stdChain.Then(handlers.GetConfiguration)).Methods("GET")
-	router.Handle("/version", authChain.Then(handlers.GetVersion)).Methods("GET")
+	router.Handle("/version", sessionChain.Then(handlers.GetVersion)).Methods("GET")
 	router.Handle("/qrcode", stdChain.Then(handlers.GetQrCode)).Methods("GET")
 	router.Handle("/health", emptyChain.Then(handlers.Health)).Methods("GET")
 
@@ -439,18 +441,19 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.AddFile)).Methods("POST")
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.RemoveFile)).Methods("DELETE")
 	router.Handle("/stream/{uploadID}/{fileID}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
-	router.Handle("/{uploadID:"+common.ShortIDPattern+"}/{filename}", tokenChain.AppendChain(getFileChain).Then(handlers.GetFile)).Methods("HEAD", "GET", "OPTIONS")
-	router.Handle("/archive/{uploadID}/{filename}", tokenChain.Append(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload).Then(handlers.GetArchive)).Methods("HEAD", "GET", "OPTIONS")
+	// These two links stay the same when a file is replaced or added
+	router.Handle("/{uploadID:"+common.ShortIDPattern+"}/{filename}", common.NoCache(tokenChain.AppendChain(getFileChain).Then(handlers.GetFile))).Methods("HEAD", "GET", "OPTIONS")
+	router.Handle("/archive/{uploadID}/{filename}", common.NoCache(tokenChain.Append(middleware.CORSPreflight, middleware.Upload, middleware.BlockBotDownload).Then(handlers.GetArchive))).Methods("HEAD", "GET", "OPTIONS")
 
-	router.Handle("/auth/google/login", authChain.Then(handlers.GoogleLogin)).Methods("GET")
+	router.Handle("/auth/google/login", sessionChain.Then(handlers.GoogleLogin)).Methods("GET")
 	router.Handle("/auth/google/callback", stdChain.Then(handlers.GoogleCallback)).Methods("GET")
-	router.Handle("/auth/ovh/login", authChain.Then(handlers.OvhLogin)).Methods("GET")
+	router.Handle("/auth/ovh/login", sessionChain.Then(handlers.OvhLogin)).Methods("GET")
 	router.Handle("/auth/ovh/callback", stdChain.Then(handlers.OvhCallback)).Methods("GET")
-	router.Handle("/auth/oidc/login", authChain.Then(handlers.OIDCLogin)).Methods("GET")
+	router.Handle("/auth/oidc/login", sessionChain.Then(handlers.OIDCLogin)).Methods("GET")
 	router.Handle("/auth/oidc/callback", stdChain.Then(handlers.OIDCCallback)).Methods("GET")
-	router.Handle("/auth/github/login", authChain.Then(handlers.GitHubLogin)).Methods("GET")
+	router.Handle("/auth/github/login", sessionChain.Then(handlers.GitHubLogin)).Methods("GET")
 	router.Handle("/auth/github/callback", stdChain.Then(handlers.GitHubCallback)).Methods("GET")
-	router.Handle("/auth/local/login", authChain.Then(handlers.LocalLogin)).Methods("POST")
+	router.Handle("/auth/local/login", sessionChain.Then(handlers.LocalLogin)).Methods("POST")
 	router.Handle("/auth/cli/init", stdChain.Then(handlers.CLIAuthInit)).Methods("POST")
 	router.Handle("/auth/cli/approve", authenticatedChain.Then(handlers.CLIAuthApprove)).Methods("POST")
 	router.Handle("/auth/cli/poll", stdChain.Then(handlers.CLIAuthPoll)).Methods("POST")
@@ -466,9 +469,9 @@ func (ps *PlikServer) getHTTPHandler() (handler http.Handler) {
 	router.Handle("/me/uploads", authenticatedChain.Then(handlers.RemoveUserUploads)).Methods("DELETE")
 	router.Handle("/me/stats", authenticatedChain.Then(handlers.GetUserStatistics)).Methods("GET")
 
-	router.Handle("/user/{userID}", userChain.Then(handlers.UserInfo)).Methods("GET")
-	router.Handle("/user/{userID}", userChain.Then(handlers.UpdateUser)).Methods("POST")
-	router.Handle("/user/{userID}", userChain.Then(handlers.DeleteAccount)).Methods("DELETE")
+	router.Handle("/user/{userID}", selfOrAdminChain.Then(handlers.UserInfo)).Methods("GET")
+	router.Handle("/user/{userID}", selfOrAdminChain.Then(handlers.UpdateUser)).Methods("POST")
+	router.Handle("/user/{userID}", selfOrAdminChain.Then(handlers.DeleteAccount)).Methods("DELETE")
 
 	router.Handle("/user", adminChain.Then(handlers.CreateUser)).Methods("POST")
 	router.Handle("/stats", adminChain.Then(handlers.GetServerStatistics)).Methods("GET")

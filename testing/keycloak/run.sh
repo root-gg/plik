@@ -141,7 +141,7 @@ function configure_keycloak {
 }
 
 # Override run_tests from utils.sh to only run OIDC-specific tests.
-# Keycloak is an auth provider, not a data/metadata backend,
+# Keycloak is a login provider, not a data/metadata backend,
 # so we only run the OIDC test functions.
 function run_tests {
     export PLIKD_CONFIG="$ROOT/testing/$BACKEND/plikd.cfg"

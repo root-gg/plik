@@ -36,7 +36,7 @@ func OvhLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Request)
 
 	redirectURL, err := getRedirectURL(ctx, "/auth/ovh/callback")
 	if err != nil {
-		handleHTTPError(ctx, err)
+		ctx.Error(err)
 		return
 	}
 

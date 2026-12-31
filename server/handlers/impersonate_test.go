@@ -62,7 +62,7 @@ func TestImpersonate_AdminEditsOtherUser(t *testing.T) {
 	req.Header.Set("X-Plik-Impersonate", userA.ID)
 
 	rr := ctx.NewRecorder(req)
-	middleware.Impersonate(ctx, middleware.User(ctx, handlerFor(ctx, UpdateUser))).ServeHTTP(rr, req)
+	middleware.Impersonate(ctx, middleware.SelfOrAdmin(ctx, handlerFor(ctx, UpdateUser))).ServeHTTP(rr, req)
 	context.TestOK(t, rr)
 
 	saved, err := ctx.GetMetadataBackend().GetUser(userB.ID)

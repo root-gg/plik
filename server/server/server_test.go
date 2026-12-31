@@ -8,9 +8,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 	"time"
 
+	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/require"
 
 	"github.com/root-gg/plik/server/common"
@@ -344,6 +346,52 @@ func newPlikServerWithAuth() (ps *PlikServer) {
 	ps.config.FeatureLocalLogin = common.FeatureEnabled
 	ps.config.LocalAuthentication = true
 	return ps
+}
+
+func TestAccessRights(t *testing.T) {
+	ps := newPlikServerWithAuth()
+	ps.config.NoWebInterface = true
+	defer ps.ShutdownNow()
+	require.NoError(t, ps.initializeAuthenticator(), "unable to initialize authenticator")
+
+	user := common.NewUser(common.ProviderLocal, "user")
+	require.NoError(t, ps.metadataBackend.CreateUser(user), "unable to create user")
+	token := user.NewToken()
+	require.NoError(t, ps.metadataBackend.CreateToken(token), "unable to create token")
+	sessionCookie, xsrfCookie, err := ps.authenticator.GenAuthCookies(user)
+	require.NoError(t, err, "unable to open a session")
+
+	// The routes for everybody, then for the users. All the others are for the administrators, so that a new one can't be left open
+	forAll := regexp.MustCompile(`^/($|{|(config|version|qrcode|health|upload|file|stream|archive|auth)(/|$))`)
+	forUsers := regexp.MustCompile(`^/(me|auth/cli/approve)(/|$)`)
+
+	checked := 0
+	router := ps.getHTTPHandler().(*mux.Router)
+	err = router.Walk(func(route *mux.Route, _ *mux.Router, _ []*mux.Route) error {
+		path, _ := route.GetPathTemplate() // "/user/{userID}" is also the address of a user that doesn't exist
+		methods, _ := route.GetMethods()
+		if forAll.MatchString(path) && !forUsers.MatchString(path) {
+			return nil
+		}
+		checked++
+
+		req := httptest.NewRequest(methods[0], path, nil)
+		req.Header.Set("X-PlikToken", token.Token) // only for the uploads
+		rr := httptest.NewRecorder()
+		router.ServeHTTP(rr, req)
+		require.Equal(t, http.StatusUnauthorized, rr.Code, "%s %s without a session", methods[0], path)
+
+		if !forUsers.MatchString(path) {
+			req.AddCookie(sessionCookie)
+			req.Header.Set("X-XSRFToken", xsrfCookie.Value)
+			rr = httptest.NewRecorder()
+			router.ServeHTTP(rr, req)
+			require.Equal(t, http.StatusForbidden, rr.Code, "%s %s with a user who is not admin", methods[0], path)
+		}
+		return nil
+	})
+	require.NoError(t, err)
+	require.Positive(t, checked, "no route checked")
 }
 
 func TestEnsureDefaultAdminDisabled(t *testing.T) {

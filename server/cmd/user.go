@@ -2,14 +2,11 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 
-	"github.com/dustin/go-humanize"
 	"github.com/root-gg/utils"
 	"github.com/spf13/cobra"
 
 	"github.com/root-gg/plik/server/common"
-	"github.com/root-gg/plik/server/server"
 )
 
 type userFlagParams struct {
@@ -28,8 +25,9 @@ var userParams = userFlagParams{}
 
 // userCmd represents all users command
 var userCmd = &cobra.Command{
-	Use:   "user",
-	Short: "Manipulate users",
+	Use:              "user",
+	Short:            "Manipulate users",
+	PersistentPreRun: initializeAccounts,
 }
 
 // createUserCmd represents the "user create" command
@@ -81,7 +79,7 @@ func init() {
 	rootCmd.AddCommand(userCmd)
 
 	// Here you will define your flags and configuration settings.
-	userCmd.PersistentFlags().StringVar(&userParams.provider, "provider", common.ProviderLocal, "user provider [local|google|github|ovh|oidc]")
+	userCmd.PersistentFlags().StringVar(&userParams.provider, "provider", common.ProviderLocal, "login provider [local|google|github|ovh|oidc]")
 	userCmd.PersistentFlags().StringVar(&userParams.login, "login", "", "user login")
 
 	userCmd.AddCommand(createUserCmd)
@@ -107,25 +105,48 @@ func init() {
 	userCmd.AddCommand(deleteUserCmd)
 }
 
-// userNotFoundError returns the message shown when a user lookup fails.
-// The login of a user can differ from the one in their ID: github:jane, now jane-doe.
-func userNotFoundError(provider string, userID string) string {
-	return fmt.Sprintf("User %s not found : run 'plikd user list' and pass the ID part after '%s:' as --login", userID, provider)
+// initializeAccounts opens the database for the commands about users and tokens
+func initializeAccounts(cmd *cobra.Command, args []string) {
+	if config.FeatureAuthentication == common.FeatureDisabled {
+		exitWithError("Authentication is disabled !")
+	}
+	initializeMetadataBackend()
+}
+
+// getUserID returns the ID of a user from --provider and --login, and exits if one is invalid
+func getUserID(provider string, login string) string {
+	if login == "" {
+		exitWithError("missing login")
+	}
+	if !common.IsValidProvider(provider) {
+		exitWithError("invalid provider")
+	}
+	return common.GetUserID(provider, login)
+}
+
+// getUser returns a user from --provider and --login, and exits if there is none
+func getUser(provider string, login string) *common.User {
+	userID := getUserID(provider, login)
+	user, err := metadataBackend.GetUser(userID)
+	if err != nil {
+		exitWithError("Unable to get user : %s", err)
+	}
+	if user == nil {
+		// The login of a user can differ from the one in their ID: github:jane, now jane-doe
+		exitWithError("User %s not found : run 'plikd user list' and pass the ID part after '%s:' as --login", userID, provider)
+	}
+	return user
 }
 
 // parseMaxSize parses a human-readable byte size flag value.
 // Returns -1 for unlimited, 0 for unset, or the parsed byte count.
 func parseMaxSize(flagName string, s string) int64 {
-	if s == "-1" {
-		return -1
-	}
 	if s != "" {
-		v, err := humanize.ParseBytes(s)
+		v, err := common.ParseSize(s)
 		if err != nil {
-			fmt.Printf("Unable to parse %s\n", flagName)
-			os.Exit(1)
+			exitWithError("Unable to parse %s", flagName)
 		}
-		return int64(v)
+		return v
 	}
 	return 0
 }
@@ -135,8 +156,7 @@ func parseMaxTTL(s string) int {
 	if s != "" {
 		v, err := common.ParseTTL(s)
 		if err != nil {
-			fmt.Printf("Unable to parse max-ttl : %s\n", err)
-			os.Exit(1)
+			exitWithError("Unable to parse max-ttl : %s", err)
 		}
 		return v
 	}
@@ -144,33 +164,14 @@ func parseMaxTTL(s string) int {
 }
 
 func createUser(cmd *cobra.Command, args []string) {
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		fmt.Println("Authentication is disabled !")
-		os.Exit(1)
-	}
-
-	initializeMetadataBackend()
-
-	if userParams.login == "" {
-		fmt.Println("missing login")
-		os.Exit(1)
-	}
-
-	if !common.IsValidProvider(userParams.provider) {
-		fmt.Println("invalid provider")
-		os.Exit(1)
-	}
-
 	// Get user
-	user, err := metadataBackend.GetUser(common.GetUserID(userParams.provider, userParams.login))
+	user, err := metadataBackend.GetUser(getUserID(userParams.provider, userParams.login))
 	if err != nil {
-		fmt.Printf("Unable to get user : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to get user : %s", err)
 	}
 
 	if user != nil {
-		fmt.Println("User already exists")
-		os.Exit(1)
+		exitWithError("User already exists")
 	}
 
 	// Create user
@@ -195,142 +196,59 @@ func createUser(cmd *cobra.Command, args []string) {
 
 	user, err = common.CreateUserFromParams(params)
 	if err != nil {
-		fmt.Printf("unable to create user : %s\n", err)
-		os.Exit(1)
+		exitWithError("unable to create user : %s", err)
 	}
 
 	err = metadataBackend.CreateUser(user)
 	if err != nil {
-		fmt.Printf("Unable to save user : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to save user : %s", err)
 	}
 }
 
 func showUser(cmd *cobra.Command, args []string) {
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		fmt.Println("Authentication is disabled !")
-		os.Exit(1)
-	}
-
-	initializeMetadataBackend()
-
-	if userParams.login == "" {
-		fmt.Println("missing login")
-		os.Exit(1)
-	}
-
-	if !common.IsValidProvider(userParams.provider) {
-		fmt.Println("invalid provider")
-		os.Exit(1)
-	}
-
-	userID := common.GetUserID(userParams.provider, userParams.login)
-	user, err := metadataBackend.GetUser(userID)
-	if err != nil {
-		fmt.Printf("Unable to get user : %s\n", err)
-		os.Exit(1)
-	}
-	if user == nil {
-		fmt.Println(userNotFoundError(userParams.provider, userID))
-		os.Exit(1)
-	}
+	user := getUser(userParams.provider, userParams.login)
 
 	utils.Dump(user)
 }
 
 func updateUser(cmd *cobra.Command, args []string) {
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		fmt.Println("Authentication is disabled !")
-		os.Exit(1)
-	}
+	user := getUser(userParams.provider, userParams.login)
 
-	initializeMetadataBackend()
-
-	if userParams.login == "" {
-		fmt.Println("missing login")
-		os.Exit(1)
-	}
-
-	if !common.IsValidProvider(userParams.provider) {
-		fmt.Println("invalid provider")
-		os.Exit(1)
-	}
-
-	userID := common.GetUserID(userParams.provider, userParams.login)
-	user, err := metadataBackend.GetUser(userID)
-	if err != nil {
-		fmt.Printf("Unable to get user : %s\n", err)
-		os.Exit(1)
-	}
-	if user == nil {
-		fmt.Println(userNotFoundError(userParams.provider, userID))
-		os.Exit(1)
-	}
-
-	params := &common.User{}
+	params := *user
+	params.Password = userParams.password // An empty password doesn't change it
 	if cmd.Flags().Changed("name") {
 		params.Name = userParams.name
-	} else {
-		params.Name = user.Name
 	}
-
 	if cmd.Flags().Changed("email") {
 		params.Email = userParams.email
-	} else {
-		params.Email = user.Email
 	}
-
 	if cmd.Flags().Changed("admin") {
 		params.IsAdmin = userParams.admin
-	} else {
-		params.IsAdmin = user.IsAdmin
 	}
-
 	if cmd.Flags().Changed("max-file-size") {
 		params.MaxFileSize = parseMaxSize("max-file-size", userParams.maxFileSize)
-	} else {
-		params.MaxFileSize = user.MaxFileSize
 	}
-
 	if cmd.Flags().Changed("max-user-size") {
 		params.MaxUserSize = parseMaxSize("max-user-size", userParams.maxUserSize)
-	} else {
-		params.MaxUserSize = user.MaxUserSize
 	}
-
 	if cmd.Flags().Changed("max-ttl") {
 		params.MaxTTL = parseMaxTTL(userParams.maxTTL)
-	} else {
-		params.MaxTTL = user.MaxTTL
 	}
 
-	if userParams.password != "" {
-		params.Password = userParams.password
-	}
-
-	err = common.UpdateUser(user, params)
+	err := common.UpdateUser(user, &params)
 	if err != nil {
-		fmt.Printf("Unable to update user : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to update user : %s", err)
 	}
 
 	err = metadataBackend.UpdateUser(user)
 	if err != nil {
-		fmt.Printf("Unable to update user : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to update user : %s", err)
 	}
 
 	utils.Dump(user)
 }
 
 func listUsers(cmd *cobra.Command, args []string) {
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		fmt.Println("Authentication is disabled !")
-		os.Exit(1)
-	}
-
-	initializeMetadataBackend()
-
 	f := func(user *common.User) error {
 		if !cmd.Flag("provider").Changed || user.Provider == userParams.provider {
 			fmt.Println(user.String())
@@ -340,41 +258,12 @@ func listUsers(cmd *cobra.Command, args []string) {
 
 	err := metadataBackend.ForEachUsers(f)
 	if err != nil {
-		fmt.Printf("Unable to get users : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to get users : %s", err)
 	}
 }
 
 func deleteUser(cmd *cobra.Command, args []string) {
-	if config.FeatureAuthentication == common.FeatureDisabled {
-		fmt.Println("Authentication is disabled !")
-		os.Exit(1)
-	}
-
-	initializeMetadataBackend()
-
-	if userParams.login == "" {
-		fmt.Println("missing login")
-		os.Exit(1)
-	}
-
-	if !common.IsValidProvider(userParams.provider) {
-		fmt.Println("invalid provider")
-		os.Exit(1)
-	}
-
-	userID := common.GetUserID(userParams.provider, userParams.login)
-
-	// Verify the user exists before prompting
-	user, err := metadataBackend.GetUser(userID)
-	if err != nil {
-		fmt.Printf("Unable to get user : %s\n", err)
-		os.Exit(1)
-	}
-	if user == nil {
-		fmt.Println(userNotFoundError(userParams.provider, userID))
-		os.Exit(1)
-	}
+	userID := getUser(userParams.provider, userParams.login).ID
 
 	confirmOrExit("Do you really want to delete this user %s and all its uploads ?", userID)
 
@@ -382,17 +271,14 @@ func deleteUser(cmd *cobra.Command, args []string) {
 
 	deleted, err := metadataBackend.DeleteUser(userID)
 	if err != nil {
-		fmt.Printf("Unable to delete user : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to delete user : %s", err)
 	}
 
 	if !deleted {
-		fmt.Printf("user %s not found\n", userID)
-		os.Exit(1)
+		exitWithError("user %s not found", userID)
 	}
 
-	// Delete the files from the data backend
-	server.NewPlikServer(config).WithMetadataBackend(metadataBackend).WithDataBackend(dataBackend).Clean()
+	cleanBackends()
 
 	fmt.Printf("user %s has been deleted\n", userID)
 }

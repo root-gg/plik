@@ -33,13 +33,12 @@ data:
 
     EnableArchiveCompression = {{ .Values.plikd.EnableArchiveCompression }}
 
-    MaxFileSizeStr      = {{ .Values.plikd.MaxFileSizeStr | quote }}
-    MaxUserSizeStr      = {{ .Values.plikd.MaxUserSizeStr | quote }}
     MaxFilePerUpload    = {{ .Values.plikd.MaxFilePerUpload }}
-
-    DefaultTTLStr       = {{ .Values.plikd.DefaultTTLStr | quote }}
-    MaxTTLStr           = {{ .Values.plikd.MaxTTLStr | quote }}
-    StreamTimeoutStr    = {{ .Values.plikd.StreamTimeoutStr | quote }}
+    {{- /* Written with their old names, that all the versions of Plik can read */}}
+    {{- range list "MaxFileSize" "MaxUserSize" "DefaultTTL" "MaxTTL" "StreamTimeout" }}
+    {{- $old := printf "%sStr" . }}
+    {{ $old }} = {{ hasKey $.Values.plikd $old | ternary (get $.Values.plikd $old) (get $.Values.plikd .) | toJson | trimAll "\"" | quote }}
+    {{- end }}
 
     FeatureAuthentication = {{ .Values.plikd.FeatureAuthentication | quote }}
     FeatureLocalLogin     = {{ .Values.plikd.FeatureLocalLogin | quote }}

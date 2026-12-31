@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	// TokenPrefix is the fixed prefix for all new Plik CLI tokens.
+	// TokenPrefix is the fixed prefix of all new API tokens.
 	// Enables secret scanners to identify leaked tokens and improves human recognition.
 	TokenPrefix = "plik_"
 

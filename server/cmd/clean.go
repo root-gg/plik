@@ -4,8 +4,6 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-
-	"github.com/root-gg/plik/server/server"
 )
 
 // cleanCmd represents all clean command
@@ -20,16 +18,10 @@ func init() {
 }
 
 func clean(cmd *cobra.Command, args []string) {
-	plik := server.NewPlikServer(config)
-
 	initializeMetadataBackend()
-	plik.WithMetadataBackend(metadataBackend)
-
 	initializeDataBackend()
-	plik.WithDataBackend(dataBackend)
 
-	// Delete expired upload and files
 	fmt.Println("Cleaning expired uploads and files...")
-	plik.Clean()
+	cleanBackends()
 	fmt.Println("Cleaning completed")
 }

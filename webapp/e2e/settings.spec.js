@@ -552,7 +552,7 @@ test.describe('Setting help tooltips', () => {
         { label: 'Removable', tooltip: 'Anyone with the link can delete uploaded files' },
         { label: 'End-to-End Encryption', tooltip: 'Files are encrypted in the browser before upload' },
         { label: 'Password', tooltip: 'Protect the upload with a password' },
-        { label: 'Short link', tooltip: 'Get a link that is short and easy to copy by hand' },
+        { label: 'Short link', tooltip: 'Get a link that is short and easy to type' },
         { label: 'Comment', tooltip: 'Add a Markdown-formatted message to the download page' },
         { label: 'Extend TTL on access', tooltip: 'Reset the expiration timer each time a file is accessed' },
     ]

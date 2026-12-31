@@ -19,7 +19,7 @@ func loginAndGetXSRF(t *testing.T, baseURL string, login string, password string
 	browserClient := newBrowserClient()
 	loginBody := `{"login":"` + login + `","password":"` + password + `"}`
 	loginResp, err := browserClient.Post(baseURL+"/auth/local/login", "application/json", strings.NewReader(loginBody))
-	require.NoError(t, err, "browser login failed")
+	require.NoError(t, err, "local login failed")
 	defer loginResp.Body.Close()
 	require.Equal(t, http.StatusOK, loginResp.StatusCode)
 

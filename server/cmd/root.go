@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"sync"
 	"syscall"
 	"time"
 
@@ -33,8 +32,7 @@ var rootCmd = &cobra.Command{
 // This is called by main.main(). It only needs to happen once to the rootCmd.
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		exitWithError("%s", err)
 	}
 }
 
@@ -51,81 +49,67 @@ func init() {
 	rootCmd.Flags().IntVar(&port, "port", 0, "Overrides plik listen port")
 }
 
+// exitWithError prints the error and exits with the status 1
+func exitWithError(format string, args ...any) {
+	fmt.Printf(format+"\n", args...)
+	os.Exit(1)
+}
+
 // initConfig load configuration
 func initConfig() {
-	var err error
+	if configPath == "" {
+		configPath = os.Getenv("PLIKD_CONFIG")
+	}
 
 	if configPath != "" {
-		// Use config file from the flag.
 		info, err := os.Stat(configPath)
 		if err != nil {
-			fmt.Printf("Unable to read config file %s : %s\n", configPath, err)
-			os.Exit(1)
+			exitWithError("Unable to read config file %s : %s", configPath, err)
 		}
 		if info.IsDir() {
-			fmt.Printf("Unable to read config file %s\n", configPath)
-			os.Exit(1)
+			exitWithError("Unable to read config file %s", configPath)
 		}
 	} else {
-		configPath = os.Getenv("PLIKD_CONFIG")
-		if configPath != "" {
-			// Use config file from env.
-			info, err := os.Stat(configPath)
-			if err != nil {
-				fmt.Printf("Unable to read config file %s : %s\n", configPath, err)
-				os.Exit(1)
-			}
-			if info.IsDir() {
-				fmt.Printf("Unable to read config file %s\n", configPath)
-				os.Exit(1)
-			}
-		} else {
-			// Use config file from default locations.
-			for _, path := range []string{"plikd.cfg", "/etc/plikd.cfg", "/etc/plik/plikd.cfg"} {
-				info, err := os.Stat(path)
-				if err == nil && !info.IsDir() {
-					configPath = path
-					break
-				}
+		// Use config file from default locations.
+		for _, path := range []string{"plikd.cfg", "/etc/plikd.cfg", "/etc/plik/plikd.cfg"} {
+			info, err := os.Stat(path)
+			if err == nil && !info.IsDir() {
+				configPath = path
+				break
 			}
 		}
 	}
 
+	var err error
 	config, err = common.LoadConfiguration(configPath)
 	if err != nil {
-		fmt.Printf("Unable to load config : %s\n", err)
-		os.Exit(1)
+		exitWithError("Unable to load config : %s", err)
 	}
 }
 
-// Initialize metadata backend
-var initializeMetadataBackendOnce sync.Once
 var metadataBackend *metadata.Backend
-var initMetadataBackendErr error
 
 func initializeMetadataBackend() {
-	initializeMetadataBackendOnce.Do(func() {
-		metadataBackend, initMetadataBackendErr = server.NewMetadataBackend(config.MetadataBackendConfig, config.NewLogger())
-	})
-	if initMetadataBackendErr != nil {
-		fmt.Printf("unable to initialize metadata backend : %s\n", initMetadataBackendErr)
-		os.Exit(1)
+	var err error
+	metadataBackend, err = server.NewMetadataBackend(config.MetadataBackendConfig, config.NewLogger())
+	if err != nil {
+		exitWithError("unable to initialize metadata backend : %s", err)
 	}
 }
 
-// Initialize data backend
-var initializeDataBackendOnce sync.Once
 var dataBackend data.Backend
-var initDataBackendErr error
 
 func initializeDataBackend() {
-	initializeDataBackendOnce.Do(func() {
-		dataBackend, initDataBackendErr = server.NewDataBackend(config.DataBackend, config.DataBackendConfig)
-	})
-	if initDataBackendErr != nil {
-		fmt.Printf("unable to initialize data backend : %s\n", initDataBackendErr)
-		os.Exit(1)
+	var err error
+	dataBackend, err = server.NewDataBackend(config.DataBackend, config.DataBackendConfig)
+	if err != nil {
+		exitWithError("unable to initialize data backend : %s", err)
 	}
+}
+
+// cleanBackends deletes the expired uploads, and the removed files from the data backend
+func cleanBackends() {
+	server.NewPlikServer(config).WithMetadataBackend(metadataBackend).WithDataBackend(dataBackend).Clean()
 }
 
 func startPlikServer(cmd *cobra.Command, args []string) {
@@ -138,8 +122,7 @@ func startPlikServer(cmd *cobra.Command, args []string) {
 
 	err := plik.Start()
 	if err != nil {
-		fmt.Printf("unable to start Plik server : %s\n", err)
-		os.Exit(1)
+		exitWithError("unable to start Plik server : %s", err)
 	}
 
 	// Wait for shutdown signal
@@ -149,7 +132,6 @@ func startPlikServer(cmd *cobra.Command, args []string) {
 
 	err = plik.Shutdown(time.Minute)
 	if err != nil {
-		fmt.Printf("error during shutdown : %s\n", err)
-		os.Exit(1)
+		exitWithError("error during shutdown : %s", err)
 	}
 }

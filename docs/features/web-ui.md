@@ -23,7 +23,7 @@ With the "Short link" option, the upload gets a short link such as `https://plik
 
 The option is on the upload page. The owner of an existing upload also finds it in the Share box. Once on, it can't be turned off: the short link works until the upload expires or is deleted.
 
-A short link is easier to copy, but also [easier to guess](../guide/security#short-links).
+A short link is easier to type, but also [easier to guess](../guide/security#short-links).
 
 ## Password Protection
 

@@ -102,7 +102,7 @@ stateDiagram-v2
 - **Password**: HTTP Basic authentication for `curl` and the command line client. The web app sends it once and gets a cookie, `plik-unlock-<upload ID>`, which gives the same access for 24 hours.
 - **Removable upload**: anybody who has the link can delete the upload and its files. This is the purpose of this option.
 
-`plik --login` gets an API token without copying it: the client shows a code, the user approves it in the web app, and the client receives the token. See [CLI Authentication](https://root-gg.github.io/plik/features/cli-client#cli-authentication).
+`plik --login` gets an API token without copying it: the client shows a code, the user approves it in the web app, and the client receives the token. See [CLI Login](https://root-gg.github.io/plik/features/cli-client#cli-login).
 
 The login providers are described in [Authentication](https://root-gg.github.io/plik/features/authentication), the steps of a login in [server/ARCHITECTURE.md](server/ARCHITECTURE.md#logins).
 
@@ -137,7 +137,7 @@ The [limits of the server](https://root-gg.github.io/plik/guide/configuration#li
 
 ## Configuration
 
-`server/plikd.cfg` lists all the settings, with comments. Each one can also be set with an environment variable, for example `PLIKD_MAX_FILE_SIZE_STR` for `MaxFileSizeStr`. The environment wins over the file. An array replaces the one of the file, a map is merged into it.
+`server/plikd.cfg` lists all the settings, with comments. Each one can also be set with an environment variable, for example `PLIKD_MAX_FILE_SIZE` for `MaxFileSize`. The environment wins over the file. An array replaces the one of the file, a map is merged into it.
 
 Most features have a flag with up to [four states](https://root-gg.github.io/plik/guide/configuration#feature-flags): `disabled`, `enabled`, `default` and `forced`. The web app reads them from `GET /config` to know what to show. **The server must still check them**, as anybody can call the API.
 

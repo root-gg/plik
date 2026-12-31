@@ -34,7 +34,7 @@ func GetConfiguration(ctx *context.Context, resp http.ResponseWriter, req *http.
 
 // Logout delete session cookies
 func Logout(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
-	common.Logout(resp, ctx.GetAuthenticator())
+	ctx.GetAuthenticator().Logout(resp)
 }
 
 // GetQrCode return a QRCode for the requested URL
@@ -146,14 +146,6 @@ func getUploadBackend(ctx *context.Context, upload *common.Upload) data.Backend 
 		return ctx.GetStreamBackend()
 	}
 	return ctx.GetDataBackend()
-}
-
-func handleHTTPError(ctx *context.Context, err error) {
-	if httpError, ok := err.(common.HTTPError); ok {
-		ctx.Fail(httpError.Message, httpError.Err, httpError.StatusCode)
-	} else {
-		ctx.InternalServerError("unexpected error", err)
-	}
 }
 
 // parseBoolFilter returns a *bool from a query parameter.

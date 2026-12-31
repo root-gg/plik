@@ -15,18 +15,18 @@ func getUserFromToken(ctx *context.Context) (*common.User, *common.Token, *commo
 	if tokenHeader != "" {
 		token, err := ctx.GetMetadataBackend().GetToken(tokenHeader)
 		if err != nil {
-			return nil, nil, &common.HTTPError{Message: "unable to get token", Err: err, StatusCode: http.StatusInternalServerError}
+			return nil, nil, common.NewHTTPError("unable to get token", err, http.StatusInternalServerError)
 		}
 		if token == nil {
-			return nil, nil, &common.HTTPError{Message: "invalid token", StatusCode: http.StatusForbidden}
+			return nil, nil, common.NewHTTPError("invalid token", nil, http.StatusForbidden)
 		}
 
 		user, err := ctx.GetMetadataBackend().GetUser(token.UserID)
 		if err != nil {
-			return nil, nil, &common.HTTPError{Message: "unable to get user", Err: err, StatusCode: http.StatusInternalServerError}
+			return nil, nil, common.NewHTTPError("unable to get user", err, http.StatusInternalServerError)
 		}
 		if user == nil {
-			return nil, nil, &common.HTTPError{Message: "invalid token", StatusCode: http.StatusForbidden}
+			return nil, nil, common.NewHTTPError("invalid token", nil, http.StatusForbidden)
 		}
 
 		return user, token, nil
@@ -41,32 +41,32 @@ func getUserFromSessionCookie(ctx *context.Context) (*common.User, *common.HTTPE
 	sessionCookie, err := req.Cookie(common.SessionCookieName)
 	if err == nil && sessionCookie != nil {
 		// Parse session cookie
-		uid, xsrf, sessionDigest, err := ctx.GetAuthenticator().ParseSessionCookie(sessionCookie.Value)
+		session, err := ctx.GetAuthenticator().ParseSessionCookie(sessionCookie.Value)
 		if err != nil {
-			return nil, &common.HTTPError{Message: "invalid session", StatusCode: http.StatusForbidden}
+			return nil, common.NewHTTPError("invalid session", nil, http.StatusForbidden)
 		}
 
 		// Verify XSRF token
 		if req.Method != "GET" && req.Method != "HEAD" {
 			xsrfHeader := req.Header.Get("X-XSRFToken")
 			if xsrfHeader == "" {
-				return nil, &common.HTTPError{Message: "missing xsrf header", StatusCode: http.StatusForbidden}
+				return nil, common.NewHTTPError("missing xsrf header", nil, http.StatusForbidden)
 			}
-			if xsrf != xsrfHeader {
-				return nil, &common.HTTPError{Message: "invalid xsrf header", StatusCode: http.StatusForbidden}
+			if session.XSRFToken != xsrfHeader {
+				return nil, common.NewHTTPError("invalid xsrf header", nil, http.StatusForbidden)
 			}
 		}
 
 		// Get user from session
-		user, err := ctx.GetMetadataBackend().GetUser(uid)
+		user, err := ctx.GetMetadataBackend().GetUser(session.UserID)
 		if err != nil {
-			return nil, &common.HTTPError{Message: "unable to get user from session", Err: err, StatusCode: http.StatusInternalServerError}
+			return nil, common.NewHTTPError("unable to get user from session", err, http.StatusInternalServerError)
 		}
 		if user == nil {
-			return nil, &common.HTTPError{Message: "invalid session : user does not exists", StatusCode: http.StatusForbidden}
+			return nil, common.NewHTTPError("invalid session : user does not exists", nil, http.StatusForbidden)
 		}
-		if sessionDigest != user.SessionDigest() {
-			return nil, &common.HTTPError{Message: "invalid session : the password or the account has changed", StatusCode: http.StatusForbidden}
+		if session.Digest != user.SessionDigest() {
+			return nil, common.NewHTTPError("invalid session : the password or the account has changed", nil, http.StatusForbidden)
 		}
 
 		return user, nil
@@ -75,7 +75,7 @@ func getUserFromSessionCookie(ctx *context.Context) (*common.User, *common.HTTPE
 	return nil, nil
 }
 
-// Authenticate verify that a request has either a whitelisted url or a valid auth token
+// Authenticate verify that a request has either a whitelisted url or a valid API token
 func Authenticate(allowToken bool) context.Middleware {
 	return func(ctx *context.Context, next http.Handler) http.Handler {
 		return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
@@ -103,7 +103,7 @@ func Authenticate(allowToken bool) context.Middleware {
 				if err != nil {
 					// The session is still valid when the database fails
 					if err.StatusCode == http.StatusForbidden {
-						common.Logout(resp, ctx.GetAuthenticator())
+						ctx.GetAuthenticator().Logout(resp)
 					}
 					ctx.Error(err)
 					return
@@ -112,10 +112,6 @@ func Authenticate(allowToken bool) context.Middleware {
 				if user != nil {
 					// Save user in the request context
 					ctx.SetUser(user)
-
-					// Continue to the next middleware in the chain
-					next.ServeHTTP(resp, req)
-					return
 				}
 			}
 
@@ -140,13 +136,7 @@ func AuthenticatedOnly(ctx *context.Context, next http.Handler) http.Handler {
 // AdminOnly middleware to allow only admin users to the next middleware in the chain
 func AdminOnly(ctx *context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		user := ctx.GetUser()
-		if user == nil {
-			ctx.Unauthorized("you must be authenticated, please login first")
-			return
-		}
-
-		if !user.IsAdmin {
+		if !ctx.IsAdmin() {
 			ctx.Forbidden("you need administrator privileges")
 			return
 		}

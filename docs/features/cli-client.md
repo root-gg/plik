@@ -48,7 +48,7 @@ Upload Options:
   -S, --stream              Stream upload (blocks until receiver downloads)
   -t, --ttl TTL             Time before expiration (e.g. 30m, 24h, 7d)
   --extend-ttl              Extend expiration on each download
-  --short-link              Get a short link, easier to copy but also easier to guess
+  --short-link              Get a short link, easier to type but also easier to guess
   -p                        Prompt for a password to protect the upload
   --password PASSWD         Protect upload with a password (or login:password)
   --comments COMMENT        Set upload comments (Markdown)
@@ -141,7 +141,7 @@ No CLI needed — upload with a single curl command:
 curl --upload-file /path/to/file http://127.0.0.1:8080/
 ```
 
-With authentication token:
+With an API token:
 ```bash
 curl --upload-file /path/to/file \
      --header 'X-PlikToken: plik_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' \
@@ -160,7 +160,7 @@ A form works too: `curl --form 'file=@/path/to/file' http://127.0.0.1:8080`
 The `DownloadDomain` configuration option must be set for quick upload to work properly.
 :::
 
-## CLI Authentication
+## CLI Login
 
 When authentication is enabled on the server, you can authenticate the CLI client using `--login`:
 
@@ -168,7 +168,7 @@ When authentication is enabled on the server, you can authenticate the CLI clien
 plik --login
 ```
 
-This starts a device authorization flow:
+It takes three steps:
 1. The CLI displays a **verification code** and opens a URL in your browser
 2. In the browser, log in (if needed) and **approve** the CLI login by confirming the code
 3. The CLI automatically receives a token and saves it to `~/.plikrc`, or to the file of the `PLIKRC` environment variable
@@ -241,7 +241,7 @@ Key settings:
 ```toml
 # --- Server ---
 URL = "https://plik.example.com" # URL of the plik server
-Token = ""                      # Authentication token (created via web UI or --login)
+Token = ""                      # API token (created via web UI or --login)
 Insecure = false                # Skip TLS certificate validation
 
 # --- Upload defaults ---
@@ -250,7 +250,7 @@ Removable = false               # Allow anyone to delete the file (if available 
 Stream = false                  # Stream upload, blocks until download starts (if available server side)
 TTL = 0                         # Upload time-to-live in seconds (0 = server default)
 ExtendTTL = false               # Extend expiration on access (if available server side)
-ShortLink = false               # Get a short link, easier to copy but also easier to guess (if available server side)
+ShortLink = false               # Get a short link, easier to type but also easier to guess (if available server side)
 Comments = ""                   # Default upload comments (Markdown)
 
 # --- Authentication ---
@@ -472,4 +472,4 @@ chmod +x plik.sh
 wget https://github.com/root-gg/plik/releases/download/__VERSION__/plik-__VERSION__.sh
 ```
 
-Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, browser login, or age encryption.
+Run `plik.sh -h` for the full list of supported options. The bash client supports most upload features (oneshot, removable, stream, TTL, comments, password, encryption) but does not support STDIN piping, JSON output, auto-update, CLI login, or age encryption.

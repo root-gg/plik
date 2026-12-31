@@ -48,13 +48,3 @@ func TestGenerateCode_NoConfusingCharacters(t *testing.T) {
 		require.NotContains(t, code, "I", "code should not contain I")
 	}
 }
-
-func TestGenerateSecret(t *testing.T) {
-	secret := generateSecret()
-	require.NotEmpty(t, secret, "missing secret")
-
-	// Should be a UUID format
-	matched, err := regexp.MatchString(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`, secret)
-	require.NoError(t, err)
-	require.True(t, matched, "secret is not a valid UUID: %s", secret)
-}

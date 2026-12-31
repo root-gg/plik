@@ -43,7 +43,7 @@ func login(serverURL string, client *plik.Client) (token string, err error) {
 
 	fmt.Fprintf(os.Stderr, "\n  Open this URL in your browser to authenticate:\n\n")
 	fmt.Fprintf(os.Stderr, "    %s\n\n", verifyURL)
-	fmt.Fprintf(os.Stderr, "  Your one-time code: %s\n\n", session.Code)
+	fmt.Fprintf(os.Stderr, "  Your verification code: %s\n\n", session.Code)
 	fmt.Fprintf(os.Stderr, "  Waiting for authentication...")
 
 	// Best-effort: try to open the browser

@@ -59,9 +59,9 @@ ingress:
 
 plikd:
   FeatureAuthentication: "forced"
-  MaxFileSizeStr: "5GB"
-  DefaultTTLStr: "7d"
-  MaxTTLStr: "30d"
+  MaxFileSize: "5GB"
+  DefaultTTL: "7d"
+  MaxTTL: "30d"
 ```
 
 ```bash
@@ -110,7 +110,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.Debug | bool | `false` | Enable debug mode |
 | plikd.DebugRequests | bool | `false` | Log every HTTP request |
 | plikd.DefaultAdminLogin | string | `""` | Login for the default local admin user to create on first startup (empty = disabled). Idempotent: skipped if the user already exists. |
-| plikd.DefaultTTLStr | string | `"30d"` | Default upload TTL (e.g. `30d`, `24h`) |
+| plikd.DefaultTTL | string | `"30d"` | Default upload TTL (e.g. `30d`, `24h`) |
 | plikd.DownloadDomain | string | `""` | Custom download domain |
 | plikd.DownloadDomainAlias | list | `[]` | Additional download domain aliases |
 | plikd.EnableArchiveCompression | bool | `true` | Enable zip compression for archive downloads. When true (default), archives use zip.Deflate (smaller files but higher CPU usage). Set to false to use zip.Store (no compression) to prevent CPU exhaustion DoS on public instances. |
@@ -128,7 +128,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.FeaturePassword | string | `"enabled"` | Enable password-protected uploads |
 | plikd.FeatureRemovable | string | `"enabled"` | Enable removable uploads |
 | plikd.FeatureSetTTL | string | `"enabled"` | Allow users to set a custom TTL |
-| plikd.FeatureShortLink | string | `"enabled"` | Enable short links, easier to copy but also easier to guess (`forced` = every upload gets one) |
+| plikd.FeatureShortLink | string | `"enabled"` | Enable short links, easier to type but also easier to guess (`forced` = every upload gets one) |
 | plikd.FeatureStream | string | `"enabled"` | Enable streaming uploads |
 | plikd.FeatureText | string | `"enabled"` | Enable plain-text paste mode |
 | plikd.GitHubApiClientID | string | `""` | GitHub OAuth app client ID |
@@ -139,9 +139,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.ListenPort | int | `8080` | HTTP listen port |
 | plikd.LogLevel | string | `"INFO"` | Log level (`DEBUG`, `INFO`, `WARNING`, `CRITICAL`) |
 | plikd.MaxFilePerUpload | int | `1000` | Maximum number of files per upload |
-| plikd.MaxFileSizeStr | string | `"10GB"` | Maximum file size per upload (e.g. `10GB`, `unlimited`) |
-| plikd.MaxTTLStr | string | `"30d"` | Maximum upload TTL |
-| plikd.MaxUserSizeStr | string | `"unlimited"` | Maximum total size per user (e.g. `10GB`, `unlimited`) |
+| plikd.MaxFileSize | string | `"10GB"` | Maximum file size per upload (e.g. `10GB`, `unlimited`) |
+| plikd.MaxTTL | string | `"30d"` | Maximum upload TTL |
+| plikd.MaxUserSize | string | `"unlimited"` | Maximum total size per user (e.g. `10GB`, `unlimited`) |
 | plikd.MetadataBackendConfig | object | `{"ConnectionString":"/home/plik/server/db/plik.db","Debug":false,"Driver":"sqlite3"}` | Metadata backend configuration (database driver, connection string) |
 | plikd.MetricsAddress | string | `"0.0.0.0"` | Prometheus metrics listen address |
 | plikd.MetricsPort | int | `0` | Prometheus metrics port (0 = disabled) |
@@ -157,7 +157,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.SessionTimeout | string | `"365d"` | User session timeout (e.g. `365d`, `24h`) |
 | plikd.ShortLinkLength | int | `8` | Characters in the ID of a short link: 8, or 12 which is much harder to guess |
 | plikd.SourceIpHeader | string | `""` | HTTP header to use for source IP (e.g. `X-Forwarded-For`) |
-| plikd.StreamTimeoutStr | string | `"5m"` | Max wait for a streaming download to start (`0` = no timeout) |
+| plikd.StreamTimeout | string | `"5m"` | Max wait for a streaming download to start (`0` = no timeout) |
 | plikd.UploadWhitelist | list | `[]` | IP whitelist for uploads (empty = allow all) |
 | plikd.WebappDirectory | string | `"../webapp/dist"` | Path to the webapp distribution directory |
 | podAnnotations | object | `{}` | Additional pod annotations |

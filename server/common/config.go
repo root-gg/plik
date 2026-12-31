@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -36,6 +37,8 @@ type Configuration struct {
 	MetricsPort    int    `json:"-"`
 	Path           string `json:"-"`
 
+	// A limit is a text or a number in plikd.cfg and the environment: "10GB", "30d", 0.
+	// Str is this text, from the new name (MaxFileSize) or the old one (MaxFileSizeStr).
 	MaxFileSizeStr   string `json:"-"`
 	MaxFileSize      int64  `json:"maxFileSize"`
 	MaxUserSizeStr   string `json:"-"`
@@ -150,7 +153,7 @@ func NewConfiguration() (config *Configuration) {
 	config.MetricsAddress = "0.0.0.0"
 	config.MetricsPort = 0
 	config.SessionTimeout = "365d"
-	config.StreamTimeoutStr = "5m"
+	config.StreamTimeout = 300 // 5 minutes
 
 	config.MaxFileSize = 10000000000 // 10GB
 	config.MaxUserSize = -1          // Default max size per user (-1 for unlimited)
@@ -189,8 +192,9 @@ func LoadConfiguration(path string) (config *Configuration, err error) {
 	config = NewConfiguration()
 
 	if path != "" {
-		if _, err := toml.DecodeFile(path, config); err != nil {
-			return nil, fmt.Errorf("unable to load config file %s : %s", path, err)
+		err = config.loadFile(path)
+		if err != nil {
+			return nil, err
 		}
 	}
 
@@ -207,6 +211,37 @@ func LoadConfiguration(path string) (config *Configuration, err error) {
 	return config, nil
 }
 
+// limits returns the text of each limit by its name: MaxFileSizeStr for "MaxFileSize"
+func (config *Configuration) limits() map[string]*string {
+	return map[string]*string{
+		"MaxFileSize":   &config.MaxFileSizeStr,
+		"MaxUserSize":   &config.MaxUserSizeStr,
+		"DefaultTTL":    &config.DefaultTTLStr,
+		"MaxTTL":        &config.MaxTTLStr,
+		"StreamTimeout": &config.StreamTimeoutStr,
+	}
+}
+
+// loadFile overrides the configuration with the settings of plikd.cfg
+func (config *Configuration) loadFile(path string) error {
+	// The limits accept a text or a number
+	file := struct {
+		*Configuration
+		MaxFileSize, MaxUserSize, DefaultTTL, MaxTTL, StreamTimeout any
+	}{Configuration: config}
+	if _, err := toml.DecodeFile(path, &file); err != nil {
+		return fmt.Errorf("unable to load config file %s : %s", path, err)
+	}
+
+	for name, limit := range config.limits() {
+		// With both names in the file, the old one wins
+		if value := reflect.ValueOf(file).FieldByName(name); *limit == "" && !value.IsNil() {
+			*limit = fmt.Sprint(value)
+		}
+	}
+	return nil
+}
+
 // EnvironmentOverride override config from environment variables
 // Environment variables must match config params in screaming snake case ( DebugRequests -> PLIKD_DEBUG_REQUESTS )
 func (config *Configuration) EnvironmentOverride() (err error) {
@@ -216,7 +251,23 @@ func (config *Configuration) EnvironmentOverride() (err error) {
 		known[name] = true
 		return os.LookupEnv(name)
 	}
-	err = utils.AssignStrings(config, getEnvOverride)
+
+	// With both names in the environment, the old one wins, unless it's empty
+	limits := config.limits()
+	for name, limit := range limits {
+		for _, setting := range []string{name, name + "Str"} {
+			if value, _ := getEnvOverride(setting); value != "" {
+				*limit = value
+			}
+		}
+	}
+
+	err = utils.AssignStrings(config, func(fieldName string) (string, bool) {
+		if limits[strings.TrimSuffix(fieldName, "Str")] != nil {
+			return "", false
+		}
+		return getEnvOverride(fieldName)
+	})
 	if err != nil {
 		return err
 	}
@@ -291,10 +342,10 @@ func (config *Configuration) Initialize() (err error) {
 		}
 	}
 
-	// Validate that at least one authentication method is available when authentication is enabled
+	// Validate that at least one login provider is available when authentication is enabled
 	if config.FeatureAuthentication != FeatureDisabled &&
 		!config.LocalAuthentication && !config.GoogleAuthentication && !config.OvhAuthentication && !config.OIDCAuthentication && !config.GitHubAuthentication {
-		return fmt.Errorf("authentication is enabled but no authentication method is available, enable at least one of : FeatureLocalLogin, Google, OVH, OIDC, or GitHub")
+		return fmt.Errorf("authentication is enabled but no login provider is available, enable at least one of : FeatureLocalLogin, Google, OVH, OIDC, or GitHub")
 	}
 
 	if config.PlikDomain != "" {
@@ -349,37 +400,31 @@ func (config *Configuration) Initialize() (err error) {
 
 	config.initializeAssumeHTTPS()
 
-	if config.MaxFileSizeStr == "unlimited" || config.MaxFileSizeStr == "-1" {
-		config.MaxFileSize = int64(-1)
-	} else if config.MaxFileSizeStr != "" {
-		maxFileSize, err := humanize.ParseBytes(config.MaxFileSizeStr)
+	if config.MaxFileSizeStr != "" {
+		config.MaxFileSize, err = ParseSize(config.MaxFileSizeStr)
 		if err != nil {
-			return err
+			return fmt.Errorf("unable to parse MaxFileSize : %s", err)
 		}
-		config.MaxFileSize = int64(maxFileSize)
 	}
 
-	if config.MaxUserSizeStr == "unlimited" || config.MaxUserSizeStr == "-1" {
-		config.MaxUserSize = int64(-1)
-	} else if config.MaxUserSizeStr != "" {
-		maxUserSize, err := humanize.ParseBytes(config.MaxUserSizeStr)
+	if config.MaxUserSizeStr != "" {
+		config.MaxUserSize, err = ParseSize(config.MaxUserSizeStr)
 		if err != nil {
-			return err
+			return fmt.Errorf("unable to parse MaxUserSize : %s", err)
 		}
-		config.MaxUserSize = int64(maxUserSize)
 	}
 
 	if config.DefaultTTLStr != "" {
 		config.DefaultTTL, err = ParseTTL(config.DefaultTTLStr)
 		if err != nil {
-			return err
+			return fmt.Errorf("unable to parse DefaultTTL : %s", err)
 		}
 	}
 
 	if config.MaxTTLStr != "" {
 		config.MaxTTL, err = ParseTTL(config.MaxTTLStr)
 		if err != nil {
-			return err
+			return fmt.Errorf("unable to parse MaxTTL : %s", err)
 		}
 	}
 
@@ -400,9 +445,9 @@ func (config *Configuration) Initialize() (err error) {
 		if err != nil {
 			return fmt.Errorf("unable to parse StreamTimeout : %s", err)
 		}
-		if config.StreamTimeout < 0 {
-			return fmt.Errorf("invalid negative value for StreamTimeout")
-		}
+	}
+	if config.StreamTimeout < 0 {
+		return fmt.Errorf("invalid negative value for StreamTimeout")
 	}
 
 	return nil
@@ -625,7 +670,7 @@ func (config *Configuration) String() string {
 	str += fmt.Sprintf("Removable upload : %s\n", config.FeatureRemovable)
 	str += fmt.Sprintf("Streaming upload : %s\n", config.FeatureStream)
 	if config.StreamTimeout > 0 {
-		str += fmt.Sprintf("Stream timeout : %s\n", config.StreamTimeoutStr)
+		str += fmt.Sprintf("Stream timeout : %s\n", HumanDuration(time.Duration(config.StreamTimeout)*time.Second))
 	} else {
 		str += "Stream timeout : disabled\n"
 	}
@@ -672,6 +717,15 @@ func (config *Configuration) String() string {
 	}
 
 	return str
+}
+
+// ParseSize parses a size into a number of bytes: 10GB, 1000 or unlimited (-1)
+func ParseSize(size string) (int64, error) {
+	if size == "unlimited" || size == "-1" {
+		return -1, nil
+	}
+	bytes, err := humanize.ParseBytes(size)
+	return int64(bytes), err
 }
 
 // ParseTTL string into a number of seconds

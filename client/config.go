@@ -26,7 +26,7 @@ import (
 type CliConfig struct {
 	// --- Server ---
 	URL      string // Plik server URL
-	Token    string // Authentication token (created via web UI or --login)
+	Token    string // API token (created via web UI or --login)
 	Insecure bool   // Skip TLS certificate validation
 
 	// --- Upload defaults ---
@@ -35,7 +35,7 @@ type CliConfig struct {
 	Stream    bool   // Block until remote user starts downloading (if available server side)
 	TTL       int    // Upload time-to-live in seconds (0 = server default)
 	ExtendTTL bool   // Extend expiration on access (if available server side)
-	ShortLink bool   // Get a short link, easier to copy but also easier to guess (if available server side)
+	ShortLink bool   // Get a short link, easier to type but also easier to guess (if available server side)
 	Comments  string // Default upload comments (Markdown)
 
 	// --- Authentication ---
@@ -133,7 +133,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	// --- Server ---
 	fmt.Fprintf(w, "# --- Server ---\n")
 	configLine(w, fmt.Sprintf("URL = %q", c.URL), "URL of the plik server")
-	configLine(w, fmt.Sprintf("Token = %q", c.Token), "Authentication token (created via web UI or --login)")
+	configLine(w, fmt.Sprintf("Token = %q", c.Token), "API token (created via web UI or --login)")
 	configLine(w, fmt.Sprintf("Insecure = %t", c.Insecure), "Skip TLS certificate validation")
 	fmt.Fprintln(w)
 
@@ -144,7 +144,7 @@ func writeConfig(w io.Writer, plikrc *PlikrcFile) error {
 	configLine(w, fmt.Sprintf("Stream = %t", c.Stream), "Stream upload, blocks until download starts (if available server side)")
 	configLine(w, fmt.Sprintf("TTL = %d", c.TTL), "Upload time-to-live in seconds (0 = server default)")
 	configLine(w, fmt.Sprintf("ExtendTTL = %t", c.ExtendTTL), "Extend expiration on access (if available server side)")
-	configLine(w, fmt.Sprintf("ShortLink = %t", c.ShortLink), "Get a short link, easier to copy but also easier to guess (if available server side)")
+	configLine(w, fmt.Sprintf("ShortLink = %t", c.ShortLink), "Get a short link, easier to type but also easier to guess (if available server side)")
 	configLine(w, fmt.Sprintf("Comments = %q", c.Comments), "Default upload comments (Markdown)")
 	fmt.Fprintln(w)
 
@@ -683,7 +683,7 @@ func createPlikrc(opts docopt.Opts) (config *CliConfig, err error) {
 				}
 			}
 			if forced && config.Token == "" {
-				fmt.Fprintln(os.Stderr, "Please enter a valid user token :")
+				fmt.Fprintln(os.Stderr, "Please enter a valid API token :")
 				config.Token, _ = readSecret()
 			}
 		}

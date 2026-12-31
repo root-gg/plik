@@ -90,9 +90,6 @@ func IsBrowserNavigation(req *http.Request) bool {
 	return req.Method == http.MethodGet && strings.Contains(req.Header.Get("Accept"), "application/xhtml+xml")
 }
 
-// Ensure HTTPError implements error
-var _ error = (*HTTPError)(nil)
-
 // HTTPError allows to return an error and a HTTP status code
 type HTTPError struct {
 	Message    string
@@ -101,16 +98,12 @@ type HTTPError struct {
 }
 
 // NewHTTPError return a new HTTPError
-func NewHTTPError(message string, err error, code int) HTTPError {
-	return HTTPError{message, err, code}
+func NewHTTPError(message string, err error, code int) *HTTPError {
+	return &HTTPError{message, err, code}
 }
 
 // Error return the error
-func (e HTTPError) Error() string {
-	return e.String()
-}
-
-func (e HTTPError) String() string {
+func (e *HTTPError) Error() string {
 	if e.Err != nil {
 		return fmt.Sprintf("%s : %s", e.Message, e.Err)
 	}

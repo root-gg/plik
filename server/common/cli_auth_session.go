@@ -6,13 +6,12 @@ import (
 	"math/big"
 	"strings"
 	"time"
-
-	uuid "github.com/nu7hatch/gouuid"
 )
 
-const cliAuthSessionTTL = 5 * time.Minute
+// CLIAuthSessionTTL is the time a user has to approve a CLI login
+const CLIAuthSessionTTL = 5 * time.Minute
 
-// CLIAuthSession is an ephemeral session used for the CLI device authorization flow.
+// CLIAuthSession is a CLI login in progress.
 // The CLI initiates a session, the user approves it in the browser, and the CLI polls for the resulting token.
 type CLIAuthSession struct {
 	Code      string    `json:"code" gorm:"primaryKey;size:16"`
@@ -58,10 +57,10 @@ type CLIAuthPollResponse struct {
 func NewCLIAuthSession() *CLIAuthSession {
 	return &CLIAuthSession{
 		Code:      generateCode(),
-		Secret:    generateSecret(),
+		Secret:    GenerateRandomID(32),
 		Status:    "pending",
 		CreatedAt: time.Now(),
-		ExpiresAt: time.Now().Add(cliAuthSessionTTL),
+		ExpiresAt: time.Now().Add(CLIAuthSessionTTL),
 	}
 }
 
@@ -80,13 +79,4 @@ func generateCode() string {
 		b.WriteByte(charset[idx.Int64()])
 	}
 	return b.String()
-}
-
-// generateSecret creates a UUID secret for CLI polling
-func generateSecret() string {
-	secret, err := uuid.NewV4()
-	if err != nil {
-		panic(fmt.Errorf("unable to generate secret uuid: %s", err))
-	}
-	return secret.String()
 }

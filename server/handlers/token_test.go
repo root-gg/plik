@@ -88,18 +88,6 @@ func TestCreateTokenWithForbiddenOptions(t *testing.T) {
 	require.Equal(t, token.Comment, tokenResult.Comment, "invalid token comment")
 }
 
-func TestCreateTokenMissingUser(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	req, err := http.NewRequest("GET", "/me/token", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	CreateToken(ctx, rr, req)
-	context.TestUnauthorized(t, rr, "missing user, please login first")
-}
-
 func TestRemoveToken(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 
@@ -131,7 +119,7 @@ func TestRemoveToken(t *testing.T) {
 
 	user, err = ctx.GetMetadataBackend().GetUser(user.ID)
 	require.NoError(t, err, "unable to get user")
-	require.Equal(t, 0, len(user.Tokens), "invalid user token count")
+	require.Equal(t, 0, len(user.Tokens), "invalid token count")
 }
 
 func TestRemoveMissingToken(t *testing.T) {
@@ -157,18 +145,6 @@ func TestRemoveMissingToken(t *testing.T) {
 	RevokeToken(ctx, rr, req)
 
 	context.TestNotFound(t, rr, "token not found")
-}
-
-func TestRevokeTokenMissingUser(t *testing.T) {
-	config := common.NewConfiguration()
-	ctx := newTestingContext(config)
-
-	req, err := http.NewRequest("DELETE", "/me/token", bytes.NewBuffer([]byte{}))
-	require.NoError(t, err, "unable to create new request")
-
-	rr := ctx.NewRecorder(req)
-	RevokeToken(ctx, rr, req)
-	context.TestUnauthorized(t, rr, "missing user, please login first")
 }
 
 func TestCreateTokenApiTokensDisabled(t *testing.T) {
