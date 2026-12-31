@@ -29,6 +29,7 @@ type fakeProvider struct {
 
 	consent  url.Values // parameters of the OAuth2 consent URL
 	callback string     // address where the provider sends the user back
+	canceled bool       // the user refused, OVH only
 }
 
 func (provider *fakeProvider) ServeHTTP(resp http.ResponseWriter, req *http.Request) {
@@ -78,7 +79,7 @@ func (provider *fakeProvider) ServeHTTP(resp http.ResponseWriter, req *http.Requ
 		answer = ovhUserConsentResponse{ValidationURL: provider.url + "/validation", ConsumerKey: "consumerKey"}
 	case "/me":
 		signed := "secret+consumerKey+GET+" + provider.url + "/me++" + req.Header.Get("X-Ovh-Timestamp")
-		if req.Header.Get("X-Ovh-Application") != "id" ||
+		if provider.canceled || req.Header.Get("X-Ovh-Application") != "id" ||
 			req.Header.Get("X-Ovh-Consumer") != "consumerKey" ||
 			req.Header.Get("X-Ovh-Signature") != fmt.Sprintf("$1$%x", sha1.Sum([]byte(signed))) {
 			http.Error(resp, "invalid signature", http.StatusForbidden)
@@ -327,6 +328,10 @@ func TestLoginCanceledByTheUser(t *testing.T) {
 	callback := googleMethod.start(t, ctx, provider)
 	callback.URL.RawQuery = "error=access_denied&state=" + callback.URL.Query().Get("state")
 	context.TestForbidden(t, googleMethod.finish(ctx, callback), "login canceled or refused by the provider : access_denied")
+
+	callback = ovhMethod.start(t, ctx, provider)
+	provider.canceled = true
+	context.TestForbidden(t, ovhMethod.finish(ctx, callback), "login canceled or refused by the provider")
 }
 
 // The cookie has to come back with the callback, with and without HTTPS

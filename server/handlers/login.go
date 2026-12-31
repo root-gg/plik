@@ -121,7 +121,7 @@ func callProvider(req *http.Request, answer any) error {
 		return err
 	}
 	if resp.StatusCode >= http.StatusBadRequest {
-		return fmt.Errorf("%s returned status %d : %s", req.URL, resp.StatusCode, body)
+		return common.NewHTTPError(fmt.Sprintf("%s returned status %d : %s", req.URL, resp.StatusCode, body), nil, resp.StatusCode)
 	}
 	return json.Unmarshal(body, answer)
 }

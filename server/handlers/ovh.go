@@ -98,6 +98,11 @@ func OvhCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 	var profile ovhUserResponse
 	if err := callProvider(ovhReq, &profile); err != nil {
+		// OVH also sends back a user who cancels, and then refuses the consumer key
+		if httpErr, ok := err.(*common.HTTPError); ok && httpErr.StatusCode == http.StatusForbidden {
+			ctx.Forbidden("login canceled or refused by the provider")
+			return
+		}
 		ctx.InternalServerError("unable to get user info from OVH", err)
 		return
 	}
