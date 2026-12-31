@@ -209,8 +209,8 @@ When the user switches language, Plik sets `document.documentElement.lang` to th
 Mount `custom.js` alongside `settings.json`:
 ```bash
 docker run -p 8080:8080 \
-  -v ./settings.json:/home/plik/server/webapp/dist/settings.json:ro \
-  -v ./custom.js:/home/plik/server/webapp/dist/js/custom.js:ro \
+  -v ./settings.json:/home/plik/webapp/dist/settings.json:ro \
+  -v ./custom.js:/home/plik/webapp/dist/js/custom.js:ro \
   rootgg/plik
 ```
 :::

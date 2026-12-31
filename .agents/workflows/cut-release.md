@@ -356,7 +356,7 @@ After the release is published:
 
   # Upload a test file
   echo "release smoke test" > /tmp/plik-smoke-test.txt
-  UPLOAD_URL=$(/tmp/plik --server http://127.0.0.1:8080 /tmp/plik-smoke-test.txt 2>&1 | grep -oP 'http://\S+')
+  UPLOAD_URL=$(/tmp/plik -q --server http://127.0.0.1:8080 /tmp/plik-smoke-test.txt 2>&1 | grep -oP 'http://\S+')
 
   # Download and verify content
   curl -sf "$UPLOAD_URL" -o /tmp/plik-smoke-download.txt
