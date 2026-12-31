@@ -44,7 +44,7 @@ func GoogleCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 		return
 	}
 
-	token := finishOAuthLogin(ctx, req, googleOAuthConfig(config))
+	token := finishOAuthLogin(ctx, resp, req, googleOAuthConfig(config))
 	if token == nil {
 		return
 	}

@@ -8,7 +8,12 @@ FeatureAuthentication = "enabled"   # Opt-in
 FeatureAuthentication = "forced"    # All uploads require auth
 ```
 
-Also set `PlikDomain` to the address where users open Plik, for example `https://plik.example.com`. **Always set it for Google, GitHub, OVH and OIDC logins**: the provider sends users back to this address. With an `https://` address, users can only log in over HTTPS.
+After a Google, GitHub, OVH or OIDC login, the provider sends users back to Plik:
+
+- With `PlikDomain`, for example `https://plik.example.com`, always to this address. Users who open Plik at another address must log in twice: the first login only opens the login page at this address.
+- Without it, to the address where Plik is open. Declare each address at Google, GitHub or your OIDC provider. This needs the `Referer` header: if your proxy removes it, set `PlikDomain`.
+
+With `PlikDomain` in `https://`, users can only log in over HTTPS.
 
 ## Local Accounts
 

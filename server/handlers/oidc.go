@@ -113,7 +113,7 @@ func OIDCCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	token := finishOAuthLogin(ctx, req, oidcOAuthConfig(config))
+	token := finishOAuthLogin(ctx, resp, req, oidcOAuthConfig(config))
 	if token == nil {
 		return
 	}

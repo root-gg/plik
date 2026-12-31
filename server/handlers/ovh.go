@@ -77,7 +77,7 @@ func OvhCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Reque
 
 	consumerKey := getLoginCookie(req).Get("consumerKey")
 	if consumerKey == "" {
-		ctx.Forbidden(loginCookieError)
+		redirectToLogin(ctx, resp, req)
 		return
 	}
 
