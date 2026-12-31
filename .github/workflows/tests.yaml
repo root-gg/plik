@@ -2,16 +2,21 @@ name: test
 
 on: [pull_request]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: 'go.mod'
 
@@ -44,10 +49,12 @@ jobs:
     steps:
 
     - name: Check out code
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: 'go.mod'
 
@@ -62,10 +69,12 @@ jobs:
     steps:
 
     - name: Check out code
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Set up Node.js
-      uses: actions/setup-node@v7
+      uses: actions/setup-node@v7.2.0
       with:
         node-version: 26
         cache: npm
@@ -79,15 +88,17 @@ jobs:
     steps:
 
     - name: Check out code
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: 'go.mod'
 
     - name: Set up Node.js
-      uses: actions/setup-node@v7
+      uses: actions/setup-node@v7.2.0
       with:
         node-version: 26
         cache: npm
@@ -103,7 +114,7 @@ jobs:
 
     - name: Upload test artifacts
       if: failure()
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: playwright-report
         path: webapp/test-results/
@@ -114,10 +125,12 @@ jobs:
     steps:
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: 'go.mod'
 
@@ -138,10 +151,12 @@ jobs:
     steps:
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: 'go.mod'
 
@@ -150,7 +165,7 @@ jobs:
 
     - name: Set up Docker Buildx
       id: buildx
-      uses: docker/setup-buildx-action@v4
+      uses: docker/setup-buildx-action@v4.4.1
 
     - name: Run release
       run: make release
@@ -160,17 +175,18 @@ jobs:
     steps:
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         fetch-depth: 0
+        persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: 'go.mod'
 
     - name: Set up Node.js
-      uses: actions/setup-node@v7
+      uses: actions/setup-node@v7.2.0
       with:
         node-version: 26
         cache: npm
@@ -192,10 +208,12 @@ jobs:
     steps:
 
     - name: Check out code
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: 'go.mod'
 

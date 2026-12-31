@@ -17,7 +17,7 @@ jobs:
       head_sha: ${{ steps.pr.outputs.head_sha }}
     steps:
       - name: Check permissions
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             const { data: permission } = await github.rest.repos.getCollaboratorPermissionLevel({
@@ -31,7 +31,7 @@ jobs:
             }
 
       - name: Add reaction
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             await github.rest.reactions.createForIssueComment({
@@ -43,7 +43,7 @@ jobs:
 
       - name: Get PR info
         id: pr
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             const { data: pr } = await github.rest.pulls.get({
@@ -74,7 +74,7 @@ jobs:
     steps:
       - name: Post success comment
         if: needs.build.result == 'success'
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         env:
           HEAD_SHA: ${{ needs.check-permissions.outputs.head_sha }}
         with:
@@ -89,7 +89,7 @@ jobs:
 
       - name: Post failure comment
         if: needs.build.result == 'failure'
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             await github.rest.issues.createComment({
