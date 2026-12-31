@@ -366,6 +366,8 @@ async function uploadFileEntry(fileEntry) {
     const serverFile = upload.value?.files?.find(f => f.id === fileEntry.id)
     if (serverFile?.status === 'uploaded') {
       removePendingFile(fileEntry) // Only the answer of the server was lost
+    } else if (!upload.value?.stream && ['removed', 'deleted'].includes(serverFile?.status)) {
+      fileEntry.id = null // Someone removed the file: retry adds it again
     }
   }
 }
