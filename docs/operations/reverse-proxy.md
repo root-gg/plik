@@ -129,4 +129,37 @@ client_body_buffer_size 1M;
 
 See the [Nginx proxy buffering documentation](http://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering) for details.
 
+## Rate Limiting
 
+Plik has no rate limit. Set one in your reverse proxy, where you can exempt the IP address shared by an office or a VPN. For example, Nginx can allow 30 logins and new uploads per minute and per IP address:
+
+```nginx
+geo $office {
+    default        0;
+    203.0.113.0/24 1; # No limit for these addresses
+}
+
+map "$office $request_method $uri" $limited_address {
+    "0 POST /auth/local/login" $binary_remote_addr; # Login of a local account
+    "0 POST /upload"           $binary_remote_addr; # New upload
+    "0 POST /"                 $binary_remote_addr; # New upload with curl --form
+    "~^0 PUT /"                $binary_remote_addr; # New upload with curl --upload-file
+    default                    "";                  # No limit for the rest
+}
+
+limit_req_zone $limited_address zone=plik:10m rate=30r/m;
+
+server {
+    # ...
+    limit_req zone=plik burst=30 nodelay;
+    limit_req_status 429;
+    error_page 429 @too_many_requests;
+
+    location @too_many_requests {
+        default_type text/plain; # Shown to the user
+        return 429 "Too many requests, please try again in a minute";
+    }
+}
+```
+
+An upload counts once, whatever its number of files. If Plik is served under a sub-path, add it to the four addresses, like `"0 POST /plik/upload"`.
