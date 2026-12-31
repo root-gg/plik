@@ -1,0 +1,127 @@
+Plik 1.6.0
+
+Hi, today we're releasing Plik 1.6.0, with security fixes, many small fixes and a lot less code !
+
+Upgrading is recommended, the server and the command line both have security fixes (GHSA-hr38-8xg6-8c97).
+
+Before upgrading:
+ - The database doesn't change: you can go back to 1.5.2 at any time, with your old plikd.cfg.
+ - Debian packages: apt asks which plikd.cfg to use, keep your version. Without a terminal the
+   upgrade stops halfway and the old version keeps running, use
+   "apt-get -y -o Dpkg::Options::=--force-confold upgrade".
+ - PLIKD_MAX_FILE_SIZE, PLIKD_MAX_USER_SIZE, PLIKD_DEFAULT_TTL, PLIKD_MAX_TTL and PLIKD_STREAM_TIMEOUT
+   were ignored, and now win over plikd.cfg. Check them if you set them. With PLIKD_MAX_TTL=86400 (one
+   day), also set PLIKD_DEFAULT_TTL to one day or less, or Plik doesn't start.
+ - PlikDomain: write it with http:// or https://, like http://plik.example.com:8080. Without it, plik no
+   longer prints the download command.
+ - OIDC logins with MySQL or MariaDB: if your provider uses the username as user ID (sub), a user who was
+   jane and is now Jane is refused. Go back to the old spelling at the provider.
+ - PostgreSQL with sslmode=verify-ca and no sslrootcert: the certificate of the database must now match
+   its host name, or Plik doesn't start. If it doesn't, set sslrootcert to the certificate of your
+   authority.
+ - API: X-Plik-Impersonate is refused with an API token.
+ - API: to change your own password with POST /user/{userID}, send currentPassword with password.
+ - API: the status of a file whose upload failed is "missing" instead of "deleted".
+ - Scripts with "plik --recipient ssh://host", or ssh://host in .plikrc, need --yes. Better, give the
+   key itself: --recipient "ssh-ed25519 AAAA...".
+ - Scripts that read the questions of plik or plikd, or the link of plik --login, find them on the
+   standard error.
+ - plik --login, run as root without a ~/.plikrc, saved the token in /etc/plik/plikrc, which everyone on
+   the computer can use. If this file has a Token that you didn't put there, remove it and revoke it.
+ - Logs: the cleaning writes "deleted N removed files" and "deleted N removed uploads", instead of
+   "purged N deleted files" and "purged N deleted uploads".
+
+If your .plikrc has a Passphrase without quotes, like Passphrase = 12345678, or Passphrase = "-", anyone
+who has the link of the files encrypted with it can read them: remove these files.
+
+Here is the changelog:
+
+Security, server:
+ - An administrator who lost their rights could get them back, or create another administrator.
+   Someone with a stolen session could cancel a change of password
+ - OIDC and OVH with MySQL or MariaDB: Admin could log in as admin when the provider identifies people by
+   their username
+ - The API token of an administrator can't create uploads in the name of another user anymore
+
+Security, command line:
+ - A malicious server could hide a command in the printed download command
+ - A Passphrase without quotes in .plikrc is refused, and Passphrase = "-" asks for the passphrase
+ - --recipient ssh://host shows the fingerprint of the key and asks for a confirmation
+
+New:
+ - MaxFileSize, MaxUserSize, DefaultTTL, MaxTTL and StreamTimeout accept "10GB" or "30d", in plikd.cfg,
+   the environment and the Helm chart. The old names with Str still work
+ - GitHub and Google users keep their account when they change their username or their address, if they
+   have logged in at least once since Plik 1.5
+ - "Change password" button in "Edit account", it asks for the current password
+ - Admin: sort the users by used space. Also in the API, with GET /users?sort=size
+
+Fix, server:
+ - A CDN no longer serves the old file behind a short link, or the old archive, after a file is replaced or
+   added
+ - A file whose upload failed can be sent again with the same file ID
+ - A full network drive (NFS) no longer leaves a cut file shown as uploaded
+ - Deleting a streamed upload releases the client that was sending it
+ - When an administrator edits a user, what this user changes at the same time, like the theme, is no
+   longer lost
+ - GitHubValidOrganizations: up to 100 organizations of a user are read, instead of 30
+ - plikd user create accepts logins of less than 4 characters for Google, GitHub, OVH and OIDC users
+ - Google, GitHub and OIDC logins from another address than PlikDomain, like http://127.0.0.1:8080 instead
+   of http://localhost:8080, were refused since 1.5.2. Now the login page opens at PlikDomain, and the next
+   login works
+ - The server no longer warns about a missing PlikDomain at startup: logins work without it, unless a proxy
+   removes the Referer header
+ - Canceling a login at Google, GitHub, OVH or the OIDC provider says so, instead of showing an error
+ - The cleaning reports a lost connection to the database, instead of stopping without an error
+
+Fix, webapp:
+ - A wrong passphrase says so, and no longer loses the file of an encrypted one-shot or streaming upload:
+   you can try another one on the same page
+ - A link to one file of a one-shot upload no longer takes its only download when it opens
+ - After a logout in another tab, files were uploaded as anonymous without a warning
+ - After "Stop Impersonating", Home still showed the uploads and tokens of the other user
+ - After deleting an account, the next login was refused with "Invalid credentials"
+ - Admin: the browser no longer writes the saved password of an administrator in the form of another user
+ - Admin: an administrator could delete their own account while acting as another user
+ - Admin: a click on a filter while acting as another user went to the upload page
+ - Upload lists: two quick clicks on a slow server no longer show the wrong uploads
+ - Deleting a file no longer closes the viewer of another one
+ - Sign out, the login page and the server settings show the error of the server
+ - The copy buttons of the password and of the passphrase work without HTTPS
+ - The Back button works after a login and in the lists of the admin page
+
+Fix, command line:
+ - "url=$(plik file)" waited forever when an update was available
+ - plik --login saves the token in ~/.plikrc or $PLIKRC, never in /etc/plik/plikrc. The settings of
+   /etc/plik/plikrc are copied with it: later changes there no longer apply to you
+ - plik --login opens the PlikDomain address: a login with Google, GitHub, OIDC or OVH could not finish at
+   another one
+ - plik --login says that it timed out, and keeps waiting while the server restarts
+ - First run: an address without http://, such as 10.0.0.5:8080, was replaced by 127.0.0.1:8080
+ - "type data.csv | plik" works on Windows
+ - "cat data | plik -a" crashed after sending the data
+ - "plik --json --debug" mixed debug text with the JSON
+ - .plikrc: Passphrase works with openssl, and Yes = true also accepts the http:// address of a recipient
+
+Fix, Helm:
+ - With plikd.Path or plikd.NoWebInterface the pod was never ready
+ - plikd.SslEnabled, SslCert, SslKey, TlsVersion, and autoscaling.minReplicas, maxReplicas and
+   targetCPUUtilizationPercentage are removed, they never worked. Plik ignores them in your values
+
+Go programs:
+ - The API of the plik library doesn't change. In the server packages, RemoveFile of the data backends is
+   now DeleteFile, AskConfirmation and NewHTTPError changed, and unused functions are gone
+
+Dependency upgrades:
+ - PostgreSQL driver: bump pgx to v5.14.1 (GHSA-w722-7wvf-5whx, GHSA-xj8m-whmx-jxhc, GHSA-6h54-xp68-7vc5,
+   GHSA-m6r9-8553-h4xj)
+ - MySQL driver: bump go-sql-driver/mysql to v1.10.2 (GHSA-9qjq-77h9-895w, GHSA-4v5x-9mc8-gr98)
+ - Webapp: bump DOMPurify to v3.5.3 (GHSA-hj5m-49xm-fr7v, GHSA-jjh2-wf8h-9r64, GHSA-rx95-p69q-c54q)
+
+Misc:
+ - Releases are built with locked versions of the GitHub Actions and a read-only token (@Totara-thib)
+
+Binaries will be built with Go 1.27.5
+
+Faithfully,
+The Plik team
