@@ -114,7 +114,7 @@ func getRedirectURL(ctx *context.Context, callbackPath string) (redirectURL stri
 	// Fall back to Referer header for backward compatibility
 	referer := req.Header.Get("referer")
 	if referer == "" {
-		return "", common.NewHTTPError("missing referer header", nil, http.StatusBadRequest)
+		return "", common.NewHTTPError("missing Referer header, please set PlikDomain in the configuration of the server", nil, http.StatusBadRequest)
 	}
 
 	originURL, err := url.Parse(referer)
