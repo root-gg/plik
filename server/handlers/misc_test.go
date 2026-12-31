@@ -185,7 +185,7 @@ func TestGetRedirectionURL(t *testing.T) {
 		expected   string
 		err        string
 	}{
-		{name: "no referer", err: "missing referer header"},
+		{name: "no referer", err: "please set PlikDomain"},
 		{name: "invalid referer", referer: ":::foo:::", err: "invalid referer header"},
 		{name: "referer", referer: "https://plik.example.com", expected: "https://plik.example.com/callback"},
 		{name: "referer with a slash", referer: "https://plik.example.com/", expected: "https://plik.example.com/callback"},

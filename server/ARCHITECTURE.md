@@ -96,7 +96,7 @@ Google, GitHub and OIDC share their steps in `handlers/login.go`. A provider onl
 
 - **A login only works in the browser that started it.** The `plik-login` cookie has the state, the PKCE verifier and the redirect address for 5 minutes. Otherwise the callback link of an attacker would log the victim in to the account of the attacker, who would then get their uploads. For the same reason, the local login refuses a request that the browser says comes from another site.
 - Nothing is kept in memory: the callback can reach another server.
-- The addresses for the provider use `PlikDomain`. Without it, they use the `Referer` header.
+- The addresses for the provider use `PlikDomain`. Without it, they use the `Referer` header. A user who starts a login at another address than `PlikDomain` comes back without the cookie: `redirectToLogin` opens the login page at `PlikDomain`, where the next login works.
 - The email domains and the GitHub organizations are checked at each login, not only when the user is created.
 - A GitHub username or a Google address can change, and be given to someone else later. `GetUserFromProvider` finds the user by the permanent ID of the account, so the name in a user ID can be an old one. `AcceptsProviderUserID` refuses the new owner of the name.
 - The signature of the OIDC `id_token` isn't checked, because it comes straight from the provider. Its `sub` must be the one of the user info.

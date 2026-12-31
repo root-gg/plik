@@ -29,6 +29,7 @@ type fakeProvider struct {
 
 	consent  url.Values // parameters of the OAuth2 consent URL
 	callback string     // address where the provider sends the user back
+	canceled bool       // the user refused, OVH only
 }
 
 func (provider *fakeProvider) ServeHTTP(resp http.ResponseWriter, req *http.Request) {
@@ -78,7 +79,7 @@ func (provider *fakeProvider) ServeHTTP(resp http.ResponseWriter, req *http.Requ
 		answer = ovhUserConsentResponse{ValidationURL: provider.url + "/validation", ConsumerKey: "consumerKey"}
 	case "/me":
 		signed := "secret+consumerKey+GET+" + provider.url + "/me++" + req.Header.Get("X-Ovh-Timestamp")
-		if req.Header.Get("X-Ovh-Application") != "id" ||
+		if provider.canceled || req.Header.Get("X-Ovh-Application") != "id" ||
 			req.Header.Get("X-Ovh-Consumer") != "consumerKey" ||
 			req.Header.Get("X-Ovh-Signature") != fmt.Sprintf("$1$%x", sha1.Sum([]byte(signed))) {
 			http.Error(resp, "invalid signature", http.StatusForbidden)
@@ -292,6 +293,13 @@ func TestLoginRefused(t *testing.T) {
 	}
 }
 
+// requireLoginPage checks that the user goes back to the login page, without a session
+func requireLoginPage(t *testing.T, resp *httptest.ResponseRecorder) {
+	require.Equal(t, http.StatusFound, resp.Code)
+	require.Equal(t, "/plik/#/login", resp.Header().Get("Location"))
+	require.Empty(t, resp.Result().Cookies())
+}
+
 // The callback link of an attacker would log the victim in to the account of the attacker
 func TestLoginStartedInAnotherBrowser(t *testing.T) {
 	for _, method := range loginMethods {
@@ -299,18 +307,18 @@ func TestLoginStartedInAnotherBrowser(t *testing.T) {
 			ctx, provider := newLoginContext(t)
 			callback := method.start(t, ctx, provider)
 			callback.Header.Del("Cookie")
-			context.TestForbidden(t, method.finish(ctx, callback), loginCookieError)
+			requireLoginPage(t, method.finish(ctx, callback))
 
 			// The victim has started a login too. The callback link of OVH has nothing from the attacker.
 			if method.name != "ovh" {
 				callback.Header["Cookie"] = method.start(t, ctx, provider).Header["Cookie"]
-				context.TestForbidden(t, method.finish(ctx, callback), loginCookieError)
+				requireLoginPage(t, method.finish(ctx, callback))
 			}
 
 			// The attacker leaves out the state, the browser of the victim has none either
 			callback.Header.Del("Cookie")
 			callback.URL.RawQuery = "code=code"
-			context.TestForbidden(t, method.finish(ctx, callback), loginCookieError)
+			requireLoginPage(t, method.finish(ctx, callback))
 		})
 	}
 }
@@ -320,6 +328,10 @@ func TestLoginCanceledByTheUser(t *testing.T) {
 	callback := googleMethod.start(t, ctx, provider)
 	callback.URL.RawQuery = "error=access_denied&state=" + callback.URL.Query().Get("state")
 	context.TestForbidden(t, googleMethod.finish(ctx, callback), "login canceled or refused by the provider : access_denied")
+
+	callback = ovhMethod.start(t, ctx, provider)
+	provider.canceled = true
+	context.TestForbidden(t, ovhMethod.finish(ctx, callback), "login canceled or refused by the provider")
 }
 
 // The cookie has to come back with the callback, with and without HTTPS

@@ -55,7 +55,7 @@ func GitHubCallback(ctx *context.Context, resp http.ResponseWriter, req *http.Re
 		return
 	}
 
-	token := finishOAuthLogin(ctx, req, githubOAuthConfig(config))
+	token := finishOAuthLogin(ctx, resp, req, githubOAuthConfig(config))
 	if token == nil {
 		return
 	}

@@ -31,10 +31,6 @@ const loginCookieName = "plik-login"
 // loginTimeout is how many seconds the user has to come back from the provider
 const loginTimeout = 300
 
-// loginCookieError is for a login that was not started in this browser.
-// The callback link of an attacker would log the victim in to the account of the attacker.
-const loginCookieError = "this login has expired, or was started in another browser or at another address, please open Plik at this address and try again"
-
 // maxProviderResponseSize is the maximum size of an answer of a login provider (1MB)
 const maxProviderResponseSize = 1 << 20
 
@@ -54,6 +50,15 @@ func getLoginCookie(req *http.Request) url.Values {
 	}
 	login, _ := url.ParseQuery(cookie.Value)
 	return login
+}
+
+// redirectToLogin opens the login page for a user who comes back without the cookie of this login:
+//   - the login took more than 5 minutes
+//   - it was started at another address than PlikDomain. The next one works, the login page is now at PlikDomain
+//   - the link comes from an attacker, and would log the user in to the account of the attacker
+func redirectToLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Request) {
+	ctx.GetLogger().Info("login refused : it has expired, or was started in another browser or at another address")
+	http.Redirect(resp, req, ctx.GetConfig().Path+"/#/login", http.StatusFound)
 }
 
 // startOAuthLogin answers with the consent URL of the provider, and remembers the login in this browser
@@ -77,11 +82,11 @@ func startOAuthLogin(ctx *context.Context, resp http.ResponseWriter, conf *oauth
 }
 
 // finishOAuthLogin returns the access token of a user who comes back from the provider, nil if the login is refused
-func finishOAuthLogin(ctx *context.Context, req *http.Request, conf *oauth2.Config) *oauth2.Token {
+func finishOAuthLogin(ctx *context.Context, resp http.ResponseWriter, req *http.Request, conf *oauth2.Config) *oauth2.Token {
 	login := getLoginCookie(req)
 	state := req.URL.Query().Get("state")
 	if state == "" || state != login.Get("state") {
-		ctx.Forbidden(loginCookieError)
+		redirectToLogin(ctx, resp, req)
 		return nil
 	}
 
@@ -116,7 +121,7 @@ func callProvider(req *http.Request, answer any) error {
 		return err
 	}
 	if resp.StatusCode >= http.StatusBadRequest {
-		return fmt.Errorf("%s returned status %d : %s", req.URL, resp.StatusCode, body)
+		return common.NewHTTPError(fmt.Sprintf("%s returned status %d : %s", req.URL, resp.StatusCode, body), nil, resp.StatusCode)
 	}
 	return json.Unmarshal(body, answer)
 }
