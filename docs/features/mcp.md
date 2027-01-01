@@ -80,7 +80,7 @@ All upload tools accept these optional parameters:
 | `password` | string | Protect the upload with a password |
 | `login` | string | Login to use with the password (default: `plik`) |
 | `token` | string | API token (overrides ~/.plikrc token) |
-| `profile` | string | Profile name from `~/.plikrc` (supports composition: `"work,zip"`) |
+| `profile` | string | Profile name from `~/.plikrc` (supports composition: `"work,oneshot"`) |
 
 > [!NOTE]
 > Some parameters may not be available depending on server configuration. Use `server_info` to check which features are enabled.
@@ -93,11 +93,13 @@ If you have [profiles](/features/cli-client#profiles) defined in `~/.plikrc`, th
 // Upload to the "work" server
 {"tool": "upload_file", "input": {"path": "/tmp/report.pdf", "profile": "work"}}
 
-// Compose profiles: work server + zip archive settings
-{"tool": "upload_file", "input": {"path": "/tmp/report.pdf", "profile": "work,zip"}}
+// Compose profiles: work server + files deleted after the first download
+{"tool": "upload_file", "input": {"path": "/tmp/report.pdf", "profile": "work,oneshot"}}
 ```
 
 [Streaming](/features/streaming) isn't available, and `Stream = true` is ignored: the upload would wait for a download, before the assistant can give the link.
+
+The MCP server doesn't create archives: it ignores `Archive = true`, and sends the files as they are.
 
 The MCP server can't encrypt files. When `Secure = true` applies, uploads are refused: use a profile with `Secure = false`, or the `plik` command.
 

@@ -19,26 +19,31 @@ import (
 
 // --- Tool input types ---
 
+// ProfileInput is the profile of the upload tools
+type ProfileInput struct {
+	Profile string `json:"profile,omitempty" jsonschema:"Profile name from .plikrc (e.g. 'work'). Supports composition ('work,oneshot'). Archive settings are ignored: to send an archive, create it first. Omit to use the default. Call list_profiles first to discover available names when the user specifies a target server or context."`
+}
+
 // UploadTextInput is the input schema for the upload_text tool
 type UploadTextInput struct {
 	plik.UploadParams
+	ProfileInput
 	Filename string `json:"filename" jsonschema:"Name for the uploaded file (e.g. snippet.go)"`
 	Content  string `json:"content" jsonschema:"Text content to upload"`
-	Profile  string `json:"profile,omitempty" jsonschema:"Profile name from .plikrc (e.g. 'work'). Supports composition ('work,zip'). Omit to use the default. Call list_profiles first to discover available names when the user specifies a target server or context."`
 }
 
 // UploadFileInput is the input schema for the upload_file tool
 type UploadFileInput struct {
 	plik.UploadParams
-	Path    string `json:"path" jsonschema:"Absolute path to the file to upload"`
-	Profile string `json:"profile,omitempty" jsonschema:"Profile name from .plikrc (e.g. 'work'). Supports composition ('work,zip'). Omit to use the default. Call list_profiles first to discover available names when the user specifies a target server or context."`
+	ProfileInput
+	Path string `json:"path" jsonschema:"Absolute path to the file to upload"`
 }
 
 // UploadFilesInput is the input schema for the upload_files tool
 type UploadFilesInput struct {
 	plik.UploadParams
-	Paths   []string `json:"paths" jsonschema:"List of absolute paths to files to upload"`
-	Profile string   `json:"profile,omitempty" jsonschema:"Profile name from .plikrc (e.g. 'work'). Supports composition ('work,zip'). Omit to use the default."`
+	ProfileInput
+	Paths []string `json:"paths" jsonschema:"List of absolute paths to files to upload"`
 }
 
 // ServerInfoInput is the input schema for the server_info tool (no params)
@@ -348,8 +353,10 @@ All upload tools support these optional parameters:
 
 Note: Some features may or may not be enabled on the server. Use the server_info tool to discover the server configuration.
 
-Profile composition is supported: profile "work,zip" applies the work profile settings first,
-then zip overrides on top.
+Profile composition is supported: profile "work,oneshot" applies the work profile settings first,
+then oneshot overrides on top.
+
+The archive settings of a profile are ignored. To send an archive, create it first, then upload it.
 
 ## Getting server info
 Use the server_info tool to check the server's configuration, version, and capabilities.
