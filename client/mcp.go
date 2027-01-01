@@ -100,7 +100,7 @@ func clientForProfile(baseCfg *CliConfig, profile string) (*plik.Client, error) 
 		return nil, fmt.Errorf("nothing was uploaded: Secure = true in %s, but the MCP server can't encrypt files. Ask the user to upload with the plik command", cfg.ConfigPath)
 	}
 
-	// Stream would hang MCP tool calls indefinitely — clear it
+	// The call would wait for a download
 	cfg.Stream = false
 
 	return cfg.NewClient("plik_mcp"), nil
@@ -339,7 +339,6 @@ All upload tools support these optional parameters:
 - ttl: Time to live in seconds (0 = server default)
 - one_shot: Delete the file after it's downloaded once
 - removable: Allow anyone to delete the file
-- stream: Don't store the file on the server, stream directly to downloader (blocking)
 - extend_ttl: Extend upload expiration date by TTL when accessed
 - short_link: Get short links to the upload and its files, easier to type but also easier to guess
 - comments: Arbitrary markdown comment to attach to the upload
@@ -368,7 +367,6 @@ It returns:
 Feature flags can be "enabled", "disabled", or "forced" and map to upload parameters:
   - feature_one_shot → one_shot
   - feature_removable → removable
-  - feature_stream → stream
   - feature_password → password
   - feature_comments → comments
   - feature_set_ttl → ttl
