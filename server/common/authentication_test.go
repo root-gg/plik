@@ -14,7 +14,7 @@ import (
 
 func TestSessionAuthenticator(t *testing.T) {
 	setting := GenerateAuthenticationSignatureKey()
-	maxAge := 1
+	maxAge := 60
 	path := "/path"
 	sa := &SessionAuthenticator{SignatureKey: setting.Value, SecureCookies: true, SessionTimeout: maxAge, Path: path}
 
