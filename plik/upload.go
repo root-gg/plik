@@ -14,7 +14,7 @@ import (
 // UploadParams store the different options available when uploading file to a Plik server
 // One should add files to the upload before calling Create or Upload
 type UploadParams struct {
-	Stream    bool `json:"stream,omitempty" jsonschema:"Don't store the file on the server, stream directly to downloader"`
+	Stream    bool `json:"-"`
 	OneShot   bool `json:"one_shot,omitempty" jsonschema:"Delete file after first download"`
 	Removable bool `json:"removable,omitempty" jsonschema:"Allow anyone to delete the file"`
 

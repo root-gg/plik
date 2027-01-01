@@ -111,6 +111,7 @@ With `age`:
 - With `-P`, only this profile can be used, and the assistant can't choose another one. `PLIK_PROFILE` and `DefaultProfile` don't do that.
 - **It can't encrypt.** With `Secure = true`, it refuses the upload instead of sending the files in clear.
 - `Stream` of `.plikrc` is ignored: the call would wait for a download.
+- `Archive` of `.plikrc` is ignored too: the files are sent as they are.
 
 ---
 

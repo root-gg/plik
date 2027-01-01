@@ -131,18 +131,19 @@ URL = "https://base.example.com"
 URL = "https://work.example.com"
 Token = "work-token"
 
-[Profiles.zip]
+[Profiles.oneshot]
 OneShot = true
 `), 0600)
 	require.NoError(t, err)
 
 	cfg := &CliConfig{ConfigPath: path}
 
-	// "work,zip" should merge: work URL + work token, zip OneShot
-	client, err := clientForProfile(cfg, "work,zip")
+	// "work,oneshot" should merge: work URL + work token, oneshot OneShot
+	client, err := clientForProfile(cfg, "work,oneshot")
 	require.NoError(t, err)
 	require.Equal(t, "https://work.example.com", client.URL)
 	require.Equal(t, "work-token", client.Token)
+	require.True(t, client.OneShot)
 }
 
 func TestCheckMCPArguments(t *testing.T) {
