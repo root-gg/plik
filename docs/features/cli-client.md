@@ -188,7 +188,7 @@ When running `plik` for the first time and the server has authentication enabled
 You can always authenticate later with `plik --login`.
 
 ::: tip Non-interactive mode
-Use `plik --yes` to auto-accept all confirmation prompts (first-run wizard, updates, HTTP key fetch warnings). This is useful for scripting and CI/CD pipelines.
+Use `plik --yes` to auto-accept all confirmation prompts (first-run wizard, updates, keys fetched over plain HTTP or from an SSH server). This is useful for scripting and CI/CD pipelines.
 
 Piped data never answers a prompt: before the first `cat data.csv | plik`, run `plik` in a terminal to create `~/.plikrc`, or use `--server`.
 :::
@@ -326,7 +326,7 @@ The `[SecureOptions]` table configures encryption backend-specific settings. Ava
 
 | Key | Backend | Description | Default |
 |-----|---------|-------------|---------|
-| `Passphrase` | age, openssl | Encryption passphrase (auto-generated if omitted) | — |
+| `Passphrase` | age, openssl | Encryption passphrase, between quotes (auto-generated if omitted, `"-"` to ask for it) | — |
 | `Recipient` | age | `@github_user`, `ssh://host`, URL, ssh key, or `age1…` | — |
 | `Cipher` | openssl | Cipher algorithm | `aes-256-cbc` |
 | `Options` | openssl | Additional command line options | `-md sha512 -pbkdf2 -iter 120000` |

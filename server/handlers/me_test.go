@@ -118,7 +118,7 @@ func TestPatchMeKeepsOtherFields(t *testing.T) {
 	loaded := *user
 	ctx.SetUser(&loaded)
 	user.MaxTTL = 42
-	err = ctx.GetMetadataBackend().UpdateUser(user)
+	err = ctx.GetMetadataBackend().UpdateUser(&loaded, user)
 	require.NoError(t, err, "unable to update test user")
 
 	req, err := http.NewRequest("PATCH", "/me", bytes.NewBufferString(`{"theme":"dark"}`))

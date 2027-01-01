@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"bytes"
+	"io"
 	"net/http"
 	"strings"
 
@@ -11,8 +13,10 @@ import (
 // File upload endpoints have their own stream-based size limiting in the preprocessor.
 const maxAPIBodySize = 1 << 20
 
-// LimitBody wraps the request body with http.MaxBytesReader to reject
-// oversized payloads on API endpoints that expect small JSON bodies.
+// LimitBody reads the small JSON body of the API endpoints, and refuses the oversized ones.
+//
+// It reads it before the rights are checked. Otherwise, an administrator could open a request, wait
+// until they lose their rights, then send the body.
 //
 // It skips requests that don't carry a body (GET, HEAD, DELETE, OPTIONS)
 // and file uploads (PUT and some paths) which have their own stream-based size limiting.
@@ -32,7 +36,12 @@ func LimitBody(ctx *context.Context, next http.Handler) http.Handler {
 			return
 		}
 
-		req.Body = http.MaxBytesReader(resp, req.Body, maxAPIBodySize)
+		body, err := io.ReadAll(http.MaxBytesReader(resp, req.Body, maxAPIBodySize))
+		if err != nil {
+			ctx.BadRequest("unable to read request body : %s", err)
+			return
+		}
+		req.Body = io.NopCloser(bytes.NewReader(body))
 		next.ServeHTTP(resp, req)
 	})
 }

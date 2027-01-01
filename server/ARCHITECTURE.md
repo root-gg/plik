@@ -38,7 +38,7 @@ All the routes are in `getHTTPHandler` in `server/server.go`. A route has a chai
 To add a route:
 
 - **An API token must not give access to the account.** Only the routes of uploads and files use `tokenChain`.
-- `LimitBody` refuses a `POST` or `PATCH` body over 1 MiB, except on the paths that receive files. A new path that receives files must be added there, and must limit the size itself.
+- `LimitBody` reads the body of a `POST` or `PATCH` before the rights are checked, and refuses it over 1 MiB, except on the paths that receive files. A new path that receives files must be added there, and must limit the size itself.
 - With `PlikDomain` and `DownloadDomain`, `RestrictDownloadDomain` only lets the paths of files through on `DownloadDomain`. A new download path must be added to `isFileEndpoint`.
 - The web interface is the last route, because it matches everything.
 - Add it to the proxy of `webapp/vite.config.js`, and to the [HTTP API reference](https://root-gg.github.io/plik/reference/api).
@@ -55,7 +55,7 @@ The order of the middlewares matters:
 
 - `context.go` is generated. Change the list of fields in `gen.go`, then run `go run gen.go > context.go` in this folder.
 - The getters of what the server always has, such as `GetConfig()`, panic when it's missing. `GetUser()`, `GetToken()`, `GetUpload()` and `GetFile()` return nil: check it. After `AuthenticatedOnly`, `GetUser()` is never nil.
-- When an administrator acts as another user (`X-Plik-Impersonate`, or `/user/{userID}`), `GetUser()` returns that user. **Check the rights with `ctx.IsAdmin()`**, which looks at the user who really sent the request, never with `ctx.GetUser().IsAdmin`. The routes of `adminChain` ignore `X-Plik-Impersonate`.
+- When an administrator acts as another user (`X-Plik-Impersonate`, or `/user/{userID}`), `GetUser()` returns that user. **Check the rights with `ctx.IsAdmin()`**, which looks at the user who really sent the request, never with `ctx.GetUser().IsAdmin`. The routes of `adminChain` ignore `X-Plik-Impersonate`, and a request with an API token can't use it.
 - Answer an error with `ctx.Fail()` or its helpers, such as `ctx.BadRequest()`. The details of an error 500 are always logged, and only sent to the user in debug mode.
 - To cut a download that fails halfway, panic with `http.ErrAbortHandler`. Otherwise the client takes the file for a complete one.
 
@@ -98,7 +98,7 @@ Google, GitHub and OIDC share their steps in `handlers/login.go`. A provider onl
 - Nothing is kept in memory: the callback can reach another server.
 - The addresses for the provider use `PlikDomain`. Without it, they use the `Referer` header. A user who starts a login at another address than `PlikDomain` comes back without the cookie: `redirectToLogin` opens the login page at `PlikDomain`, where the next login works.
 - The email domains and the GitHub organizations are checked at each login, not only when the user is created.
-- A GitHub username or a Google address can change, and be given to someone else later. `GetUserFromProvider` finds the user by the permanent ID of the account, so the name in a user ID can be an old one. `AcceptsProviderUserID` refuses the new owner of the name.
+- A GitHub username or a Google address can change, and be given to someone else later. `GetUserFromProvider` finds the user by the permanent ID of the account, so the name in a user ID can be an old one. `AcceptsProfile` refuses the new owner of the name.
 - The signature of the OIDC `id_token` isn't checked, because it comes straight from the provider. Its `sub` must be the one of the user info.
 - When OIDC is configured, its provider must answer when Plik starts, or Plik doesn't start.
 

@@ -824,12 +824,6 @@ func (config *CliConfig) UnmarshalArgs(opts docopt.Opts) (err error) {
 			return err
 		}
 	}
-	if config.Secure && opts["--passphrase"] == "-" {
-		config.SecureOptions["Passphrase"], err = config.askSecret("passphrase")
-		if err != nil {
-			return err
-		}
-	}
 	return nil
 }
 

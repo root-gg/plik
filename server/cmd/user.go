@@ -235,12 +235,13 @@ func updateUser(cmd *cobra.Command, args []string) {
 		params.MaxTTL = parseMaxTTL(userParams.maxTTL)
 	}
 
+	before := *user
 	err := common.UpdateUser(user, &params)
 	if err != nil {
 		exitWithError("Unable to update user : %s", err)
 	}
 
-	err = metadataBackend.UpdateUser(user)
+	err = metadataBackend.UpdateUser(&before, user)
 	if err != nil {
 		exitWithError("Unable to update user : %s", err)
 	}

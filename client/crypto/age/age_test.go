@@ -2,13 +2,16 @@ package age
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/ssh"
 )
 
 func TestResolveRecipients_X25519(t *testing.T) {
@@ -160,6 +163,40 @@ func TestResolveRecipients_HTTPS(t *testing.T) {
 	recipients, _, err := resolveRecipients(os.Stderr, server.URL, false)
 	require.NoError(t, err)
 	require.Len(t, recipients, 1)
+}
+
+func TestResolveRecipients_SSHHost(t *testing.T) {
+	_, key, err := ed25519.GenerateKey(nil)
+	require.NoError(t, err)
+	signer, err := ssh.NewSignerFromKey(key)
+	require.NoError(t, err)
+	config := &ssh.ServerConfig{NoClientAuth: true}
+	config.AddHostKey(signer)
+
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer listener.Close()
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			_, _, _, _ = ssh.NewServerConn(conn, config)
+		}
+	}()
+	recipient := "ssh://" + listener.Addr().String()
+
+	// Nothing proves that the key is the one of this server
+	stderr := &bytes.Buffer{}
+	_, _, err = resolveRecipients(stderr, recipient, false)
+	require.ErrorContains(t, err, "without a terminal, use --yes")
+	require.Contains(t, stderr.String(), ssh.FingerprintSHA256(signer.PublicKey()))
+
+	recipients, hint, err := resolveRecipients(io.Discard, recipient, true)
+	require.NoError(t, err)
+	require.Len(t, recipients, 1)
+	require.Equal(t, "age --decrypt -i /etc/ssh/ssh_host_ed25519_key", hint)
 }
 
 func TestResolveRecipients_SSHHostEmpty(t *testing.T) {
