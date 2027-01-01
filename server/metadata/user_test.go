@@ -47,17 +47,15 @@ func TestBackend_UpdateUser(t *testing.T) {
 	require.NotZero(t, user.ID, "missing user id")
 	require.NotZero(t, user.CreatedAt, "missing creation date")
 
+	before := *user
 	user.Name = "bar"
-	err := b.UpdateUser(user)
+	err := b.UpdateUser(&before, user)
 	require.NoError(t, err, "update user error")
 
 	result, err := b.GetUser(user.ID)
 	require.NoError(t, err, "get user error")
 	require.Equal(t, user.ID, result.ID, "invalid user id")
 	require.Equal(t, user.Name, result.Name, "invalid user name")
-
-	// MySQL reports 0 row when nothing changes
-	require.NoError(t, b.UpdateUser(result), "update user without a change error")
 }
 
 // The form of a user must not undo what changed since it was loaded
@@ -68,20 +66,24 @@ func TestBackend_UpdateUser_Concurrent(t *testing.T) {
 	user := &common.User{ID: "user", IsAdmin: true, MaxTTL: 42}
 	createUser(t, b, user)
 
-	require.NoError(t, b.UpdateUserProfile(&common.User{ID: "user", Theme: "dark"}))
-
+	// Three requests read the user, then one removes the admin rights, one changes the name and one changes nothing
+	before, admin := *user, *user
 	user.IsAdmin, user.MaxTTL = false, 0
-	require.NoError(t, b.UpdateUser(user))
+	require.NoError(t, b.UpdateUser(&before, user))
+	admin.Name = "new name"
+	require.NoError(t, b.UpdateUser(&before, &admin))
+	require.NoError(t, b.UpdateUser(&before, &before))
+
 	result, err := b.GetUser(user.ID)
 	require.NoError(t, err)
-	require.Equal(t, "dark", result.Theme)
-	require.False(t, result.IsAdmin)
+	require.False(t, result.IsAdmin, "the admin rights came back")
 	require.Zero(t, result.MaxTTL)
+	require.Equal(t, "new name", result.Name)
 
 	// A deleted user doesn't come back
 	_, err = b.DeleteUser(user.ID)
 	require.NoError(t, err)
-	require.NoError(t, b.UpdateUser(user))
+	require.NoError(t, b.UpdateUser(&before, user))
 	result, err = b.GetUser(user.ID)
 	require.NoError(t, err)
 	require.Nil(t, result)
@@ -97,7 +99,7 @@ func TestBackend_UpdateUserFromProvider(t *testing.T) {
 	// The limits set by an administrator during the login are kept
 	limited := *user
 	limited.MaxTTL = 42
-	require.NoError(t, b.UpdateUser(&limited))
+	require.NoError(t, b.UpdateUser(user, &limited))
 
 	// MySQL finds the user in upper or lower case, the ID must not change
 	profile := &common.User{ID: "github:Foo", Provider: "github", Login: "Foo", Name: "Bar", ProviderUserID: "1234"}
@@ -139,7 +141,7 @@ func TestBackend_GetUserFromProvider(t *testing.T) {
 		{"same name", "github:jane", "1", "github:jane"},
 		{"renamed", "github:jane-doe", "1", "github:jane"},
 		{"renamed to the name of someone else", "github:bob", "1", "github:jane"},
-		{"someone else has the name", "github:jane", "4", "github:jane"}, // refused by AcceptsProviderUserID
+		{"someone else has the name", "github:jane", "4", "github:jane"}, // refused by AcceptsProfile
 		{"two users", "github:bobby", "2", "github:bobby"},
 		{"no provider user ID yet", "github:old", "5", "github:old"},
 		{"unknown", "github:new", "6", ""},

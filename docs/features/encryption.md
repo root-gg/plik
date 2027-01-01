@@ -23,8 +23,8 @@ plik --recipient age1... file.txt                            # Native age X25519
 
 The `@username` shorthand fetches SSH keys from `https://github.com/{username}.keys`. You can also provide any URL that serves public keys (one key per line). Supported key types: `ssh-rsa`, `ssh-ed25519`, and native `age1…` X25519 recipients. The `ssh://hostname` format scans the server's SSH host key directly.
 
-::: warning Plain HTTP
-Fetching keys over plain `http://` triggers a security warning — an attacker could substitute their own key (MITM). Use `https://` whenever possible. The prompt defaults to **No**; use `--yes` to bypass it in non-interactive scripts.
+::: warning Plain HTTP and SSH host keys
+Fetching keys over plain `http://` or from `ssh://` triggers a security warning — an attacker could substitute their own key (MITM). Use `https://` whenever possible, and compare the printed fingerprint of an SSH host key with the one of the server (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). The prompt defaults to **No**, and `--yes` accepts any key. In a script, give the key itself: `--recipient "ssh-ed25519 AAAA..."`.
 :::
 
 ## Configuration

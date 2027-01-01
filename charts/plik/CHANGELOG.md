@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0]
+
 ### Changed
 - `plikd.MaxFileSize`, `plikd.MaxUserSize`, `plikd.DefaultTTL`, `plikd.MaxTTL` and `plikd.StreamTimeout` replace the same names with `Str` at the end, which still work and win when both are set. With `helm upgrade --reuse-values`, keep using the old names
 

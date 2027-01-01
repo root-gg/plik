@@ -100,11 +100,12 @@ func UpdateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		return
 	}
 
+	// Even for ctx.IsAdmin(): the user can have lost their rights since the request started
+	if userParams.IsAdmin && !user.IsAdmin && ctx.GetOriginalUser().ID == user.ID {
+		ctx.Forbidden("can't grant yourself admin right, nice try!")
+		return
+	}
 	if !ctx.IsAdmin() {
-		if userParams.IsAdmin && !user.IsAdmin {
-			ctx.Forbidden("can't grant yourself admin right, nice try!")
-			return
-		}
 		if userParams.MaxTTL != user.MaxTTL || userParams.MaxFileSize != user.MaxFileSize || userParams.MaxUserSize != user.MaxUserSize {
 			ctx.Forbidden("can't edit your own quota, nice try!")
 			return
@@ -130,14 +131,14 @@ func UpdateUser(ctx *context.Context, resp http.ResponseWriter, req *http.Reques
 		return
 	}
 
-	// Create user from user params
+	before := *user
 	err = common.UpdateUser(user, userParams)
 	if err != nil {
 		ctx.BadRequest("unable to update user : %s", err)
 		return
 	}
 
-	err = ctx.GetMetadataBackend().UpdateUser(user)
+	err = ctx.GetMetadataBackend().UpdateUser(&before, user)
 	if err != nil {
 		ctx.InternalServerError("unable to save user", err)
 		return

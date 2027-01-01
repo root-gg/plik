@@ -14,9 +14,27 @@ func (b *Backend) CreateUser(user *common.User) (err error) {
 	return b.db.Create(user).Error
 }
 
-// UpdateUser update only the fields that common.UpdateUser changes
-func (b *Backend) UpdateUser(user *common.User) (err error) {
-	return b.db.Model(user).Select("Password", "Name", "Email", "IsAdmin", "MaxFileSize", "MaxUserSize", "MaxTTL").Updates(user).Error
+// UpdateUser update only the fields that differ from before: another request may have changed the others,
+// for example removed the admin rights
+func (b *Backend) UpdateUser(before *common.User, user *common.User) (err error) {
+	var fields []string
+	for field, changed := range map[string]bool{
+		"Password":    user.Password != before.Password,
+		"Name":        user.Name != before.Name,
+		"Email":       user.Email != before.Email,
+		"IsAdmin":     user.IsAdmin != before.IsAdmin,
+		"MaxFileSize": user.MaxFileSize != before.MaxFileSize,
+		"MaxUserSize": user.MaxUserSize != before.MaxUserSize,
+		"MaxTTL":      user.MaxTTL != before.MaxTTL,
+	} {
+		if changed {
+			fields = append(fields, field)
+		}
+	}
+	if len(fields) == 0 {
+		return nil // GORM would save them all
+	}
+	return b.db.Model(user).Select(fields).Updates(user).Error
 }
 
 // UpdateUserProfile update only the fields that users can edit with PATCH /me

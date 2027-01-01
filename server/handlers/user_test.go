@@ -287,6 +287,21 @@ func TestUpdateUser_InvalidUserID(t *testing.T) {
 	context.TestBadRequest(t, rr, "user id mismatch")
 }
 
+// The admin rights are removed between the two reads of the user: for the session, then for X-Plik-Impersonate or /user/{userID}
+func TestUpdateUser_FailGrantBack(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+	ctx.SetUser(&common.User{ID: "local:user", IsAdmin: true})
+	ctx.SaveOriginalUser()
+	ctx.SetUser(&common.User{ID: "local:user"})
+
+	req, err := http.NewRequest("POST", "/", bytes.NewBufferString(`{"id":"local:user","admin":true}`))
+	require.NoError(t, err, "unable to update new request")
+
+	rr := ctx.NewRecorder(req)
+	UpdateUser(ctx, rr, req)
+	context.TestForbidden(t, rr, "can't grant yourself admin right")
+}
+
 func TestUpdateUser_FailGrant(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

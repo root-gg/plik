@@ -183,7 +183,7 @@ func loginUser(ctx *context.Context, resp http.ResponseWriter, req *http.Request
 			return
 		}
 	} else {
-		if !user.AcceptsProviderUserID(profile.ProviderUserID) {
+		if !user.AcceptsProfile(profile) {
 			ctx.Forbidden("this username or address belongs to another user, please contact your administrator")
 			return
 		}

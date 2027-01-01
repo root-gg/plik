@@ -119,6 +119,25 @@ func TestCreateUserFromParams(t *testing.T) {
 	require.ErrorContains(t, err, "missing login")
 }
 
+func TestAcceptsProfile(t *testing.T) {
+	for _, test := range []struct {
+		name          string
+		user, profile User
+		expected      bool
+	}{
+		{"same account", User{ID: "github:jane", ProviderUserID: "1"}, User{ID: "github:jane", ProviderUserID: "1"}, true},
+		{"renamed", User{ID: "github:jane", ProviderUserID: "1"}, User{ID: "github:jane-doe", ProviderUserID: "1"}, true},
+		{"someone else has the name", User{ID: "github:jane", ProviderUserID: "1"}, User{ID: "github:jane", ProviderUserID: "2"}, false},
+		{"no login since Plik 1.5", User{ID: "github:jane"}, User{ID: "github:Jane", ProviderUserID: "1"}, true},
+		{"OIDC", User{ID: "oidc:admin"}, User{ID: "oidc:admin"}, true},
+		{"OIDC with MySQL", User{ID: "oidc:admin"}, User{ID: "oidc:Admin"}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			require.Equal(t, test.expected, test.user.AcceptsProfile(&test.profile))
+		})
+	}
+}
+
 func TestUpdateUser(t *testing.T) {
 	userOK := &User{
 		Provider:    "local",

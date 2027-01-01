@@ -18,6 +18,11 @@ func Impersonate(ctx *context.Context, next http.Handler) http.Handler {
 				ctx.Forbidden("you need administrator privileges")
 				return
 			}
+			// A stolen API token of an administrator must not give access to the other users
+			if ctx.GetToken() != nil {
+				ctx.Forbidden("an API token can't act as another user")
+				return
+			}
 
 			newUser, err := ctx.GetMetadataBackend().GetUser(newUserID)
 			if err != nil {
