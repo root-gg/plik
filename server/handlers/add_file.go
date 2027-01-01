@@ -74,6 +74,12 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		return
 	}
 
+	owner, err := ctx.GetUploadOwner(upload)
+	if err != nil {
+		ctx.InternalServerError("unable to get the owner of the upload", err)
+		return
+	}
+
 	fileName, fileReader, err := readFile(req)
 	if err != nil {
 		ctx.BadRequest("%s", err)
@@ -152,7 +158,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	//  - Compute md5sum
 	preprocessReader, preprocessWriter := io.Pipe()
 	preprocessOutputCh := make(chan preprocessOutputReturn)
-	go preprocessor(ctx, fileReader, preprocessWriter, preprocessOutputCh)
+	go preprocessor(ctx.GetMaxFileSize(owner), fileReader, preprocessWriter, preprocessOutputCh)
 
 	// Reset file.Size — the pre-populated value from createUpload is unreliable
 	// (e.g. wrong for E2EE uploads where encryption changes the size).
@@ -214,7 +220,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	}
 
 	// Check user total uploaded size (user stats only takes uploaded files into account)
-	err = ctx.CheckUserTotalUploadedSize()
+	err = ctx.CheckUserTotalUploadedSize(owner, 0)
 	if err != nil {
 		ctx.BadRequest(err.Error())
 		// Stop the downloads before the content is deleted
@@ -241,9 +247,7 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 // - Guess content type
 // - Compute/Limit upload size
 // - Compute md5sum
-func preprocessor(ctx *context.Context, file io.Reader, preprocessWriter *io.PipeWriter, outputCh chan preprocessOutputReturn) {
-	maxFileSize := ctx.GetMaxFileSize()
-
+func preprocessor(maxFileSize int64, file io.Reader, preprocessWriter *io.PipeWriter, outputCh chan preprocessOutputReturn) {
 	var err error
 	var totalBytes int64
 	var mimeType string

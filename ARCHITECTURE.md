@@ -133,6 +133,7 @@ The [limits of the server](https://root-gg.github.io/plik/guide/configuration#li
 | `> 0` | This limit, which can be higher or lower than the one of the server |
 
 - The total size is a limit per user: anonymous uploads don't have it.
+- A file follows the limits of the owner of its upload, even when someone else adds it.
 - A time to live over the maximum is refused, not shortened.
 
 ## Configuration

@@ -58,7 +58,7 @@ PLIKD_DATA_BACKEND_CONFIG='{"Directory":"/var/files"}' ./plikd
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `MaxFileSize` | `10GB` | Maximum file size (or `"unlimited"`) |
-| `MaxUserSize` | `unlimited` | Default per-user storage limit |
+| `MaxUserSize` | `unlimited` | Default per-user storage limit. A file counts for the owner of its upload, even when someone else adds it |
 | `MaxFilePerUpload` | `1000` | Max files per upload |
 | `DefaultTTL` | `30d` | Default time-to-live |
 | `MaxTTL` | `30d` | Maximum TTL (0 = no limit) |

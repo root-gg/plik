@@ -61,35 +61,35 @@ func (ctx *Context) CreateUpload(params *common.Upload) (upload *common.Upload, 
 	return upload, nil
 }
 
-func (ctx *Context) checkUserTotalUploadedSize(adding int64) error {
+// CheckUserTotalUploadedSize checks if the user has enough space to add this many bytes
+func (ctx *Context) CheckUserTotalUploadedSize(user *common.User, adding int64) error {
+	maxSize := ctx.GetMaxUserSize(user)
+
 	// Unlimited
-	if ctx.GetUserMaxSize() <= 0 {
+	if maxSize <= 0 {
 		return nil
 	}
 
-	stats, err := ctx.GetMetadataBackend().GetUserStatistics(ctx.GetUser().ID, nil)
+	stats, err := ctx.GetMetadataBackend().GetUserStatistics(user.ID, nil)
 	if err != nil {
 		ctx.GetLogger().Criticalf("unable to get user statistics : %s", err)
 		return errors.New("unable to get user statistics")
 	}
 
 	// Check user user upload size
-	if stats.TotalSize+adding > ctx.GetUserMaxSize() {
-		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUserMaxSize())))
+	if stats.TotalSize+adding > maxSize {
+		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(maxSize)))
 	}
 
 	return nil
 }
 
-// CheckUserTotalUploadedSize checks if context user is over space quota
-func (ctx *Context) CheckUserTotalUploadedSize() error {
-	return ctx.checkUserTotalUploadedSize(0)
-}
-
 // CheckUserFreeSpaceForUpload checks if context user has enough space to add this upload
 func (ctx *Context) CheckUserFreeSpaceForUpload(upload *common.Upload) error {
+	maxSize := ctx.GetMaxUserSize(ctx.GetUser())
+
 	// Unlimited
-	if ctx.GetUserMaxSize() <= 0 {
+	if maxSize <= 0 {
 		return nil
 	}
 
@@ -104,16 +104,24 @@ func (ctx *Context) CheckUserFreeSpaceForUpload(upload *common.Upload) error {
 	}
 
 	// Check user user upload size
-	if uploadSize > ctx.GetUserMaxSize() {
-		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(ctx.GetUserMaxSize())))
+	if uploadSize > maxSize {
+		return fmt.Errorf("maximum user upload size reached. (%s)", humanize.Bytes(uint64(maxSize)))
 	}
 
-	return ctx.checkUserTotalUploadedSize(uploadSize)
+	return ctx.CheckUserTotalUploadedSize(ctx.GetUser(), uploadSize)
 }
 
-// GetUserMaxSize return user max file size if configured or server default
-func (ctx *Context) GetUserMaxSize() int64 {
-	user := ctx.GetUser()
+// GetUploadOwner returns the user who created the upload, nil if it's anonymous.
+// The files of an upload count for its owner, so their limits apply, even when someone else adds a file.
+func (ctx *Context) GetUploadOwner(upload *common.Upload) (*common.User, error) {
+	if upload.User == "" {
+		return nil, nil // GetUser("") returns any user
+	}
+	return ctx.GetMetadataBackend().GetUser(upload.User)
+}
+
+// GetMaxUserSize returns the maximum total size of the user, or the one of the server
+func (ctx *Context) GetMaxUserSize(user *common.User) int64 {
 	if user == nil {
 		return -1
 	}
@@ -300,10 +308,14 @@ func (ctx *Context) setFiles(upload *common.Upload, files []*common.File) (err e
 	}
 
 	// Create and check files
+	maxFileSize := ctx.GetMaxFileSize(ctx.GetUser())
 	for _, fileParams := range files {
 		file, err := ctx.CreateFile(upload, fileParams)
 		if err != nil {
 			return err
+		}
+		if maxFileSize > 0 && file.Size > maxFileSize {
+			return fmt.Errorf("file is too big (%s), maximum file size is %s", humanize.Bytes(uint64(file.Size)), humanize.Bytes(uint64(maxFileSize)))
 		}
 		upload.Files = append(upload.Files, file)
 	}
@@ -340,18 +352,11 @@ func (ctx *Context) CreateFile(upload *common.Upload, params *common.File) (file
 		return nil, fmt.Errorf("a file named %q is already in this upload", file.Name)
 	}
 
-	// Check file size
-	maxFileSize := ctx.GetMaxFileSize()
-	if file.Size > 0 && maxFileSize > 0 && file.Size > maxFileSize {
-		return nil, fmt.Errorf("file is too big (%s), maximum file size is %s", humanize.Bytes(uint64(file.Size)), humanize.Bytes(uint64(maxFileSize)))
-	}
-
 	return file, nil
 }
 
-// GetMaxFileSize return the maximum allowed file size for the context
-func (ctx *Context) GetMaxFileSize() int64 {
-	user := ctx.GetUser()
+// GetMaxFileSize returns the maximum file size of the user, or the one of the server
+func (ctx *Context) GetMaxFileSize(user *common.User) int64 {
 	if user != nil && user.MaxFileSize != 0 {
 		return user.MaxFileSize
 	}
