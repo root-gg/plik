@@ -59,6 +59,7 @@ PLIKD_DATA_BACKEND_CONFIG='{"Directory":"/var/files"}' ./plikd
 |-----------|---------|-------------|
 | `WebhookURL` | `""` | Address that gets [a message for each file](../features/webhook) |
 | `WebhookMetadata` | `true` | Send everything about the file, its upload and its owner. `false` = only a sentence and the link |
+| `WebhookBlocking` | `false` | Hide each file until the webhook [answers](../features/webhook#wait-for-an-answer) what to do with it. Disables `FeatureStream` |
 
 ## Limits
 

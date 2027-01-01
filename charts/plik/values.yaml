@@ -193,6 +193,8 @@ plikd:
   # -- Send everything about the file, its upload and its owner to the webhook (`false` = only a sentence and the link).
   # The address of the webhook is in `secrets.webhookUrl`
   WebhookMetadata: true
+  # -- Hide each file until the webhook answers what to do with it. Disables `FeatureStream`
+  WebhookBlocking: false
 
   # -- Maximum file size per upload (e.g. `10GB`, `unlimited`)
   MaxFileSize: "10GB"

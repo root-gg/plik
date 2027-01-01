@@ -29,6 +29,9 @@ const FileMissing = "missing"
 // FileUploading when a file is being uploaded
 const FileUploading = "uploading"
 
+// FileProcessing when a file has been uploaded and waits for the answer of the webhook
+const FileProcessing = "processing"
+
 // FileUploaded when a file has been uploaded and is ready to be downloaded
 const FileUploaded = "uploaded"
 
@@ -51,6 +54,11 @@ type File struct {
 	Size      int64  `json:"fileSize"`
 	IsText    bool   `json:"isText"`
 	Reference string `json:"reference"`
+	Reason    string `json:"reason,omitempty"` // Why the webhook removed the file
+
+	// When a processing file can be sent to the webhook, in seconds since 1970, and 0 for the others.
+	// Not a date: SQLite compares them as texts
+	WebhookAt int64 `json:"-" gorm:"not null;default:0;index:idx_file_webhook_at"`
 
 	BackendDetails string `json:"-"`
 

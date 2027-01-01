@@ -124,6 +124,7 @@
         "deleted": "完全に削除済み",
         "waitingForUpload": "アップロード待ち",
         "uploading": "アップロード中…",
+        "processing": "処理中…",
         "toggleDetails": "詳細の表示を切り替え",
         "showQrCode": "QRコードを表示",
         "viewFileContent": "ファイルの内容を表示",

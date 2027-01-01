@@ -36,6 +36,7 @@ data:
     {{- /* Missing after helm upgrade --reuse-values */}}
     {{- if hasKey .Values.plikd "WebhookMetadata" }}
     WebhookMetadata     = {{ .Values.plikd.WebhookMetadata }}
+    WebhookBlocking     = {{ .Values.plikd.WebhookBlocking }}
     {{- end }}
 
     MaxFilePerUpload    = {{ .Values.plikd.MaxFilePerUpload }}

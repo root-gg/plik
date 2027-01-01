@@ -29,7 +29,7 @@ Metrics are available at `http://localhost:{MetricsPort}/metrics`.
 |--------|------|--------|-------------|
 | `plik_webhook_request_total` | Counter | result | Count of messages to the [webhook](/features/webhook): `success`, `error` or `dropped` |
 
-With several servers, `sum(increase(plik_webhook_request_total{result!="success"}[5m])) > 0` tells you that messages are lost.
+With several servers, `sum(increase(plik_webhook_request_total{result!="success"}[5m])) > 0` tells you that messages are lost. With `WebhookBlocking` nothing is lost: it tells you that files stay hidden.
 
 ### Server Statistics
 

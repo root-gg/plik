@@ -62,16 +62,20 @@ stateDiagram-v2
     [*] --> missing : declared
     missing --> uploading : upload starts
     uploading --> uploaded : upload ends
+    uploading --> processing : upload ends, with WebhookBlocking
+    processing --> uploaded : the webhook accepts the file
+    processing --> removed : the webhook refuses the file, deleted or expired
     uploading --> missing : upload fails
     uploading --> deleted : stream ends
     uploaded --> uploading : refused, the user is over the quota
+    processing --> uploading : refused, the user is over the quota
     uploaded --> removed : deleted, expired, or one-shot downloaded
     missing --> removed : deleted or expired before the upload
     uploading --> removed : deleted or expired during the upload
     removed --> deleted : content deleted from the data backend
 ```
 
-- Only an `uploaded` file can be downloaded.
+- Only an `uploaded` file can be downloaded. The admins of the upload can also read a `processing` one: that's how the webhook gets it.
 - **A streamed file is never stored**: it can only be downloaded while it is `uploading`.
 - If an upload fails, the file goes back to `missing`, so the uploader can try again with the same ID.
 - A one-shot file becomes `removed` before its first byte is sent, so that two people can't download it.

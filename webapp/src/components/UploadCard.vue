@@ -62,6 +62,9 @@ const comment = computed(() => markdownFirstLine(props.upload.comments))
             <span v-else-if="file.status === 'uploading'"
                   class="shrink-0 w-4 h-4 rounded-full bg-accent-500/15 text-accent-400 text-[10px] font-bold flex items-center justify-center cursor-default"
                   :title="$t('fileRow.uploading')">u</span>
+            <span v-else-if="file.status === 'processing'"
+                  class="shrink-0 w-4 h-4 rounded-full bg-accent-500/15 text-accent-400 text-[10px] font-bold flex items-center justify-center cursor-default"
+                  :title="$t('fileRow.processing')">p</span>
             <span v-else-if="file.status === 'removed'"
                   class="shrink-0 w-4 h-4 rounded-full bg-danger-500/15 text-danger-500 text-[10px] font-bold flex items-center justify-center cursor-default"
                   :title="$t('fileRow.removed')">r</span>

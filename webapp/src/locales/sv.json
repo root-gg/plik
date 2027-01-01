@@ -124,6 +124,7 @@
         "deleted": "Raderad",
         "waitingForUpload": "Väntar på uppladdning",
         "uploading": "Laddar upp…",
+        "processing": "Bearbetas…",
         "toggleDetails": "Visa/dölj detaljer",
         "showQrCode": "Visa QR-kod",
         "viewFileContent": "Visa filinnehåll",

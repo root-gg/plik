@@ -697,3 +697,12 @@ func TestInitialize_WebhookURL(t *testing.T) {
 		require.NotContains(t, err.Error(), "secret")
 	}
 }
+
+func TestInitialize_WebhookBlocking(t *testing.T) {
+	config := NewConfiguration()
+	config.WebhookURL = "http://127.0.0.1:9000"
+	config.WebhookBlocking = true
+	require.NoError(t, config.Initialize())
+	require.Equal(t, FeatureDisabled, config.FeatureStream)
+	require.False(t, config.Stream)
+}

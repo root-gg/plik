@@ -133,7 +133,7 @@ func (b *Backend) GetUploads(filters UploadFilters, withFiles bool, pagingQuery 
 // GetUploadsSortedBySize return uploads from DB sorted by total size of their uploaded files
 // set withFiles to also fetch the files
 func (b *Backend) GetUploadsSortedBySize(filters UploadFilters, withFiles bool, pagingQuery *common.PagingQuery) (uploads []*common.Upload, cursor *paginator.Cursor, err error) {
-	sizes := b.db.Table("files").Select("upload_id, SUM(size) AS total").Where("status = ?", common.FileUploaded).Group("upload_id")
+	sizes := b.db.Table("files").Select("upload_id, SUM(size) AS total").Where("status IN ?", storedFiles).Group("upload_id")
 	return b.getUploadsSortedByTotal(sizes, filters, withFiles, pagingQuery)
 }
 

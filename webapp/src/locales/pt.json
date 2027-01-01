@@ -124,6 +124,7 @@
         "deleted": "Excluído",
         "waitingForUpload": "Aguardando envio",
         "uploading": "Enviando…",
+        "processing": "Processando…",
         "toggleDetails": "Mostrar/ocultar detalhes",
         "showQrCode": "Mostrar código QR",
         "viewFileContent": "Visualizar conteúdo do arquivo",

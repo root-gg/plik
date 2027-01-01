@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 
@@ -101,6 +102,40 @@ func TestGetOneShotFile(t *testing.T) {
 	require.NoError(t, err, "unable to get file metadata")
 	require.Equal(t, common.FileDeleted, f.Status, "invalid file status")
 	require.Equal(t, int64(1), f.Downloads, "invalid file downloads")
+}
+
+func TestGetProcessingFile(t *testing.T) {
+	ctx := newTestingContext(common.NewConfiguration())
+
+	upload := common.NewUpload()
+	upload.OneShot = true
+	file := upload.NewFile()
+	file.Name = "file"
+	file.Status = common.FileProcessing
+	createTestUpload(t, ctx, upload)
+	require.NoError(t, createTestFile(ctx, file, bytes.NewBufferString("data")))
+	ctx.SetUpload(upload)
+	ctx.SetFile(file)
+
+	get := func() *httptest.ResponseRecorder {
+		req, err := http.NewRequest("GET", "/file/"+upload.ID+"/"+file.ID+"/"+file.Name, nil)
+		require.NoError(t, err)
+		rr := ctx.NewRecorder(req)
+		GetFile(ctx, rr, req)
+		return rr
+	}
+	context.TestNotFound(t, get(), "is not available : processing")
+
+	// The webhook has the upload token. To read the file doesn't count, nor delete it.
+	upload.IsAdmin = true
+	rr := get()
+	context.TestOK(t, rr)
+	require.Equal(t, "data", rr.Body.String())
+
+	file, err := ctx.GetMetadataBackend().GetFile(file.ID)
+	require.NoError(t, err)
+	require.Equal(t, common.FileProcessing, file.Status)
+	require.Zero(t, file.Downloads)
 }
 
 func TestGetOneShotFileDataBackendError(t *testing.T) {

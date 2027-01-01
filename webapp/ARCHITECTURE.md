@@ -78,8 +78,9 @@ Two pages share the work:
 3. `DownloadView` takes them, once, and sends the files, five at a time. It does the same for the files added later, which get their ID when they are sent.
 
 - **Always send a file with `uploadFileEntry()`.** It's the only place that encrypts: a file sent another way would be in clear in an encrypted upload.
-- While files are sent, the page doesn't ask the server for their status, it changes it itself. It gets the upload again at the end, or after an error.
-- During this time the list only shows the files that can be downloaded: `uploaded`, and also `uploading` for a stream. The others are in the panel of the pending files. Removed files stay in the list, in grey.
+- While files are sent, the page changes their status itself. It gets the upload again at the end, or after an error.
+- During this time the list only shows the files that the server has: `uploaded` and `processing`, and also `uploading` for a stream. The others are in the panel of the pending files. Removed files stay in the list, in grey.
+- A `processing` file waits for the webhook of the server. The page gets the files again every 5 seconds until none is left.
 - **Retry**: after an error, `uploadFileEntry()` looks at what the server has. If it has the file, only its answer was lost. Otherwise Retry sends it again with the same ID.
 - **Cancel**: stopping the request isn't enough. The server knows the file since the creation of the upload, and the visitors would still see it as waiting. So the page also deletes it, by its ID. An added file has none until it is uploaded, so the page finds it by its name.
 - Nothing can be added to a streamed upload.

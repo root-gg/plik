@@ -319,6 +319,21 @@ func (b *Backend) getMigrations() []*gormigrate.Migration {
 				b.log.Criticalf("Something went wrong. Please check database status manually")
 				return nil
 			},
+		}, {
+			ID: "0016-file-webhook",
+			Migrate: func(tx *gorm.DB) error {
+				type File struct {
+					Reason    string `json:"reason,omitempty"`
+					WebhookAt int64  `json:"-" gorm:"not null;default:0;index:idx_file_webhook_at"`
+				}
+
+				b.log.Warning("Applying database migration 0016-file-webhook")
+				return b.setupTxForMigration(tx).AutoMigrate(&File{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				b.log.Criticalf("Something went wrong. Please check database status manually")
+				return nil
+			},
 		},
 	}
 

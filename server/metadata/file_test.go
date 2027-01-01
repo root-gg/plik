@@ -287,3 +287,33 @@ func TestBackend_ForEachFile(t *testing.T) {
 	err = b.ForEachFile(f)
 	common.RequireError(t, err, "expected")
 }
+
+func TestBackend_NextProcessingFile(t *testing.T) {
+	b := newTestMetadataBackend()
+	defer shutdownTestMetadataBackend(b)
+
+	now := time.Now()
+	upload := &common.Upload{}
+	for _, age := range []int64{10, 20, -60} {
+		file := upload.NewFile()
+		file.Status = common.FileProcessing
+		file.WebhookAt = now.Unix() - age
+	}
+	upload.NewFile().Status = common.FileUploaded
+	createUpload(t, b, upload)
+
+	// The oldest first, and nobody gets the same file again before the end of its reservation
+	for _, expected := range []*common.File{upload.Files[1], upload.Files[0]} {
+		file, err := b.NextProcessingFile(now.Add(time.Hour))
+		require.NoError(t, err)
+		require.Equal(t, expected.ID, file.ID)
+	}
+	file, err := b.NextProcessingFile(now.Add(time.Hour))
+	require.NoError(t, err)
+	require.Nil(t, file)
+
+	require.NoError(t, b.UpdateFileWebhookAt(upload.Files[0], now))
+	file, err = b.NextProcessingFile(now.Add(time.Hour))
+	require.NoError(t, err)
+	require.Equal(t, upload.Files[0].ID, file.ID)
+}

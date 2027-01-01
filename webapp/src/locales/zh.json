@@ -124,6 +124,7 @@
         "deleted": "已删除",
         "waitingForUpload": "等待上传",
         "uploading": "上传中…",
+        "processing": "处理中…",
         "toggleDetails": "展开/收起详情",
         "showQrCode": "显示二维码",
         "viewFileContent": "查看文件内容",

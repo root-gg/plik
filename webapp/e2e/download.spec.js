@@ -991,3 +991,21 @@ test.describe('URL file selection', () => {
     })
 })
 
+test('follows the files that wait for the webhook', async ({ page }) => {
+    await uploadTestFile(page, 'beach.txt', 'holidays')
+
+    let answer = { status: 'processing' }
+    await page.route('**/upload/*', async route => {
+        const response = await route.fetch()
+        const upload = await response.json()
+        Object.assign(upload.files[0], answer)
+        await route.fulfill({ response, json: upload })
+    })
+    await page.reload()
+    await expect(page.getByText('Processing…')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'beach.txt' })).toHaveCount(0)
+
+    answer = { status: 'removed', reason: 'virus found' }
+    await expect(page.getByText('virus found')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText('Processing…')).toHaveCount(0)
+})

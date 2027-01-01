@@ -124,6 +124,7 @@
         "deleted": "Supprimé",
         "waitingForUpload": "En attente d'envoi",
         "uploading": "Envoi en cours…",
+        "processing": "Traitement en cours…",
         "toggleDetails": "Basculer les détails",
         "showQrCode": "Afficher le QR code",
         "viewFileContent": "Voir le contenu du fichier",
