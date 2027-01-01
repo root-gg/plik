@@ -680,3 +680,20 @@ func TestGetFileURL_SpecialCharsInName(t *testing.T) {
 	got := config.GetFileURL(&Upload{ID: "upload1"}, &File{ID: "file1", Name: "my file (1).txt"})
 	require.Equal(t, "https://plik.root.gg/file/upload1/file1/my%20file%20%281%29.txt", got)
 }
+
+func TestInitialize_WebhookURL(t *testing.T) {
+	for _, address := range []string{"", "http://127.0.0.1:9000", "https://plik:secret@hooks.example.com/plik?token=secret"} {
+		config := NewConfiguration()
+		config.WebhookURL = address
+		require.NoError(t, config.Initialize(), address)
+	}
+
+	// The address can hold a secret, so the error doesn't show it
+	for _, address := range []string{"secret.example.com/plik", "secret:9000/plik", "ftp://secret.example.com", "https://", "https://secret.example.com/%zz"} {
+		config := NewConfiguration()
+		config.WebhookURL = address
+		err := config.Initialize()
+		require.ErrorContains(t, err, "invalid WebhookURL", address)
+		require.NotContains(t, err.Error(), "secret")
+	}
+}

@@ -120,6 +120,15 @@ func (b *Backend) DeleteFile(file *common.File) (err error) {
 	return nil
 }
 
+// GetPath returns the absolute path of a file
+func (b *Backend) GetPath(file *common.File) (path string, err error) {
+	_, path, err = b.getPath(file)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Abs(path)
+}
+
 func (b *Backend) getPath(file *common.File) (dir string, path string, err error) {
 	// To avoid too many files in the same directory
 	// data directory is split in two levels the

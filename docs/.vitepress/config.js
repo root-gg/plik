@@ -36,6 +36,7 @@ export default withMermaid(defineConfig({
                         { text: 'Authentication', link: '/features/authentication' },
                         { text: 'Encryption', link: '/features/encryption' },
                         { text: 'Streaming', link: '/features/streaming' },
+                        { text: 'Webhook', link: '/features/webhook' },
                         { text: 'Internationalization', link: '/features/internationalization' },
                         { text: 'MCP Server', link: '/features/mcp' },
                     ],

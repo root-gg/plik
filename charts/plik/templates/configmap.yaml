@@ -33,6 +33,11 @@ data:
 
     EnableArchiveCompression = {{ .Values.plikd.EnableArchiveCompression }}
 
+    {{- /* Missing after helm upgrade --reuse-values */}}
+    {{- if hasKey .Values.plikd "WebhookMetadata" }}
+    WebhookMetadata     = {{ .Values.plikd.WebhookMetadata }}
+    {{- end }}
+
     MaxFilePerUpload    = {{ .Values.plikd.MaxFilePerUpload }}
     {{- /* Written with their old names, that all the versions of Plik can read */}}
     {{- range list "MaxFileSize" "MaxUserSize" "DefaultTTL" "MaxTTL" "StreamTimeout" }}

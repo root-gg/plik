@@ -9,6 +9,7 @@ import (
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/data"
 	"github.com/root-gg/plik/server/metadata"
+	"github.com/root-gg/plik/server/webhook"
 )
 
 // Context to be propagated throughout the middleware chain
@@ -20,6 +21,7 @@ type Context struct {
 	streamBackend   data.Backend
 	authenticator   *common.SessionAuthenticator
 	metrics         *common.PlikMetrics
+	webhook         *webhook.Webhook
 	pagingQuery     *common.PagingQuery
 	sourceIP        net.IP
 	upload          *common.Upload
@@ -171,6 +173,22 @@ func (ctx *Context) SetMetrics(metrics *common.PlikMetrics) {
 	defer ctx.mu.Unlock()
 
 	ctx.metrics = metrics
+}
+
+// GetWebhook get webhook from the context.
+func (ctx *Context) GetWebhook() *webhook.Webhook {
+	ctx.mu.RLock()
+	defer ctx.mu.RUnlock()
+
+	return ctx.webhook
+}
+
+// SetWebhook set webhook in the context
+func (ctx *Context) SetWebhook(webhook *webhook.Webhook) {
+	ctx.mu.Lock()
+	defer ctx.mu.Unlock()
+
+	ctx.webhook = webhook
 }
 
 // GetPagingQuery get pagingQuery from the context.

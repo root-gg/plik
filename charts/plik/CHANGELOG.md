@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `secrets.webhookUrl` and `plikd.WebhookMetadata`: send a message to this address for each file that arrives
+
 ## [1.6.0]
 
 ### Changed

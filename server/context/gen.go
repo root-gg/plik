@@ -48,6 +48,7 @@ var fields = []field{
 	{"streamBackend", "data.Backend", true, false},
 	{"authenticator", "*common.SessionAuthenticator", true, false},
 	{"metrics", "*common.PlikMetrics", true, false},
+	{"webhook", "*webhook.Webhook", false, false},
 	{"pagingQuery", "*common.PagingQuery", true, false},
 	{"sourceIP", "net.IP", false, false},
 	{"upload", "*common.Upload", false, false},
@@ -99,6 +100,7 @@ import (
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/data"
 	"github.com/root-gg/plik/server/metadata"
+	"github.com/root-gg/plik/server/webhook"
 )
 
 // Context to be propagated throughout the middleware chain

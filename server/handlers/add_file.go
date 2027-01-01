@@ -229,6 +229,11 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 
 	addDailyStats(ctx, common.DailyStats{Files: 1, TotalSize: file.Size})
 
+	// A streamed file is already gone
+	if webhook := ctx.GetWebhook(); webhook != nil && !upload.Stream {
+		webhook.FileUploaded(file)
+	}
+
 	if ctx.IsQuick() {
 		// Do our best to print the file url in the response.
 		fileURL := ctx.GetConfig().GetFileURL(upload, file)

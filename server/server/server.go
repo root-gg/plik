@@ -30,6 +30,7 @@ import (
 	"github.com/root-gg/plik/server/handlers"
 	"github.com/root-gg/plik/server/metadata"
 	"github.com/root-gg/plik/server/middleware"
+	"github.com/root-gg/plik/server/webhook"
 )
 
 // PlikServer is a Plik Server instance
@@ -48,6 +49,8 @@ type PlikServer struct {
 
 	metrics     *common.PlikMetrics
 	serverStats *common.ServerStats
+
+	webhook *webhook.Webhook // nil without WebhookURL
 
 	mu      sync.Mutex
 	started bool
@@ -207,6 +210,14 @@ func (ps *PlikServer) start() (err error) {
 		if err != nil {
 			return fmt.Errorf("unable to initialize OIDC provider : %s", err)
 		}
+	}
+
+	if ps.config.WebhookURL != "" {
+		log.Info("Webhook enabled")
+		if ps.config.PlikDomain == "" {
+			log.Warning("WebhookURL is set without PlikDomain: the messages have no links")
+		}
+		ps.webhook = webhook.New(ps.config, ps.metadataBackend, ps.dataBackend, ps.metrics)
 	}
 
 	if ps.config.IsAutoClean() {
@@ -375,6 +386,11 @@ func (ps *PlikServer) shutdown(timeout time.Duration) (err error) {
 	}()
 	if err != nil {
 		log.Warningf("unable to shutdown HTTP server : %s", err)
+	}
+
+	// After the HTTP server, which waits for the files that are being sent
+	if ps.webhook != nil {
+		ps.webhook.Stop()
 	}
 
 	if ps.metadataBackend != nil {
@@ -653,4 +669,5 @@ func (ps *PlikServer) setupContext(ctx *context.Context) {
 	ctx.SetStreamBackend(ps.streamBackend)
 	ctx.SetAuthenticator(ps.authenticator)
 	ctx.SetMetrics(ps.metrics)
+	ctx.SetWebhook(ps.webhook)
 }

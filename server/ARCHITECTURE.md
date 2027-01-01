@@ -12,6 +12,7 @@ Each package only imports the ones above it in this table.
 |---------|------|
 | `common` | `Upload`, `File`, `User`, `Token`..., configuration, feature flags, cookies. The Go library and the client import it too |
 | `data`, `metadata` | Storage of the content of the files, and of everything else |
+| `webhook` | The queue of messages to `WebhookURL` |
 | `context` | The Plik `Context` of a request, the errors, and the rules to create an upload or a file (limits, options, time to live) |
 | `middleware`, `handlers` | The code that runs for each request |
 | `server` | `PlikServer`: starts everything, declares the routes, runs the cleaning |
@@ -54,7 +55,7 @@ The order of the middlewares matters:
 `context.Context` is a Plik type, not the one of the Go standard library.
 
 - `context.go` is generated. Change the list of fields in `gen.go`, then run `go run gen.go > context.go` in this folder.
-- The getters of what the server always has, such as `GetConfig()`, panic when it's missing. `GetUser()`, `GetToken()`, `GetUpload()` and `GetFile()` return nil: check it. After `AuthenticatedOnly`, `GetUser()` is never nil.
+- The getters of what the server always has, such as `GetConfig()`, panic when it's missing. `GetUser()`, `GetToken()`, `GetUpload()`, `GetFile()` and `GetWebhook()` return nil: check it. After `AuthenticatedOnly`, `GetUser()` is never nil.
 - When an administrator acts as another user (`X-Plik-Impersonate`, or `/user/{userID}`), `GetUser()` returns that user. **Check the rights with `ctx.IsAdmin()`**, which looks at the user who really sent the request, never with `ctx.GetUser().IsAdmin`. The routes of `adminChain` ignore `X-Plik-Impersonate`, and a request with an API token can't use it.
 - Answer an error with `ctx.Fail()` or its helpers, such as `ctx.BadRequest()`. The details of an error 500 are always logged, and only sent to the user in debug mode.
 - To cut a download that fails halfway, panic with `http.ErrAbortHandler`. Otherwise the client takes the file for a complete one.
@@ -86,7 +87,7 @@ How the password is asked depends on the caller:
 
 Without web interface, or with a `DownloadDomain`, everybody gets HTTP Basic: that domain doesn't get the cookie of the form.
 
-**Never send an `Upload` without `Sanitize()`**: it removes the IP address, the password and the owner. For those who are not admin of the upload, it also removes the upload token and the download counters. Only the lists of uploads don't use it, because they show the user and the token.
+**Never send an `Upload` without `Sanitize()`**: it removes the IP address, the password and the owner. For those who are not admin of the upload, it also removes the upload token and the download counters. Only the lists of uploads don't use it, because they show the user and the token. The webhook puts the owner, the IP address and the counters back: an administrator chose who gets them.
 
 ---
 

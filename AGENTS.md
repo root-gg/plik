@@ -54,7 +54,8 @@ plik/
 │   ├── handlers/           ← HTTP handlers
 │   ├── metadata/           ← metadata backend (GORM)
 │   ├── middleware/          ← middleware chain (auth, logging, upload/file resolution, CORS, download domain restriction)
-│   └── server/             ← HTTP server + router setup
+│   ├── server/             ← HTTP server + router setup
+│   └── webhook/            ← messages to `WebhookURL` when a file arrives
 ├── client/                 ← CLI client + MCP server (see client/ARCHITECTURE.md)
 ├── plik/                   ← Go client library (see plik/ARCHITECTURE.md)
 ├── webapp/                 ← Vue 3 SPA, i18n via vue-i18n (see webapp/ARCHITECTURE.md)

@@ -190,6 +190,10 @@ plikd:
   # Set to false to use zip.Store (no compression) to prevent CPU exhaustion DoS on public instances.
   EnableArchiveCompression: true
 
+  # -- Send everything about the file, its upload and its owner to the webhook (`false` = only a sentence and the link).
+  # The address of the webhook is in `secrets.webhookUrl`
+  WebhookMetadata: true
+
   # -- Maximum file size per upload (e.g. `10GB`, `unlimited`)
   MaxFileSize: "10GB"
   # -- Maximum total size per user (e.g. `10GB`, `unlimited`)
@@ -329,6 +333,9 @@ secrets:
 
   # -- GitHub OAuth app client secret (injected as `PLIKD_GIT_HUB_API_SECRET`)
   githubApiSecret: ""
+
+  # -- Address that gets a message for each file that arrives (injected as `PLIKD_WEBHOOK_URL`)
+  webhookUrl: ""
 
   # -- Sensitive data backend config (merged with `plikd.DataBackendConfig` at runtime).
   # Injected as `PLIKD_DATA_BACKEND_CONFIG` JSON.
