@@ -160,6 +160,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.StreamTimeout | string | `"5m"` | Max wait for a streaming download to start (`0` = no timeout) |
 | plikd.UploadWhitelist | list | `[]` | IP whitelist for uploads (empty = allow all) |
 | plikd.WebappDirectory | string | `"../webapp/dist"` | Path to the webapp distribution directory |
+| plikd.WebhookMetadata | bool | `true` | Send everything about the file, its upload and its owner to the webhook (`false` = only a sentence and the link). The address of the webhook is in `secrets.webhookUrl` |
 | podAnnotations | object | `{}` | Additional pod annotations |
 | podSecurityContext | object | `{}` | Pod-level security context |
 | replicaCount | int | `1` | Number of pod replicas |
@@ -173,6 +174,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | secrets.oidcClientSecret | string | `""` | OIDC client secret (injected as `PLIKD_OIDC_CLIENT_SECRET`) |
 | secrets.ovhApiKey | string | `""` | OVH API key (injected as `PLIKD_OVH_API_KEY`) |
 | secrets.ovhApiSecret | string | `""` | OVH API secret (injected as `PLIKD_OVH_API_SECRET`) |
+| secrets.webhookUrl | string | `""` | Address that gets a message for each file that arrives (injected as `PLIKD_WEBHOOK_URL`) |
 | securityContext | object | `{}` | Container-level security context |
 | service.annotations | object | `{}` | Additional service annotations |
 | service.port | int | `8080` | Service port |

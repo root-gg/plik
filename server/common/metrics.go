@@ -8,11 +8,21 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 )
 
+// WebhookSuccess when the webhook got the message
+const WebhookSuccess = "success"
+
+// WebhookError when the webhook can't be reached, or answers an error
+const WebhookError = "error"
+
+// WebhookDropped when too many messages are already waiting
+const WebhookDropped = "dropped"
+
 // PlikMetrics handles Prometheus metrics
 type PlikMetrics struct {
 	reg *prometheus.Registry
 
-	httpCounter *prometheus.CounterVec
+	httpCounter    *prometheus.CounterVec
+	webhookCounter *prometheus.CounterVec
 
 	uploads          prometheus.Gauge
 	anonymousUploads prometheus.Gauge
@@ -47,6 +57,16 @@ func NewPlikMetrics() (m *PlikMetrics) {
 		Help: "Count of HTTP requests",
 	}, []string{"method", "path", "code"})
 	m.reg.MustRegister(m.httpCounter)
+
+	m.webhookCounter = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "plik_webhook_request_total",
+		Help: "Count of messages to the webhook",
+	}, []string{"result"})
+	m.reg.MustRegister(m.webhookCounter)
+	// Start at 0, or an alert on the increase misses the first error
+	for _, result := range []string{WebhookSuccess, WebhookError, WebhookDropped} {
+		m.webhookCounter.WithLabelValues(result)
+	}
 
 	m.uploads = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "plik_uploads_count",
@@ -151,6 +171,11 @@ func (m *PlikMetrics) GetRegistry() *prometheus.Registry {
 // UpdateHTTPMetrics update metrics about HTTP requests/responses
 func (m *PlikMetrics) UpdateHTTPMetrics(method string, path string, statusCode int, elapsed time.Duration) {
 	m.httpCounter.WithLabelValues(method, path, strconv.Itoa(statusCode)).Add(1)
+}
+
+// UpdateWebhookMetrics update metrics about the messages to the webhook
+func (m *PlikMetrics) UpdateWebhookMetrics(result string) {
+	m.webhookCounter.WithLabelValues(result).Inc()
 }
 
 // UpdateServerStatistics update metrics about plik metadata

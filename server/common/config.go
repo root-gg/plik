@@ -72,6 +72,9 @@ type Configuration struct {
 
 	EnableArchiveCompression bool `json:"-"`
 
+	WebhookURL      string `json:"-"` // Can hold a secret: never show it, even in an error or in the log
+	WebhookMetadata bool   `json:"-"`
+
 	SourceIPHeader  string   `json:"-"`
 	UploadWhitelist []string `json:"-"`
 
@@ -173,6 +176,7 @@ func NewConfiguration() (config *Configuration) {
 	config.OIDCProviderName = "OpenID"
 
 	config.EnableArchiveCompression = true
+	config.WebhookMetadata = true
 
 	config.DataBackend = "file"
 
@@ -448,6 +452,13 @@ func (config *Configuration) Initialize() (err error) {
 	}
 	if config.StreamTimeout < 0 {
 		return fmt.Errorf("invalid negative value for StreamTimeout")
+	}
+
+	if config.WebhookURL != "" {
+		webhookURL, err := url.Parse(config.WebhookURL)
+		if err != nil || webhookURL.Host == "" || (webhookURL.Scheme != "http" && webhookURL.Scheme != "https") {
+			return fmt.Errorf("invalid WebhookURL, it must be an address like https://hooks.example.com/plik")
+		}
 	}
 
 	return nil

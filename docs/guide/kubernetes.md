@@ -132,6 +132,7 @@ The following environment variables are supported for secret injection:
 | `PLIKD_OVH_API_SECRET` | `secrets.ovhApiSecret` |
 | `PLIKD_OIDC_CLIENT_SECRET` | `secrets.oidcClientSecret` |
 | `PLIKD_DEFAULT_ADMIN_PASSWORD` | `secrets.defaultAdminPassword` |
+| `PLIKD_WEBHOOK_URL` | `secrets.webhookUrl` |
 | `PLIKD_DATA_BACKEND_CONFIG` | `secrets.dataBackend`, as JSON. Merged with `plikd.DataBackendConfig` |
 | `PLIKD_METADATA_BACKEND_CONFIG` | `secrets.metadataBackend`, as JSON. Merged with `plikd.MetadataBackendConfig` |
 

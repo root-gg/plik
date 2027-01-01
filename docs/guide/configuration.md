@@ -53,6 +53,13 @@ PLIKD_DATA_BACKEND_CONFIG='{"Directory":"/var/files"}' ./plikd
 | `UploadWhitelist` | `[]` | Restrict uploads to IP ranges (CIDR) |
 | `EnableArchiveCompression` | `true` | Enable zip compression for archive downloads. Set to `false` to use `zip.Store` (no compression) to prevent CPU exhaustion on public instances. See [Security — Archive Compression](/guide/security#archive-compression) |
 
+## Webhook
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `WebhookURL` | `""` | Address that gets [a message for each file](../features/webhook) |
+| `WebhookMetadata` | `true` | Send everything about the file, its upload and its owner. `false` = only a sentence and the link |
+
 ## Limits
 
 | Parameter | Default | Description |

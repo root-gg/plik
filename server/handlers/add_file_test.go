@@ -8,6 +8,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/root-gg/plik/server/common"
 	"github.com/root-gg/plik/server/context"
 	data_test "github.com/root-gg/plik/server/data/testing"
+	"github.com/root-gg/plik/server/webhook"
 )
 
 var content = "data data data"
@@ -850,4 +852,42 @@ func TestAddFileIsTextDetection(t *testing.T) {
 			require.Equal(t, tt.wantText, fileResult.IsText, "unexpected IsText value")
 		})
 	}
+}
+
+func TestAddFileWebhook(t *testing.T) {
+	messages := make(chan string, 10)
+	server := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+		body, _ := io.ReadAll(req.Body)
+		messages <- string(body)
+	}))
+	defer server.Close()
+
+	config := common.NewConfiguration()
+	config.WebhookURL = server.URL
+	ctx := newTestingContext(config)
+	ctx.SetWebhook(webhook.New(config, ctx.GetMetadataBackend(), ctx.GetDataBackend(), common.NewPlikMetrics()))
+	defer ctx.GetWebhook().Stop()
+
+	// A streamed file sends no message
+	for _, upload := range []*common.Upload{{IsAdmin: true, Stream: true}, {IsAdmin: true}} {
+		file := upload.NewFile()
+		file.Name = "file"
+		createTestUpload(t, ctx, upload)
+
+		reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBuffer([]byte(content)))
+		require.NoError(t, err)
+		req := getUploadRequest(t, upload, file, reader, contentType)
+		rr := ctx.NewRecorder(req)
+		AddFile(ctx, rr, req)
+		context.TestOK(t, rr)
+	}
+
+	select {
+	case message := <-messages:
+		require.Contains(t, message, `"id":"`+ctx.GetFile().ID+`"`)
+		require.Contains(t, message, contentMD5)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "missing message")
+	}
+	require.Empty(t, messages)
 }
