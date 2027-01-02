@@ -160,6 +160,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions around config vs. se
 | plikd.StreamTimeout | string | `"5m"` | Max wait for a streaming download to start (`0` = no timeout) |
 | plikd.UploadWhitelist | list | `[]` | IP whitelist for uploads (empty = allow all) |
 | plikd.WebappDirectory | string | `"../webapp/dist"` | Path to the webapp distribution directory |
+| plikd.WebhookBlocking | bool | `false` | Hide each file until the webhook answers what to do with it. Disables `FeatureStream` |
 | plikd.WebhookMetadata | bool | `true` | Send everything about the file, its upload and its owner to the webhook (`false` = only a sentence and the link). The address of the webhook is in `secrets.webhookUrl` |
 | podAnnotations | object | `{}` | Additional pod annotations |
 | podSecurityContext | object | `{}` | Pod-level security context |

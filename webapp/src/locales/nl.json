@@ -124,6 +124,7 @@
         "deleted": "Verwijderd",
         "waitingForUpload": "Wachten op upload",
         "uploading": "Uploaden…",
+        "processing": "Verwerken…",
         "toggleDetails": "Details tonen/verbergen",
         "showQrCode": "QR-code tonen",
         "viewFileContent": "Bestandsinhoud bekijken",

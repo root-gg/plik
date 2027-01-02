@@ -124,6 +124,7 @@
         "deleted": "Skasowano",
         "waitingForUpload": "Oczekiwanie na wysyłkę",
         "uploading": "Wysyłanie…",
+        "processing": "Przetwarzanie…",
         "toggleDetails": "Pokaż/ukryj szczegóły",
         "showQrCode": "Pokaż kod QR",
         "viewFileContent": "Wyświetl zawartość pliku",

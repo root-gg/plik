@@ -41,6 +41,9 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		panic("missing file from context")
 	}
 
+	// The webhook and the sender can read a file that waits for the answer: it doesn't count as a download
+	isProcessing := file.Status == common.FileProcessing && upload.IsAdmin
+
 	// File status check
 	if upload.Stream {
 		if file.Status != common.FileUploading {
@@ -48,7 +51,7 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 			return
 		}
 	} else {
-		if file.Status != common.FileUploaded {
+		if file.Status != common.FileUploaded && !isProcessing {
 			ctx.NotFound("file %s (%s) is not available : %s", file.Name, file.ID, file.Status)
 			return
 		}
@@ -99,7 +102,7 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 
 	// HEAD Request => Do not print file, user just wants http headers
 	// GET  Request => Print file content
-	if !upload.Stream && !upload.OneShot {
+	if !upload.Stream && (!upload.OneShot || isProcessing) {
 		backend := ctx.GetDataBackend()
 		fileReader, err := backend.GetFile(file)
 		if err != nil {
@@ -108,7 +111,9 @@ func GetFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		}
 		defer func() { _ = fileReader.Close() }()
 
-		countDownload(ctx, req, file)
+		if !isProcessing {
+			countDownload(ctx, req, file)
+		}
 		http.ServeContent(resp, req, file.Name, time.Time{}, fileReader)
 	} else {
 		// Set content length otherwise handled by http.ServeContent

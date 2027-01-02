@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -32,6 +33,7 @@ func newTestWebhook(t *testing.T, config *common.Configuration) (w *Webhook, log
 	dataBackend := data_file.NewBackend(&data_file.Config{Directory: "files"})
 	w = New(config, metadataBackend, dataBackend, common.NewPlikMetrics())
 	w.Stop()
+	w.ctx = t.Context()
 	return w, logs
 }
 
@@ -267,6 +269,111 @@ func TestFileUploaded(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return getResult(t, w, common.WebhookSuccess) == maxCalls+maxWaiting
 	}, 30*time.Second, 10*time.Millisecond)
+}
+
+// newBlockingWebhook returns a webhook without its workers, and a file that waits for it. handler is the webhook that answers.
+func newBlockingWebhook(t *testing.T, handler http.HandlerFunc) (w *Webhook, file *common.File) {
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+
+	config := common.NewConfiguration()
+	config.PlikDomain = "https://plik.example.com"
+	config.WebhookURL = server.URL
+	config.WebhookBlocking = true
+	w, _ = newTestWebhook(t, config)
+	w.dataBackend = data_file.NewBackend(&data_file.Config{Directory: t.TempDir()})
+
+	upload := common.NewUpload()
+	upload.OneShot = true
+	file = createUpload(t, w, upload)
+	require.NoError(t, w.dataBackend.AddFile(file, strings.NewReader("holidays")))
+	file.Size = int64(len("holidays"))
+	file.Status = common.FileProcessing
+	file.WebhookAt = time.Now().Add(time.Minute).Unix() // As AddFile does
+	require.NoError(t, w.metadataBackend.UpdateFile(file, common.FileUploaded))
+	return w, file
+}
+
+func TestAsk(t *testing.T) {
+	// The webhook adds a watermark
+	var message message
+	w, file := newBlockingWebhook(t, func(resp http.ResponseWriter, req *http.Request) {
+		require.NoError(t, json.NewDecoder(req.Body).Decode(&message))
+		require.NoError(t, os.WriteFile(message.File.Path, []byte("holidays by Jane"), 0600))
+		_, _ = resp.Write([]byte(`{"status": "uploaded"}`))
+	})
+	require.NoError(t, w.ask(file, minDelay))
+
+	// What the webhook needs to read the file
+	require.Equal(t, common.FileProcessing, message.File.Status)
+	require.NotEmpty(t, message.File.URL)
+	require.NotEmpty(t, message.Upload.UploadToken)
+
+	file, err := w.metadataBackend.GetFile(file.ID)
+	require.NoError(t, err)
+	require.Equal(t, common.FileUploaded, file.Status)
+	require.Equal(t, int64(16), file.Size)
+	require.Equal(t, "9b30a62c284199a6aff6096240dea914", file.Md5)
+}
+
+func TestAskWithoutDecision(t *testing.T) {
+	body := ""
+	w, file := newBlockingWebhook(t, func(resp http.ResponseWriter, req *http.Request) {
+		_, _ = resp.Write([]byte(body))
+	})
+
+	// The file stays hidden, and goes back to the end of the line
+	for _, body = range []string{"ok", "{}", `{"status": "processing"}`} {
+		err := w.ask(file, minDelay)
+		delay := minDelay
+		if body == `{"status": "processing"}` {
+			require.NoError(t, err, body)
+			delay = maxDelay
+		} else {
+			require.Error(t, err, body)
+		}
+
+		found, err := w.metadataBackend.GetFile(file.ID)
+		require.NoError(t, err)
+		require.Equal(t, common.FileProcessing, found.Status, body)
+		require.InDelta(t, time.Now().Add(delay).Unix(), found.WebhookAt, 5, body)
+	}
+}
+
+func TestBlocking(t *testing.T) {
+	w, file := newBlockingWebhook(t, func(resp http.ResponseWriter, req *http.Request) {
+		_, _ = resp.Write([]byte(`{"status": "removed", "reason": "virus found"}`))
+	})
+
+	w = New(w.config, w.metadataBackend, w.dataBackend, w.metrics)
+	defer w.Stop()
+	w.FileUploaded(file)
+	require.Eventually(t, func() bool {
+		found, err := w.metadataBackend.GetFile(file.ID)
+		return err == nil && found.Status == common.FileRemoved && found.Reason == "virus found"
+	}, 5*time.Second, 10*time.Millisecond)
+}
+
+// A folder of files that always fail doesn't delay the next ones
+func TestBlockingFilesThatFail(t *testing.T) {
+	w, _ := newBlockingWebhook(t, func(resp http.ResponseWriter, req *http.Request) {
+		resp.WriteHeader(http.StatusRequestEntityTooLarge)
+	})
+	upload := common.NewUpload()
+	for range 50 {
+		upload.NewFile().Status = common.FileProcessing
+	}
+	upload.InitializeForTests()
+	require.NoError(t, w.metadataBackend.CreateUpload(upload))
+	for _, file := range upload.Files {
+		w.FileUploaded(file)
+	}
+
+	w = New(w.config, w.metadataBackend, w.dataBackend, w.metrics)
+	defer w.Stop()
+	require.Eventually(t, func() bool {
+		return getResult(t, w, common.WebhookError) >= len(upload.Files)
+	}, 5*time.Second, 10*time.Millisecond)
 }
 
 func TestCleanName(t *testing.T) {

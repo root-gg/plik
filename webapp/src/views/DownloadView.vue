@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, nextTick, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getUpload, unlockUpload, removeUpload, createShortLink as apiCreateShortLink, removeFile as apiRemoveFile, uploadFile, getFileURL, fetchFile } from '../api.js'
@@ -96,9 +96,12 @@ watch(viewableFiles, ([file]) => {
   viewedFileId.value = file.id
 })
 
+// The server has the whole file, even if it can't be downloaded yet
+const isStored = f => f.status === 'uploaded' || f.status === 'processing'
+
 // Active files for the top panel
 // During uploads, only show files the user can interact with:
-//  - Non-streaming: only 'uploaded' (file complete on server)
+//  - Non-streaming: only the stored ones (file complete on server)
 //  - Streaming: 'uploading' + 'uploaded' (download works via live stream)
 // When not uploading (e.g. friend viewing), show all files including removed/deleted
 const activeFiles = computed(() => {
@@ -109,7 +112,7 @@ const activeFiles = computed(() => {
       if (upload.value.stream) {
         return f.status === 'uploading' || f.status === 'uploaded'
       } else {
-        return f.status === 'uploaded'
+        return isStored(f)
       }
     }
     return true
@@ -125,7 +128,7 @@ const totalFiles = computed(() => {
 // Count of fully uploaded files (progress numerator during active uploads)
 const uploadedCount = computed(() => {
   if (!upload.value?.files) return 0
-  return upload.value.files.filter(f => f.status === 'uploaded').length
+  return upload.value.files.filter(isStored).length
 })
 
 // Upload token from in-memory store (set after upload or from admin URL)
@@ -200,6 +203,17 @@ async function fetchUpload() {
   }
 }
 
+// The webhook of the server decides what to do with the "processing" files: follow them until then
+const refreshTimer = setInterval(async () => {
+  if (!upload.value?.files?.some(f => f.status === 'processing')) return
+  try {
+    upload.value.files = (await getUpload(props.id, uploadToken.value)).files
+  } catch {
+    // The next refresh tries again
+  }
+}, 5000)
+onUnmounted(() => clearInterval(refreshTimer))
+
 async function createShortLink() {
   uploadError.value = null
   try {
@@ -259,8 +273,8 @@ function onFilesSelected(event) {
   const selectedFiles = Array.from(event.target.files)
   event.target.value = ''
 
-  const uploadedFiles = (upload.value.files || []).filter(f => f.status === 'uploaded')
-  const existingNames = new Set([...uploadedFiles, ...pendingFiles.value].map(f => f.fileName))
+  const storedFiles = (upload.value.files || []).filter(isStored)
+  const existingNames = new Set([...storedFiles, ...pendingFiles.value].map(f => f.fileName))
   const errors = []
   for (const file of selectedFiles) {
     if (existingNames.has(file.name)) {
@@ -364,7 +378,7 @@ async function uploadFileEntry(fileEntry) {
 
     await fetchUpload()
     const serverFile = upload.value?.files?.find(f => f.id === fileEntry.id)
-    if (serverFile?.status === 'uploaded') {
+    if (serverFile && isStored(serverFile)) {
       removePendingFile(fileEntry) // Only the answer of the server was lost
     } else if (!upload.value?.stream && ['removed', 'deleted'].includes(serverFile?.status)) {
       fileEntry.id = null // Someone removed the file: retry adds it again

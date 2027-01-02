@@ -891,3 +891,31 @@ func TestAddFileWebhook(t *testing.T) {
 	}
 	require.Empty(t, messages)
 }
+
+func TestAddFileWebhookBlocking(t *testing.T) {
+	config := common.NewConfiguration()
+	config.WebhookBlocking = true
+	ctx := newTestingContext(config)
+	user := common.NewUser("local", "test")
+	user.MaxUserSize = int64(len(content)) + 1
+	require.NoError(t, ctx.GetMetadataBackend().CreateUser(user))
+	ctx.SetUser(user)
+
+	// The file waits for the answer of the webhook, but it already counts in the quota
+	for _, expected := range []string{common.FileProcessing, common.FileMissing} {
+		upload := &common.Upload{IsAdmin: true, User: user.ID}
+		file := upload.NewFile()
+		file.Name = "file"
+		createTestUpload(t, ctx, upload)
+
+		reader, contentType, err := getMultipartFormData(file.Name, bytes.NewBufferString(content))
+		require.NoError(t, err)
+		req := getUploadRequest(t, upload, file, reader, contentType)
+		AddFile(ctx, ctx.NewRecorder(req), req)
+
+		file, err = ctx.GetMetadataBackend().GetFile(file.ID)
+		require.NoError(t, err)
+		require.Equal(t, expected, file.Status)
+		require.Greater(t, file.WebhookAt, time.Now().Unix(), "sent before the check of the quota")
+	}
+}

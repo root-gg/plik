@@ -27,7 +27,7 @@ func (b *Backend) GetUploadStatistics(userID *string, tokenStr *string) (uploads
 	}
 
 	// Count files
-	stmt = b.db.Model(&common.File{}).Select("count(files.id), coalesce(sum(size),0)").Where("files.status = ?", common.FileUploaded)
+	stmt = b.db.Model(&common.File{}).Select("count(files.id), coalesce(sum(size),0)").Where("files.status IN ?", storedFiles)
 	if userID != nil || tokenStr != nil {
 		stmt = stmt.Joins("join uploads on uploads.id = files.upload_id")
 		if userID != nil {

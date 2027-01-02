@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/dustin/go-humanize"
 	"github.com/gorilla/mux"
@@ -201,6 +202,9 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 	// Update file status
 	if upload.Stream {
 		file.Status = common.FileDeleted
+	} else if ctx.GetConfig().WebhookBlocking {
+		file.Status = common.FileProcessing
+		file.WebhookAt = time.Now().Add(time.Minute).Unix() // Not before the check of the quota below
 	} else {
 		file.Status = common.FileUploaded
 	}
@@ -213,12 +217,12 @@ func AddFile(ctx *context.Context, resp http.ResponseWriter, req *http.Request) 
 		return
 	}
 
-	// Check user total uploaded size (user stats only takes uploaded files into account)
+	// Check user total uploaded size (user stats only takes stored files into account)
 	err = ctx.CheckUserTotalUploadedSize()
 	if err != nil {
 		ctx.BadRequest(err.Error())
 		// Stop the downloads before the content is deleted
-		err = ctx.GetMetadataBackend().UpdateFileStatus(file, common.FileUploaded, common.FileUploading)
+		err = ctx.GetMetadataBackend().UpdateFileStatus(file, file.Status, common.FileUploading)
 		if err != nil {
 			log.Warningf("unable to refuse file %s from upload %s : %s", file.ID, file.UploadID, err)
 			return

@@ -124,6 +124,7 @@
         "deleted": "Sletta",
         "waitingForUpload": "Ventar på opplasting",
         "uploading": "Lastar opp…",
+        "processing": "Blir behandla…",
         "toggleDetails": "Vis/skjul detaljar",
         "showQrCode": "Vis QR-kode",
         "viewFileContent": "Vis filinnhald",

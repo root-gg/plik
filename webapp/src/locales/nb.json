@@ -124,6 +124,7 @@
         "deleted": "Slettet",
         "waitingForUpload": "Venter på opplasting",
         "uploading": "Laster opp…",
+        "processing": "Behandles…",
         "toggleDetails": "Vis/skjul detaljer",
         "showQrCode": "Vis QR-kode",
         "viewFileContent": "Vis filinnhold",

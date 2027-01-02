@@ -152,6 +152,11 @@ function fileUrl() {
             {{ file.fileName }}
           </div>
 
+          <!-- Why the webhook of the server removed the file -->
+          <div v-if="file.reason" class="mt-1 pl-5 text-xs text-danger-500 wrap-anywhere">
+            {{ file.reason }}
+          </div>
+
           <!-- Progress bar (uploading mode) -->
           <div v-if="mode === 'uploading' && file.status === 'uploading'" class="mt-1.5">
             <div class="progress-bar">
@@ -211,10 +216,10 @@ function fileUrl() {
               class="text-xs text-warning-500 bg-warning-500/10 px-2 py-0.5 rounded-full shrink-0">
           {{ $t('fileRow.waitingForUpload') }}
         </span>
-        <span v-else-if="mode === 'download' && file.status === 'uploading'"
+        <span v-else-if="mode === 'download' && (file.status === 'uploading' || file.status === 'processing')"
               class="text-xs text-accent-400 bg-accent-500/10 px-2 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1">
           <div class="animate-spin rounded-full h-3 w-3 border border-accent-400 border-t-transparent" />
-          {{ $t('fileRow.uploading') }}
+          {{ file.status === 'uploading' ? $t('fileRow.uploading') : $t('fileRow.processing') }}
         </span>
 
 

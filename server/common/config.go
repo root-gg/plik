@@ -74,6 +74,7 @@ type Configuration struct {
 
 	WebhookURL      string `json:"-"` // Can hold a secret: never show it, even in an error or in the log
 	WebhookMetadata bool   `json:"-"`
+	WebhookBlocking bool   `json:"-"`
 
 	SourceIPHeader  string   `json:"-"`
 	UploadWhitelist []string `json:"-"`
@@ -315,6 +316,14 @@ func (config *Configuration) Initialize() (err error) {
 		config.uploadWhitelist = append(config.uploadWhitelist, ipNet)
 	}
 
+	// A streamed file is never stored: the webhook can't hold it back
+	if config.WebhookBlocking {
+		if config.FeatureStream == FeatureForced {
+			return fmt.Errorf("WebhookBlocking can't be used with FeatureStream = \"forced\"")
+		}
+		config.FeatureStream = FeatureDisabled
+	}
+
 	err = config.initializeFeatureFlags()
 	if err != nil {
 		return err
@@ -459,6 +468,9 @@ func (config *Configuration) Initialize() (err error) {
 		if err != nil || webhookURL.Host == "" || (webhookURL.Scheme != "http" && webhookURL.Scheme != "https") {
 			return fmt.Errorf("invalid WebhookURL, it must be an address like https://hooks.example.com/plik")
 		}
+	}
+	if config.WebhookBlocking && (config.WebhookURL == "" || !config.WebhookMetadata) {
+		return fmt.Errorf("WebhookBlocking needs WebhookURL, and WebhookMetadata = true to find the file")
 	}
 
 	return nil

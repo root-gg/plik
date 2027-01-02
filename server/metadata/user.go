@@ -109,7 +109,7 @@ func (b *Backend) GetUsers(filters UserFilters, sortBySize bool, pagingQuery *co
 	sizes := b.db.Table("files").
 		Select("uploads.user AS user_id, SUM(files.size) AS total").
 		Joins("JOIN uploads ON uploads.id = files.upload_id").
-		Where("files.status = ?", common.FileUploaded).
+		Where("files.status IN ?", storedFiles).
 		Group("uploads.user")
 
 	stmt := b.db.Model(&common.User{}).

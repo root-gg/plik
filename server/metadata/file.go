@@ -9,6 +9,9 @@ import (
 	"github.com/root-gg/plik/server/common"
 )
 
+// storedFiles are the files that count in the size of an upload or a user
+var storedFiles = []string{common.FileUploaded, common.FileProcessing}
+
 // CreateFile persist a new file to the database
 func (b *Backend) CreateFile(file *common.File) (err error) {
 	return b.db.Create(file).Error
@@ -41,7 +44,7 @@ func (b *Backend) UpdateFile(file *common.File, status string) error {
 	// Without Select, Updates ignores zero values and an empty file would keep the size declared by the client
 	result := b.db.Model(&common.File{}).
 		Where(&common.File{ID: file.ID, Status: status}).
-		Select("Name", "Status", "Md5", "Type", "Size", "IsText", "BackendDetails").
+		Select("Name", "Status", "Md5", "Type", "Size", "IsText", "BackendDetails", "Reason", "WebhookAt").
 		Updates(file)
 	if result.Error != nil {
 		return result.Error
@@ -107,6 +110,34 @@ func (b *Backend) ForEachUploadFiles(uploadID string, f func(file *common.File) 
 // ForEachRemovedFile execute f for each file with the status "removed"
 func (b *Backend) ForEachRemovedFile(f func(file *common.File) error) (err error) {
 	return forEach(b.db.Where(&common.File{Status: common.FileRemoved}), f)
+}
+
+// NextProcessingFile returns the processing file that has waited the longest for the webhook ( nil and no error if not found )
+// Nobody else gets it before the end of the reservation
+func (b *Backend) NextProcessingFile(reserved time.Time) (*common.File, error) {
+	for {
+		file := &common.File{}
+		err := b.db.Where("status = ? AND webhook_at BETWEEN 1 AND ?", common.FileProcessing, time.Now().Unix()).Order("webhook_at").Take(file).Error
+		if err == gorm.ErrRecordNotFound {
+			return nil, nil
+		} else if err != nil {
+			return nil, err
+		}
+
+		result := b.db.Model(&common.File{}).Where("id = ? AND webhook_at = ?", file.ID, file.WebhookAt).Update("webhook_at", reserved.Unix())
+		if result.Error != nil {
+			return nil, result.Error
+		}
+		if result.RowsAffected == 1 {
+			return file, nil
+		}
+		// Someone else got it first
+	}
+}
+
+// UpdateFileWebhookAt changes when a processing file can be sent to the webhook
+func (b *Backend) UpdateFileWebhookAt(file *common.File, at time.Time) error {
+	return b.db.Model(&common.File{}).Where(&common.File{ID: file.ID}).Update("webhook_at", at.Unix()).Error
 }
 
 // ForEachFile execute f for every file in the database

@@ -12,7 +12,7 @@ Each package only imports the ones above it in this table.
 |---------|------|
 | `common` | `Upload`, `File`, `User`, `Token`..., configuration, feature flags, cookies. The Go library and the client import it too |
 | `data`, `metadata` | Storage of the content of the files, and of everything else |
-| `webhook` | The queue of messages to `WebhookURL` |
+| `webhook` | The messages to `WebhookURL`, and its answers |
 | `context` | The Plik `Context` of a request, the errors, and the rules to create an upload or a file (limits, options, time to live) |
 | `middleware`, `handlers` | The code that runs for each request |
 | `server` | `PlikServer`: starts everything, declares the routes, runs the cleaning |
@@ -141,6 +141,14 @@ Deleting an upload only marks it as removed, then the cleaning does the rest. If
 It runs every 5 to 10 minutes. The delay is random, so that several servers don't do it at the same time. `plikd clean` runs it by hand.
 
 After a one-shot download or the deletion of a single file, `deleteFile` deletes the content without waiting for the cleaning.
+
+### Webhook
+
+- **Without `WebhookBlocking`**, the messages wait in memory. One try: a message is lost if it fails or if the server stops.
+- **With `WebhookBlocking`**, the line is in the database: the `processing` files, in the order of `webhook_at`, so a restart loses nothing. 5 workers take the first one each time.
+- A worker first moves `webhook_at` one minute later, and again every 30 seconds during the call, so that no other worker or server sends the same file. After a crash, the file waits until then.
+- A new file enters the line after the check of the quota, and before those that have already failed.
+- If the webhook fails, the file goes to the end of the line and the worker waits 1, 2, 4… up to 30 seconds, or until a new file arrives. So the number of calls doesn't depend on the number of files that wait.
 
 ---
 

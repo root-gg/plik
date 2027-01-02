@@ -124,6 +124,7 @@
         "deleted": "Silindi",
         "waitingForUpload": "Yüklenmeyi bekliyor",
         "uploading": "Yükleniyor…",
+        "processing": "İşleniyor…",
         "toggleDetails": "Ayrıntıları göster/gizle",
         "showQrCode": "QR kodunu göster",
         "viewFileContent": "Dosya içeriğini görüntüle",

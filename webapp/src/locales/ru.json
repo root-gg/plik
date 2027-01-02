@@ -124,6 +124,7 @@
         "deleted": "Удалено",
         "waitingForUpload": "Ожидание загрузки",
         "uploading": "Загрузка…",
+        "processing": "Обработка…",
         "toggleDetails": "Показать/скрыть подробности",
         "showQrCode": "Показать QR-код",
         "viewFileContent": "Просмотреть содержимое файла",

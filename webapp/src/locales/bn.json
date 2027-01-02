@@ -124,6 +124,7 @@
         "deleted": "মুছে ফেলা হয়েছে",
         "waitingForUpload": "আপলোডের অপেক্ষায়",
         "uploading": "আপলোড হচ্ছে…",
+        "processing": "প্রক্রিয়া চলছে…",
         "toggleDetails": "বিস্তারিত দেখান বা লুকান",
         "showQrCode": "QR কোড দেখান",
         "viewFileContent": "ফাইলের ভেতরে দেখুন",
