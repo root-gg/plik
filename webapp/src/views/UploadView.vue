@@ -6,7 +6,7 @@ import { generatePassphrase, generatePassword } from '../crypto.js'
 import { createUpload, getXsrfToken } from '../api.js'
 import { getUploadRoute } from '../address.js'
 import { setToken } from '../tokenStore.js'
-import { setPendingFiles } from '../pendingUploadStore.js'
+import { setPendingUpload } from '../pendingUploadStore.js'
 import { generateRef, ttlToSeconds, secondsToTTL, humanReadableSize, isMarkdownFile } from '../utils.js'
 import { auth } from '../authStore.js'
 import { renderMarkdown } from '../markdown.js'
@@ -255,7 +255,7 @@ const commentsRequired = computed(() => isFeatureForced('comments') && !commentT
 // Open the page of the new upload, which uploads its files
 function openUpload(upload, ...pending) {
   const route = getUploadRoute(upload)
-  setPendingFiles(route.query.id, ...pending)
+  setPendingUpload(route.query.id, ...pending)
   setToken(route.query.id, upload.uploadToken)
   router.push(route)
 }
