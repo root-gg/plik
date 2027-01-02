@@ -145,6 +145,30 @@ test.describe('Upload failure and retry', () => {
         other.destroy()
     })
 
+    test('Retry and Add Files don\'t wait for the files being sent', async ({ page }) => {
+        let shouldFail = true
+        await page.route('**/file/**', (route) => {
+            const url = route.request().url()
+            if (url.endsWith('/slow.txt')) return // Never ends
+            if (!url.endsWith('/failed.txt') || !shouldFail) return route.continue()
+            shouldFail = false
+            return route.abort()
+        })
+        const file = name => ({ name, mimeType: 'text/plain', buffer: Buffer.from('data') })
+
+        await page.goto('/')
+        await page.waitForLoadState('networkidle')
+        await page.locator('input[type="file"]').setInputFiles([file('slow.txt'), file('failed.txt')])
+        await page.getByRole('button', { name: 'Upload', exact: true }).click()
+        await page.getByRole('button', { name: 'Retry', exact: true }).click({ timeout: 10_000 })
+        await expect(page.getByRole('link', { name: 'failed.txt' })).toBeVisible()
+
+        await page.locator('input[type="file"]').setInputFiles(file('added.txt'))
+        await expect(page.getByRole('link', { name: 'added.txt' })).toBeVisible()
+        await page.locator('input[type="file"]').setInputFiles(file('added.txt'))
+        await expect(page.getByText('already in this upload')).toBeVisible()
+    })
+
     test('Retry Failed button retries all failed files', async ({ page }) => {
         // Intercept to fail on all initial attempts
         let shouldFail = true

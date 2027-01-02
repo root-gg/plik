@@ -2,18 +2,20 @@
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getUpload, unlockUpload, removeUpload, createShortLink as apiCreateShortLink, removeFile as apiRemoveFile, uploadFile, getFileURL, fetchFile } from '../api.js'
+import { getUpload, unlockUpload, removeUpload, createShortLink as apiCreateShortLink, removeFile as apiRemoveFile, getFileURL, fetchFile } from '../api.js'
 import { base, getUploadURL } from '../address.js'
-import { generateRef, isViewableFile } from '../utils.js'
-import { encryptFile, decryptStream } from '../crypto.js'
+import { isViewableFile } from '../utils.js'
+import { decryptStream } from '../crypto.js'
 import { getToken, setToken } from '../tokenStore.js'
 import { config } from '../config.js'
-import { consumePendingFiles } from '../pendingUploadStore.js'
+import { consumePendingUpload } from '../pendingUploadStore.js'
+import { usePendingFiles } from '../pendingFiles.js'
 import { renderMarkdown, initMermaidInElement } from '../markdown.js'
 import UnlockForm from '../components/UnlockForm.vue'
 import DownloadSidebar from '../components/DownloadSidebar.vue'
 import FileRow from '../components/FileRow.vue'
 import FileViewer from '../components/FileViewer.vue'
+import PendingFiles from '../components/PendingFiles.vue'
 import CopyButton from '../components/CopyButton.vue'
 import QrCodeDialog from '../components/QrCodeDialog.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -43,13 +45,6 @@ watch(commentsRef, async (el) => {
   await nextTick()
   initMermaidInElement(el)
 })
-
-// Staged files pending upload
-const pendingFiles = ref([])
-const isAddingFiles = ref(false)
-
-// Track whether uploads were cancelled
-let uploadsCancelled = false
 
 // Password (transient — only available right after upload via pending store)
 const password = ref(null)
@@ -90,7 +85,7 @@ function viewFile(file) {
 // Open the only file of an upload, once
 let autoViewedId = null
 watch(viewableFiles, ([file]) => {
-  if (!file || totalFiles.value !== 1 || file.id === autoViewedId) return
+  if (!file || totalFiles.value !== 1 || pending.sending || file.id === autoViewedId) return
   if (downloadTarget()) return // The link that led here already gets the file
   autoViewedId = file.id
   viewedFileId.value = file.id
@@ -105,7 +100,7 @@ const activeFiles = computed(() => {
   if (!upload.value?.files) return []
   return upload.value.files.filter(f => {
     if (f.status === 'removed' || f.status === 'deleted') return true
-    if (isAddingFiles.value) {
+    if (pending.sending) {
       if (upload.value.stream) {
         return f.status === 'uploading' || f.status === 'uploaded'
       } else {
@@ -130,6 +125,8 @@ const uploadedCount = computed(() => {
 
 // Upload token from in-memory store (set after upload or from admin URL)
 const uploadToken = computed(() => getToken(props.id))
+
+const pending = usePendingFiles({ upload, passphrase: e2eePassphrase, refresh: fetchUpload, askPassphrase: openPassphraseModal })
 
 // Check if user is upload admin
 const isAdmin = computed(() => upload.value?.admin || false)
@@ -236,10 +233,7 @@ async function deleteFile(file) {
     confirmText: $t('common.delete'),
     onConfirm: async () => {
       try {
-        await apiRemoveFile(
-          { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
-          file,
-        )
+        await apiRemoveFile(upload.value, file)
         if (viewedFileId.value === file.id) viewFile(null)
         await fetchUpload()
       } catch (err) {
@@ -256,193 +250,8 @@ function triggerAddFiles() {
 }
 
 function onFilesSelected(event) {
-  const selectedFiles = Array.from(event.target.files)
+  uploadError.value = pending.add(Array.from(event.target.files))
   event.target.value = ''
-
-  const uploadedFiles = (upload.value.files || []).filter(f => f.status === 'uploaded')
-  const existingNames = new Set([...uploadedFiles, ...pendingFiles.value].map(f => f.fileName))
-  const errors = []
-  for (const file of selectedFiles) {
-    if (existingNames.has(file.name)) {
-      errors.push($t('common.fileNameTaken', { name: file.name }))
-      continue
-    }
-    existingNames.add(file.name)
-    pendingFiles.value.push({
-      reference: generateRef(),
-      fileName: file.name,
-      size: file.size,
-      file: file,
-      status: 'toUpload',
-      progress: 0,
-    })
-  }
-  uploadError.value = errors.join('\n')
-}
-
-function updateFileName(file, newName) {
-  if (newName) file.fileName = newName
-}
-
-function removePendingFile(file) {
-  pendingFiles.value = pendingFiles.value.filter(f => f.reference !== file.reference)
-}
-
-// Whether a file of the server is this pending file. An added file has no ID until it is uploaded, only a name.
-// If it was refused because the name is taken, the file of the server is the one of someone else.
-function isPendingFile(serverFile, file) {
-  if (file.id) return serverFile.id === file.id
-  return serverFile.fileName === file.fileName &&
-    (serverFile.status === 'missing' || (serverFile.status === 'uploading' && file.status === 'uploading'))
-}
-
-async function cancelUploads(files) {
-  for (const file of files) file.abort?.()
-  pendingFiles.value = pendingFiles.value.filter(f => !files.includes(f))
-  checkUploadModeExit()
-
-  // The server still waits for them
-  await fetchUpload()
-  const cancelled = upload.value.files.filter(s => files.some(f => isPendingFile(s, f)))
-  await Promise.allSettled(cancelled.map(f => apiRemoveFile(
-    { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
-    f,
-  )))
-  await fetchUpload()
-}
-
-function cancelAllUploads() {
-  uploadsCancelled = true
-  return cancelUploads([...pendingFiles.value])
-}
-
-// --- Shared upload helpers ---
-
-const MAX_CONCURRENT = 5
-
-// Whether the upload pool is currently running (re-entry guard)
-let isUploading = false
-
-// Locally update a server file's status (reactive, no full refresh needed)
-function setServerFileStatus(fileId, status) {
-  const serverFile = upload.value?.files?.find(f => f.id === fileId)
-  if (serverFile) serverFile.status = status
-}
-
-// Upload a single file entry, the only place where the files of E2EE uploads are encrypted
-async function uploadFileEntry(fileEntry) {
-  fileEntry.status = 'uploading'
-  fileEntry.error = null
-  fileEntry.progress = 0
-
-  try {
-    const file = isE2EE.value ? await encryptFile(fileEntry.file, e2eePassphrase.value) : fileEntry.file
-    // Cancelled during the encryption
-    if (!pendingFiles.value.includes(fileEntry)) return
-
-    const { promise, abort } = uploadFile(
-      { id: upload.value.id, stream: upload.value.stream, uploadToken: uploadToken.value },
-      { id: fileEntry.id, fileName: fileEntry.fileName, file },
-      (progress) => { fileEntry.progress = progress },
-      () => setServerFileStatus(fileEntry.id, 'uploading'),
-    )
-
-    fileEntry.abort = abort
-
-    const result = await promise
-    fileEntry.status = 'uploaded'
-    fileEntry.id = result.id
-    // Merge all server-detected metadata (fileType, fileSize, fileMd5)
-    const serverFile = upload.value?.files?.find(f => f.id === result.id)
-    if (serverFile) Object.assign(serverFile, result)
-    // Remove from pending panel immediately
-    pendingFiles.value = pendingFiles.value.filter(f => f.reference !== fileEntry.reference)
-  } catch (err) {
-    if (err.cancelled) return // The cancel refreshes the upload
-    fileEntry.status = 'error'
-    fileEntry.error = err.message
-
-    await fetchUpload()
-    const serverFile = upload.value?.files?.find(f => f.id === fileEntry.id)
-    if (serverFile?.status === 'uploaded') {
-      removePendingFile(fileEntry) // Only the answer of the server was lost
-    } else if (!upload.value?.stream && ['removed', 'deleted'].includes(serverFile?.status)) {
-      fileEntry.id = null // Someone removed the file: retry adds it again
-    }
-  }
-}
-
-// Check if we should exit upload mode
-function checkUploadModeExit() {
-  const hasErrors = pendingFiles.value.some(f => f.status === 'error')
-  const hasActive = pendingFiles.value.some(f => f.status === 'uploading' || f.status === 'toUpload')
-  if (!hasErrors && !hasActive) {
-    isAddingFiles.value = false
-  }
-}
-
-// --- Upload pool ---
-
-async function uploadPendingFiles() {
-  if (!upload.value || !pendingFiles.value.length || isUploading) return
-  if (isE2EE.value && !e2eePassphrase.value) {
-    openPassphraseModal()
-    return
-  }
-  isUploading = true
-  isAddingFiles.value = true
-  uploadsCancelled = false
-
-  // Re-check loop: after each batch, pick up files that were retried mid-batch
-  while (!uploadsCancelled) {
-    const filesToUpload = pendingFiles.value.filter(f => f.status === 'toUpload')
-    if (!filesToUpload.length) break
-
-    const queue = [...filesToUpload]
-    const workers = Array.from({ length: Math.min(MAX_CONCURRENT, queue.length) }, async () => {
-      while (queue.length > 0 && !uploadsCancelled) {
-        const fileEntry = queue.shift()
-        await uploadFileEntry(fileEntry)
-      }
-    })
-
-    await Promise.allSettled(workers)
-  }
-
-  isUploading = false
-  checkUploadModeExit()
-
-  // Final refresh to sync with server truth
-  if (!uploadsCancelled) {
-    await fetchUpload()
-  }
-}
-
-// --- Retry (funnel through standard upload pool) ---
-
-function retryFile(file) {
-  file.status = 'toUpload'
-  file.error = null
-  file.progress = 0
-  file.abort = null
-  if (!isUploading) {
-    uploadPendingFiles()
-  }
-  // If pool is running, the re-check loop picks it up after the current batch
-}
-
-function retryAllFailed() {
-  for (const file of pendingFiles.value) {
-    if (file.status === 'error') {
-      file.status = 'toUpload'
-      file.error = null
-      file.progress = 0
-      file.abort = null
-    }
-  }
-  if (!isUploading) {
-    uploadPendingFiles()
-  }
 }
 
 // File download links
@@ -546,17 +355,17 @@ onMounted(async () => {
   await fetchUpload()
 
   // Consume pending files from UploadView (if any)
-  const pending = consumePendingFiles(props.id)
-  if (pending) {
-    pendingFiles.value = pending.files
+  const pendingUpload = consumePendingUpload(props.id)
+  if (pendingUpload) {
+    pending.files = pendingUpload.files
     // Carry passphrase from pending store
-    if (pending.passphrase && !e2eePassphrase.value) {
-      e2eePassphrase.value = pending.passphrase
+    if (pendingUpload.passphrase && !e2eePassphrase.value) {
+      e2eePassphrase.value = pendingUpload.passphrase
     }
     // Shown in the share card
-    password.value = pending.password
+    password.value = pendingUpload.password
     // Auto-start uploading
-    uploadPendingFiles()
+    pending.send()
   }
 
   // If this is an E2EE upload and we don't have the passphrase, prompt the user
@@ -602,7 +411,7 @@ onMounted(async () => {
         </div>
 
         <!-- Error -->
-        <ErrorState v-else-if="error" :message="error" @retry="fetchUpload().then(uploadPendingFiles)" />
+        <ErrorState v-else-if="error" :message="error" @retry="fetchUpload().then(pending.send)" />
 
         <!-- Upload Content -->
         <template v-else-if="upload">
@@ -668,7 +477,7 @@ onMounted(async () => {
           <div v-if="activeFiles.length" class="space-y-2">
             <div class="flex items-center justify-between px-1">
               <h3 class="text-sm font-medium text-surface-400">
-                <template v-if="isAddingFiles && !upload.stream">
+                <template v-if="pending.sending && !upload.stream">
                   {{ $t('downloadView.filesUploaded', { uploaded: uploadedCount, total: totalFiles }, totalFiles) }}
                 </template>
                 <template v-else>
@@ -696,63 +505,10 @@ onMounted(async () => {
                      @decrypt-download="decryptAndDownload" />
           </div>
 
-          <!-- Pending Files (staged for upload / uploading) -->
-          <div v-if="pendingFiles.length" class="space-y-2">
-            <div class="flex items-center justify-between px-1">
-              <h3 class="text-sm font-medium text-surface-400">
-                <template v-if="isAddingFiles && pendingFiles.some(f => f.status === 'error') && !pendingFiles.some(f => f.status === 'uploading' || f.status === 'toUpload')">
-                  {{ $t('downloadView.filesFailed', { count: pendingFiles.filter(f => f.status === 'error').length }, pendingFiles.filter(f => f.status === 'error').length) }}
-                </template>
-                <template v-else-if="isAddingFiles">
-                  {{ $t('downloadView.filesLeftToUpload', { count: pendingFiles.filter(f => f.status !== 'uploaded').length }, pendingFiles.filter(f => f.status !== 'uploaded').length) }}
-                </template>
-                <template v-else>
-                  {{ $t('downloadView.filesToAdd', { count: pendingFiles.length }, pendingFiles.length) }}
-                </template>
-              </h3>
-              <div class="flex items-center gap-3">
-                <button v-if="isAddingFiles && pendingFiles.some(f => f.status === 'error') && !pendingFiles.some(f => f.status === 'uploading' || f.status === 'toUpload')"
-                        class="text-xs text-accent-400 hover:text-accent-300 transition-colors"
-                        @click="retryAllFailed">
-                  {{ $t('downloadView.retryFailed') }}
-                </button>
-                <button v-if="isAddingFiles"
-                        class="text-xs text-danger-500 hover:text-danger-400 transition-colors"
-                        @click="cancelAllUploads">
-                  {{ $t('downloadView.cancelAll') }}
-                </button>
-              </div>
-            </div>
-
-            <FileRow v-for="file in pendingFiles"
-                     :key="file.reference"
-                     :file="file"
-                     :mode="isAddingFiles ? 'uploading' : 'upload'"
-                     @update-name="name => updateFileName(file, name)"
-                     @remove="isAddingFiles ? cancelUploads([file]) : removePendingFile(file)"
-                     @cancel="file => cancelUploads([file])"
-                     @retry="retryFile" />
-          </div>
-
-          <!-- Upload Pending Files Button (only shown when files are staged but not yet uploading) -->
-          <div v-if="pendingFiles.length && !isAddingFiles" class="flex justify-end">
-            <button class="btn-success px-8 py-3 text-base" @click="uploadPendingFiles">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
-              {{ $t('common.upload') }}
-            </button>
-          </div>
-
-          <!-- Upload progress indicator -->
-          <div v-if="isAddingFiles && pendingFiles.some(f => f.status === 'uploading' || f.status === 'toUpload')" class="flex items-center justify-center py-2">
-            <div class="animate-spin rounded-full h-4 w-4 border-2 border-accent-400 border-t-transparent" />
-            <span class="ml-2 text-xs text-surface-400">{{ $t('downloadView.uploadingFiles') }}</span>
-          </div>
+          <PendingFiles :pending="pending" />
 
           <!-- No files -->
-          <div v-if="!activeFiles.length && !pendingFiles.length" class="glass-card p-8 text-center">
+          <div v-if="!activeFiles.length && !pending.files.length" class="glass-card p-8 text-center">
             <p class="text-surface-400">{{ $t('downloadView.noFilesInUpload') }}</p>
           </div>
 

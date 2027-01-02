@@ -14,7 +14,8 @@ The web app is a Vue 3 single-page application, built with Vite and Tailwind CSS
 | The address of a page, who can open it | `address.js`, `router.js` |
 | A call to the server | `api.js` |
 | An option of an upload | `views/UploadView.vue`, `components/UploadSidebar.vue` and `components/UploadBadges.vue` |
-| How files are sent and downloaded | `views/DownloadView.vue`, `components/FileRow.vue` |
+| How files are sent | `pendingFiles.js`, `components/PendingFiles.vue` |
+| How files are downloaded | `views/DownloadView.vue`, `components/FileRow.vue` |
 | How the content of a file is shown | `components/FileViewer.vue` |
 | The session, acting as another user | `authStore.js` |
 | What the server allows | `config.js`: the answer of `GET /config`, and the functions that read the feature flags |
@@ -75,12 +76,12 @@ Two pages share the work:
 
 1. `UploadView` prepares the files and the options, and creates the upload. It sends the names of the files, each with a `reference`, so that the server returns an ID for each one.
 2. It leaves the files, the passphrase and the password in `pendingUploadStore.js`, and opens the page of the upload.
-3. `DownloadView` takes them, once, and sends the files, five at a time. It does the same for the files added later, which get their ID when they are sent.
+3. `DownloadView` takes them, once, and sends the files with `usePendingFiles()`, five at a time. It does the same for the files added later, which get their ID when they are sent.
 
-- **Always send a file with `uploadFileEntry()`.** It's the only place that encrypts: a file sent another way would be in clear in an encrypted upload.
+- **Always send a file with `usePendingFiles()`.** It's the only place that encrypts: a file sent another way would be in clear in an encrypted upload.
 - While files are sent, the page doesn't ask the server for their status, it changes it itself. It gets the upload again at the end, or after an error.
 - During this time the list only shows the files that can be downloaded: `uploaded`, and also `uploading` for a stream. The others are in the panel of the pending files. Removed files stay in the list, in grey.
-- **Retry**: after an error, `uploadFileEntry()` looks at what the server has. If it has the file, only its answer was lost. Otherwise Retry sends it again with the same ID.
+- **Retry**: after an error, `sendFile()` looks at what the server has. If it has the file, only its answer was lost. Otherwise Retry sends it again with the same ID.
 - **Cancel**: stopping the request isn't enough. The server knows the file since the creation of the upload, and the visitors would still see it as waiting. So the page also deletes it, by its ID. An added file has none until it is uploaded, so the page finds it by its name.
 - Nothing can be added to a streamed upload.
 
