@@ -273,7 +273,7 @@ chore(release): prepare <VERSION>
    ```bash
    git push -u origin release/<VERSION>
    ```
-3. Draft a PR targeting `master`:
+3. Draft a PR targeting `master`, or the branch of the next version for an RC (e.g. `1.7`):
    - **Title**: `chore(release): prepare <VERSION>`
    - **Body**: Include the change made (Changelog, Chart, Readme, Docs,...)
 
@@ -284,10 +284,10 @@ chore(release): prepare <VERSION>
 After the PR is merged, create the GitHub release. This creates the tag and the release in a single operation.
 
 > [!IMPORTANT]
-> The `release.yaml` GitHub Actions workflow triggers on `release: published`. Publishing the release is what kicks off the CI build — it builds release archives, Docker images, packages the Helm chart, and uploads all artifacts to this release. Make sure the PR is merged to `master` first so the tag points to the right commit.
+> The `release.yaml` GitHub Actions workflow triggers on `release: published`. Publishing the release is what kicks off the CI build — it builds release archives, Docker images, packages the Helm chart, and uploads all artifacts to this release. Make sure the PR is merged first so the tag points to the right commit.
 
 Use the GitHub MCP tools or GH CLI to create a release:
-- **Tag**: `<VERSION>` (targeting `master`)
+- **Tag**: `<VERSION>` (targeting the branch the PR was merged into)
 - **Title**: `Plik <VERSION>`
 - **Body**: Use the same content as `changelog/<VERSION>`
 - **Pre-release**: `true` if RC, `false` if stable
@@ -303,7 +303,7 @@ After the release is published:
 - [ ] **Pull Docker image** and verify tags exist and point to the right image:
   ```bash
   docker pull rootgg/plik:<VERSION>
-  docker pull rootgg/plik:preview          # all releases
+  docker pull rootgg/plik:preview          # the newest version, RC included
   docker pull rootgg/plik:latest           # stable releases only
   ```
 - [ ] **Smoke-test the image** — start the server with a default admin and verify `/version`:
@@ -389,7 +389,7 @@ After the release is published:
 ## Important Notes
 
 - **Never push tags, create PRs, or publish releases without explicit user approval** — this is a hard rule
-- **RC releases** do NOT update `README.md`, do NOT get the `latest` Docker tag and do NOT go to the APT repository
+- **RC releases** do NOT update `README.md`, do NOT get the `latest` or `dev` Docker tags and do NOT go to the APT repository
 - **Stable releases** update `README.md`, get the `latest` Docker tag and go to the APT repository
 - The Helm chart `Chart.yaml` uses `__VERSION__` placeholders — do NOT replace them manually; `helm_release.sh` handles this at build time
 - The `release.yaml` workflow handles the actual build, Docker push, Helm packaging, and artifact upload — this workflow only prepares the release metadata

@@ -19,7 +19,7 @@ What to prepare before a release (changelog, README, versions) is in [cut-releas
 
 The version is the last git tag, or the `VERSION` variable. The version of the chart and of the packages comes from it: `Chart.yaml` has `__VERSION__`, replaced by `helm_release.sh`.
 
-- **A version with a `-`, such as `1.5.0-RC1`, is a pre-release.** It doesn't become `latest` on Docker Hub, and doesn't go in the APT repository.
+- **A version with a `-`, such as `1.5.0-RC1`, is a pre-release.** It doesn't become `latest` or `dev` on Docker Hub, and doesn't go in the APT repository. It can come from the branch of the next version, such as `1.7`, while `master` is for the fixes of the current one.
 - **The tag must be a simple one, not an annotated one** (`git tag -a`). Otherwise `gen_build_info.sh` doesn't see that the commit is a release, and Docker Hub only gets the `dev` image.
 
 ---
