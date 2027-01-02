@@ -697,6 +697,61 @@ func TestAddFileMaxUserSizeKO(t *testing.T) {
 	testAddFileMaxUserSize(t, false)
 }
 
+// The limits are those of the owner of the upload, not of the sender
+func TestAddFileOwnerLimits(t *testing.T) {
+	limited := func(user *common.User) { user.MaxFileSize, user.MaxUserSize = 5, 5 }
+
+	for _, test := range []struct {
+		name      string
+		owner     func(user *common.User)
+		sender    func(user *common.User)
+		anonymous bool
+		expected  string
+	}{
+		{name: "file too big for the owner", owner: func(user *common.User) { user.MaxFileSize = 5 }, expected: "file too big"},
+		{name: "owner without space left", owner: func(user *common.User) { user.MaxUserSize = 5 }, expected: "maximum user upload size reached"},
+		{name: "sender with lower limits", sender: limited},
+		{name: "anonymous upload", owner: limited, anonymous: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := newTestingContext(common.NewConfiguration())
+
+			owner := common.NewUser("local", "owner")
+			if test.owner != nil {
+				test.owner(owner)
+			}
+			require.NoError(t, ctx.GetMetadataBackend().CreateUser(owner))
+
+			if test.sender != nil {
+				sender := common.NewUser("local", "sender")
+				test.sender(sender)
+				ctx.SetUser(sender)
+			}
+
+			upload := &common.Upload{IsAdmin: true}
+			if !test.anonymous {
+				upload.User = owner.ID
+			}
+			createTestUpload(t, ctx, upload)
+
+			reader, contentType, err := getMultipartFormData("file", bytes.NewBufferString(content))
+			require.NoError(t, err)
+			req, err := http.NewRequest("POST", "/file/"+upload.ID, reader)
+			require.NoError(t, err)
+			req.Header.Set("Content-Type", contentType)
+
+			rr := ctx.NewRecorder(req)
+			AddFile(ctx, rr, req)
+
+			if test.expected == "" {
+				context.TestOK(t, rr)
+			} else {
+				context.TestBadRequest(t, rr, test.expected)
+			}
+		})
+	}
+}
+
 func TestAddFileE2EEMimeType(t *testing.T) {
 	ctx := newTestingContext(common.NewConfiguration())
 

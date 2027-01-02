@@ -626,7 +626,7 @@ func testUserTotalSize(t *testing.T, ok bool) {
 	err := ctx.GetMetadataBackend().CreateUpload(upload)
 	require.NoError(t, err)
 
-	err = ctx.CheckUserTotalUploadedSize()
+	err = ctx.CheckUserTotalUploadedSize(ctx.user, 0)
 
 	if ok {
 		require.NoError(t, err)
@@ -635,7 +635,7 @@ func testUserTotalSize(t *testing.T, ok bool) {
 	}
 }
 
-func TestGetUserMaxSize(t *testing.T) {
+func TestGetMaxUserSize(t *testing.T) {
 	for _, test := range []struct {
 		name     string
 		server   int64
@@ -651,8 +651,7 @@ func TestGetUserMaxSize(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			ctx := newTestContext()
 			ctx.config.MaxUserSize = test.server
-			ctx.user = test.user
-			require.Equal(t, test.expected, ctx.GetUserMaxSize())
+			require.Equal(t, test.expected, ctx.GetMaxUserSize(test.user))
 		})
 	}
 }
