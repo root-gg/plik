@@ -43,14 +43,19 @@ fi
 
 # Build docker multi arch and push to docker hub (requires docker login first)
 if [[ -n "$PUSH_TO_DOCKER_HUB" ]]; then
-  EXTRA_ARGS="-t $DOCKER_IMAGE:$DOCKER_TAG"
   if [[ "$RELEASE" == "true" ]]; then
-    EXTRA_ARGS="$EXTRA_ARGS -t $DOCKER_IMAGE:$VERSION"
-    EXTRA_ARGS="$EXTRA_ARGS -t $DOCKER_IMAGE:preview"
-    # Only tag as latest for stable releases (no suffix like -RC1, -alpha, -test, etc.)
-    if [[ ! "$VERSION" =~ - ]]; then
-      EXTRA_ARGS="$EXTRA_ARGS -t $DOCKER_IMAGE:latest"
+    EXTRA_ARGS="-t $DOCKER_IMAGE:$VERSION"
+    # Once 1.7.0-RC1 is out, 1.6.2 doesn't become the preview
+    newest=$(git -c versionsort.suffix=- tag --list '[0-9]*' --sort=-version:refname | head -n 1)
+    if [[ "$VERSION" == "$newest" ]]; then
+      EXTRA_ARGS="$EXTRA_ARGS -t $DOCKER_IMAGE:preview"
     fi
+    # Not for a pre-release like -RC1: it isn't stable, and can come from another branch than master
+    if [[ ! "$VERSION" =~ - ]]; then
+      EXTRA_ARGS="$EXTRA_ARGS -t $DOCKER_IMAGE:latest -t $DOCKER_IMAGE:$DOCKER_TAG"
+    fi
+  else
+    EXTRA_ARGS="-t $DOCKER_IMAGE:$DOCKER_TAG"
   fi
   EXTRA_ARGS="$EXTRA_ARGS --push"
 fi
